@@ -1,0 +1,49 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/*
+Dockerfile.cross
+
+# Cross-compiled controller/VSP binaries staged to the lab hosts.
+# Built artifacts, not sources: ~50M each, and rebuilt per lab run.
+*-linux-amd64
+*-linux-arm64
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Go workspace file
+go.work
+
+# Kubernetes Generated files - skip generated files, except for vendored files
+!vendor/**/zz_generated.*
+
+# editor and IDE paraphernalia
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# Kubeconfig might contain secrets
+*.kubeconfig
+
+# Live lab CRD dumps. They contain host addresses.
+evidence/lab-api-schema/
+
+# macOS metadata
+.DS_Store
+
+# AI editor / agent configs
+.cursor/
+.gemini/
+AGENTS.md
+
+# Evidence logs (generated locally)
+evidence/*.log

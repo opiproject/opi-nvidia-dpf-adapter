@@ -1,0 +1,63 @@
+- op: replace
+  path: /spec/template/spec/securityContext
+  value:
+    runAsNonRoot: false
+    runAsUser: 0
+    fsGroup: 0
+    seccompProfile:
+      type: RuntimeDefault
+- op: replace
+  path: /spec/template/spec/containers/0/args
+  value:
+    - --pci
+    - --pci-vendor=nvidia
+    - --metrics-bind-address=0
+    - --health-probe-bind-address=:8082
+- op: replace
+  path: /spec/template/spec/containers/0/imagePullPolicy
+  value: IfNotPresent
+- op: replace
+  path: /spec/template/spec/containers/0/env
+  value:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+    - name: DPU_BFB_URL
+      value: https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
+- op: replace
+  path: /spec/template/spec/containers/0/securityContext
+  value:
+    privileged: true
+    readOnlyRootFilesystem: true
+    runAsUser: 0
+    runAsNonRoot: false
+- op: replace
+  path: /spec/template/spec/containers/0/volumeMounts
+  value:
+    - name: grpc-socket
+      mountPath: /var/run/dpu-daemon
+    - name: sys
+      mountPath: /sys
+      readOnly: true
+- op: replace
+  path: /spec/template/spec/volumes
+  value:
+    - name: grpc-socket
+      hostPath:
+        path: /var/run/dpu-daemon
+        type: DirectoryOrCreate
+    - name: sys
+      hostPath:
+        path: /sys
+        type: Directory
+# Kind shares emptyDir via the opi-daemon sidecar. Hardware shares the
+# official hostPath with config/opi-daemon instead.
+- op: remove
+  path: /spec/template/spec/containers/1
+# Persistent operator enrollment keeps inventory running after card removal.
+# Check real BlueField PCI identity before applying this node profile label.
+- op: add
+  path: /spec/template/spec/nodeSelector
+  value:
+    hardware.opiproject.org/profile: nvidia-bluefield
