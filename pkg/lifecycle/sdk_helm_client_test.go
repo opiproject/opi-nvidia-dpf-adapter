@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -72,4 +73,25 @@ func TestSDKHelmClientSourceImportsHelmSDK(t *testing.T) {
 	// Compile-time presence of the SDK client is the gate that production
 	// wiring can install dpf-operator. ClusterHelmClient remains probe-only.
 	var _ HelmClient = (*SDKHelmClient)(nil)
+}
+
+// TestSDKHelmClientInstallUnderHelmInstallerLock guards the production
+// deadlock: HelmInstaller.Ensure holds defaultReleaseLocks, then calls
+// Install. Re-acquiring that mutex hung the live LCM reconcile forever.
+func TestSDKHelmClientInstallUnderHelmInstallerLock(t *testing.T) {
+	cfg := mustNVIDIAConfig(t)
+	unlock := defaultReleaseLocks.acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
+	defer unlock()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		helm := NewSDKHelmClient(nil, nil)
+		_, _ = helm.Install(context.Background(), cfg, nil)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("SDKHelmClient.Install deadlocked while defaultReleaseLocks was held")
+	}
 }

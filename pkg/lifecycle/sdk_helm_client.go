@@ -64,18 +64,18 @@ func NewSDKHelmClient(c client.Client, cfg *rest.Config) *SDKHelmClient {
 	}
 }
 
-func (s *SDKHelmClient) mutationLocks() *ReleaseLocks {
-	if s != nil && s.Locks != nil {
-		return s.Locks
-	}
-	return defaultReleaseLocks
-}
+// SDKHelmClient must NOT acquire defaultReleaseLocks. Callers already hold
+// that mutex: HelmInstaller.Ensure and CleanupInstallations. Re-locking the
+// same key deadlocks (sync.Mutex is not reentrant). Same rule as
+// SecretHelmClient.ClaimRelease → claimReleaseLocks.
+// Optional s.Locks is reserved for tests that call Install/Upgrade directly
+// without HelmInstaller; production NewSDKHelmClient leaves it nil.
 
 func (s *SDKHelmClient) Install(ctx context.Context, cfg InstallConfig, values map[string]any) (HelmRelease, error) {
 	if err := s.guardMutation(cfg); err != nil {
 		return HelmRelease{}, err
 	}
-	unlock := s.mutationLocks().acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
+	unlock := s.directCallUnlock(cfg)
 	defer unlock()
 	if _, err := s.GetRelease(ctx, cfg.Namespace, cfg.ReleaseName); err == nil {
 		return HelmRelease{}, ErrReleaseExists
@@ -112,7 +112,7 @@ func (s *SDKHelmClient) Upgrade(ctx context.Context, cfg InstallConfig, values m
 	if err := s.guardMutation(cfg); err != nil {
 		return HelmRelease{}, err
 	}
-	unlock := s.mutationLocks().acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
+	unlock := s.directCallUnlock(cfg)
 	defer unlock()
 	if _, err := s.ownedRelease(ctx, cfg); err != nil {
 		return HelmRelease{}, err
@@ -145,7 +145,7 @@ func (s *SDKHelmClient) Rollback(ctx context.Context, cfg InstallConfig, toVersi
 	if err := s.guardMutation(cfg); err != nil {
 		return HelmRelease{}, err
 	}
-	unlock := s.mutationLocks().acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
+	unlock := s.directCallUnlock(cfg)
 	defer unlock()
 	if err := ValidateReleaseVersion(toVersion); err != nil {
 		return HelmRelease{}, err
@@ -192,7 +192,7 @@ func (s *SDKHelmClient) Uninstall(ctx context.Context, cfg InstallConfig) (HelmR
 	if err := s.guardMutation(cfg); err != nil {
 		return HelmRelease{}, err
 	}
-	unlock := s.mutationLocks().acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
+	unlock := s.directCallUnlock(cfg)
 	defer unlock()
 	rel, err := s.ownedRelease(ctx, cfg)
 	if err != nil {
@@ -214,6 +214,16 @@ func (s *SDKHelmClient) Uninstall(ctx context.Context, cfg InstallConfig) (HelmR
 		return HelmRelease{}, err
 	}
 	return rel, nil
+}
+
+// directCallUnlock locks only when tests set s.Locks for bare Install/Upgrade
+// calls. Production leaves Locks nil so HelmInstaller/cleanup can hold
+// defaultReleaseLocks without nesting.
+func (s *SDKHelmClient) directCallUnlock(cfg InstallConfig) func() {
+	if s == nil || s.Locks == nil {
+		return func() {}
+	}
+	return s.Locks.acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))
 }
 
 func (s *SDKHelmClient) guardMutation(cfg InstallConfig) error {
