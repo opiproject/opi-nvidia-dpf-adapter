@@ -1,7 +1,12 @@
 # Real BlueField: PCI scan, host /sys, socket where the OPI daemon dials.
-# Overlay that mounts real PCI discovery for the VSP.
-# Kind keeps using config/default (mock serial). On lab hardware:
-#   kubectl apply -k config/overlays/hardware-vsp
+# Kind keeps using config/default (mock serial). On lab hardware (GOAL-01 T5):
+#
+#   kubectl label node dh2 hardware.opiproject.org/profile=nvidia-bluefield --overwrite
+#   cd ~/opi-nvidia-dpf-adapter
+#   kustomize build config/overlays/hardware-vsp | kubectl apply -f -
+#
+# Keep images.newName/newTag in sync with the running adapter IMG.
+#
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: opi-nvidia-dpf-adapter-system
@@ -15,5 +20,5 @@ patches:
     name: nvidia-vsp
 images:
 - name: controller
-  newName: controller
-  newTag: latest
+  newName: docker.io/sknrao/opi-nvidia-dpf-adapter
+  newTag: goal01-fix3

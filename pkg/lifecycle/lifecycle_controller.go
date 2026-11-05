@@ -191,8 +191,9 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		return ctrl.Result{}, condErr
 	}
+	// controller-runtime ignores RequeueAfter when err != nil; return one or the other.
 	if err != nil {
-		return ctrl.Result{RequeueAfter: DPURequeueAfter}, err
+		return ctrl.Result{}, err
 	}
 	if !out.Readiness.Ready || dpuNeedsRequeue(out.DPU) {
 		return ctrl.Result{RequeueAfter: DPURequeueAfter}, nil

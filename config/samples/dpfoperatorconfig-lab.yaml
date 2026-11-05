@@ -1,0 +1,20 @@
+# Singleton DPF system config for the dh2 lab (GOAL-01 T5).
+# Apply after the adapter LCM has Helm-installed dpf-operator.
+#
+# - argoCDNamespace: Argo is in namespace argocd (not dpf-operator-system)
+# - kamaji disabled: not a GOAL-01 Helm prerequisite on this lab
+# - staticClusterManager disabled: Host Trusted / single-cluster path
+#
+# apiVersion matches CRDs served as operator.dpu.nvidia.com (v26.4 pin).
+apiVersion: operator.dpu.nvidia.com/v1alpha1
+kind: DPFOperatorConfig
+metadata:
+  name: dpfoperatorconfig
+  namespace: dpf-operator-system
+spec:
+  overrides:
+    argoCDNamespace: argocd
+  staticClusterManager:
+    disable: true
+  kamajiClusterManager:
+    disable: true

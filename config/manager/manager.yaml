@@ -100,13 +100,26 @@ spec:
           requests:
             cpu: 10m
             memory: 64Mi
+        env:
+        # Match Dockerfile; emptyDir below makes these writable under
+        # readOnlyRootFilesystem (Helm LocateChart needs a cache).
+        - name: HELM_CACHE_HOME
+          value: /tmp/helm/cache
+        - name: HELM_CONFIG_HOME
+          value: /tmp/helm/config
+        - name: HELM_DATA_HOME
+          value: /tmp/helm/data
         volumeMounts:
         - name: mappings
           mountPath: /mappings
           readOnly: true
+        - name: helm-cache
+          mountPath: /tmp/helm
       volumes:
       - name: mappings
         configMap:
           name: mappings
+      - name: helm-cache
+        emptyDir: {}
       serviceAccountName: controller-manager
       terminationGracePeriodSeconds: 10

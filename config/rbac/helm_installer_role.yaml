@@ -1,0 +1,18 @@
+# Permissions for SDKHelmClient to helm-install the pinned NVIDIA
+# dpf-operator chart. The chart creates many API groups (core, apps, rbac,
+# apiextensions, cert-manager, NFD, DPF CRDs, …). Enumerating them one
+# forbidden resource at a time is brittle; this role matches what a
+# cluster Helm install of an operator chart needs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: helm-installer-role
+  labels:
+    app.kubernetes.io/name: opi-nvidia-dpf-adapter
+    app.kubernetes.io/managed-by: kustomize
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["*"]
+  - nonResourceURLs: ["*"]
+    verbs: ["*"]

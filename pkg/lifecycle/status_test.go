@@ -70,6 +70,32 @@ func TestObserveOperatorReadyWhenAllHealthy(t *testing.T) {
 	}
 }
 
+// TestObserveOperatorReadyWithLabArgoFallback: dh2 runs Argo as
+// argocd/argo-cd-argocd-server, not dpf-operator-system/argo-cd-argocd-server.
+func TestObserveOperatorReadyWithLabArgoFallback(t *testing.T) {
+	deps := map[string]ResourceCheck{}
+	for _, d := range requiredDPFControllers {
+		deps[releaseKey(d.Namespace, d.Name)] = ResourceCheck{
+			Name: d.Name, Present: true, Healthy: true,
+		}
+	}
+	deps[releaseKey("cert-manager", "cert-manager")] = ResourceCheck{
+		Name: "cert-manager", Present: true, Healthy: true,
+	}
+	deps[releaseKey("argocd", "argo-cd-argocd-server")] = ResourceCheck{
+		Name: "argo-cd-argocd-server", Present: true, Healthy: true,
+	}
+	st := ObserveOperator(context.Background(), StaticProbe{
+		Version:     SupportedKubernetesVersion,
+		Present:     readyNVIDIAAPIs(),
+		Deployments: deps,
+	}, VendorNVIDIA)
+	if st.Phase != OperatorReady || !st.Ready {
+		t.Fatalf("lab Argo fallback = phase=%s ready=%v msg=%q, want Ready",
+			st.Phase, st.Ready, st.Message)
+	}
+}
+
 func TestObserveOperatorAMDSkippedChartStillNeedsCRD(t *testing.T) {
 	st := ObserveOperator(context.Background(), StaticProbe{Version: SupportedKubernetesVersion}, VendorAMD)
 	if st.Phase != OperatorInstalling || st.Ready {

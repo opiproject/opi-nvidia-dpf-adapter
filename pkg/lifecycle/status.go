@@ -68,13 +68,16 @@ var requiredDPFControllers = []namedDeploy{
 }
 
 // requiredPrereqControllers are the DPF Helm prerequisite Deployments.
-// Argo on this lab lives in dpf-operator-system, not argocd.
+// Primary Argo name matches an in-namespace Helm release; fallbacks cover
+// the dh2 lab (argocd/argo-cd-argocd-server) and short chart names.
 var requiredPrereqControllers = []namedDeploy{
 	{Namespace: "cert-manager", Name: "cert-manager"},
 	{Namespace: DefaultNamespace, Name: "argo-cd-argocd-server"},
 }
 
 var argoDeployFallbacks = []namedDeploy{
+	{Namespace: "argocd", Name: "argo-cd-argocd-server"},
+	{Namespace: "argo-cd", Name: "argo-cd-argocd-server"},
 	{Namespace: "argocd", Name: "argocd-server"},
 	{Namespace: "argo-cd", Name: "argocd-server"},
 }
