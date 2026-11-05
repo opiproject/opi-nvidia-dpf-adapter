@@ -165,14 +165,11 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 
 	out, err := r.EnsureInstalled(ctx, cfg)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
 	if out.Preflight.Skip {
 		log.Info("DpuOperatorConfig has no requested vendor; nothing to install",
 			"config", req.NamespacedName,
 			"hint", "set spec.vendor or the "+VendorAnnotation+" annotation to nvidia or amd")
-		return ctrl.Result{}, nil
+		return ctrl.Result{}, err
 	}
 
 	log.Info("ensure installed",
@@ -185,10 +182,17 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		"operator", out.Operator.Phase,
 		"kubernetes", out.Dependencies.Kubernetes,
 		"missing", strings.Join(out.Dependencies.Missing, ","),
+		"failure", out.Install.Failure,
 		"config", req.NamespacedName)
 
-	if err := r.setOwnedConditions(ctx, cfg, out); err != nil {
-		return ctrl.Result{}, err
+	if condErr := r.setOwnedConditions(ctx, cfg, out); condErr != nil {
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, condErr
+	}
+	if err != nil {
+		return ctrl.Result{RequeueAfter: DPURequeueAfter}, err
 	}
 	if !out.Readiness.Ready || dpuNeedsRequeue(out.DPU) {
 		return ctrl.Result{RequeueAfter: DPURequeueAfter}, nil

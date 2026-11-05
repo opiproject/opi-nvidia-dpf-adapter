@@ -177,6 +177,21 @@ func (r *LifecycleManager) EnsureInstalled(ctx context.Context, cfg *unstructure
 
 	inst, err := r.installer().Ensure(ctx, in)
 	if err != nil {
+		// Always return a populated Result so Reconcile can publish
+		// VendorOperator* conditions. Returning only err left the CR stuck
+		// on OPI Ready/FinalizerAdded with no LCM signal.
+		fail := err.Error()
+		out.Install = InstallResult{
+			Action: InstallFailed, OpStatus: OpFailed,
+			Version: in.PinnedVersion, Failure: fail,
+		}
+		if out.Policy.Skew == "" {
+			out.Policy = PolicyResult{
+				Skew: SkewBlocked, Version: in.PinnedVersion, Message: fail,
+			}
+		}
+		out.Operator = OperatorStatus{Phase: OperatorDegraded, Message: fail}
+		out.Readiness = AssessReadiness(in, out.Install, out.Policy, out.Operator)
 		return out, err
 	}
 	out.Install = inst

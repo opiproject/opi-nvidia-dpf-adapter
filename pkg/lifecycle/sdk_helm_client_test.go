@@ -19,6 +19,7 @@ package lifecycle
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -78,6 +79,21 @@ func TestSDKHelmClientSourceImportsHelmSDK(t *testing.T) {
 // TestSDKHelmClientInstallUnderHelmInstallerLock guards the production
 // deadlock: HelmInstaller.Ensure holds defaultReleaseLocks, then calls
 // Install. Re-acquiring that mutex hung the live LCM reconcile forever.
+func TestWritableHelmSettingsUsesTmp(t *testing.T) {
+	t.Setenv("HELM_CACHE_HOME", t.TempDir())
+	t.Setenv("HELM_CONFIG_HOME", t.TempDir())
+	settings, err := writableHelmSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.RepositoryCache == "" || settings.RepositoryConfig == "" {
+		t.Fatalf("empty helm paths: %+v", settings)
+	}
+	if _, err := os.Stat(settings.RepositoryCache); err != nil {
+		t.Fatalf("repository cache missing: %v", err)
+	}
+}
+
 func TestSDKHelmClientInstallUnderHelmInstallerLock(t *testing.T) {
 	cfg := mustNVIDIAConfig(t)
 	unlock := defaultReleaseLocks.acquire(releaseKey(cfg.Namespace, cfg.ReleaseName))

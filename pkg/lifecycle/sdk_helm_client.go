@@ -83,10 +83,13 @@ func (s *SDKHelmClient) Install(ctx context.Context, cfg InstallConfig, values m
 		return HelmRelease{}, err
 	}
 
+	_, _ = fmt.Fprintf(os.Stderr, "helm: locating chart %s@%s from %s\n",
+		cfg.ChartName, cfg.ChartVersion, cfg.ChartRepo)
 	ch, err := s.loadChart(cfg)
 	if err != nil {
-		return HelmRelease{}, err
+		return HelmRelease{}, fmt.Errorf("load chart %s@%s: %w", cfg.ChartName, cfg.ChartVersion, err)
 	}
+	_, _ = fmt.Fprintf(os.Stderr, "helm: installing release %s/%s\n", cfg.Namespace, cfg.ReleaseName)
 	actionCfg, err := s.actionConfig(cfg.Namespace)
 	if err != nil {
 		return HelmRelease{}, err
@@ -105,6 +108,8 @@ func (s *SDKHelmClient) Install(ctx context.Context, cfg InstallConfig, values m
 	if err != nil {
 		return HelmRelease{}, err
 	}
+	_, _ = fmt.Fprintf(os.Stderr, "helm: install complete %s/%s revision=%d\n",
+		cfg.Namespace, cfg.ReleaseName, rel.Version)
 	return helmReleaseFromSDK(rel), nil
 }
 
@@ -276,7 +281,10 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 		}
 		return ch, nil
 	}
-	settings := cli.New()
+	settings, err := writableHelmSettings()
+	if err != nil {
+		return nil, err
+	}
 	pathOpts := action.ChartPathOptions{
 		RepoURL: cfg.ChartRepo,
 		Version: cfg.ChartVersion,
@@ -293,6 +301,33 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 		return nil, fmt.Errorf("resolved chart name %q, want %q", ch.Metadata.Name, cfg.ChartName)
 	}
 	return ch, nil
+}
+
+// writableHelmSettings points Helm cache/config at /tmp so LocateChart works
+// in the distroless nonroot image (USER 65532). Default cli.New() uses
+// /home/nonroot/.cache/helm, which does not exist and cannot be created,
+// producing: open …/repository/…-index.yaml: no such file or directory.
+func writableHelmSettings() (*cli.EnvSettings, error) {
+	cacheHome := strings.TrimSpace(os.Getenv("HELM_CACHE_HOME"))
+	if cacheHome == "" {
+		cacheHome = "/tmp/helm/cache"
+	}
+	configHome := strings.TrimSpace(os.Getenv("HELM_CONFIG_HOME"))
+	if configHome == "" {
+		configHome = "/tmp/helm/config"
+	}
+	repoCache := filepath.Join(cacheHome, "repository")
+	if err := os.MkdirAll(repoCache, 0o755); err != nil {
+		return nil, fmt.Errorf("helm repository cache %s: %w", repoCache, err)
+	}
+	if err := os.MkdirAll(configHome, 0o755); err != nil {
+		return nil, fmt.Errorf("helm config home %s: %w", configHome, err)
+	}
+	settings := cli.New()
+	settings.RepositoryCache = repoCache
+	settings.RepositoryConfig = filepath.Join(configHome, "repositories.yaml")
+	settings.RegistryConfig = filepath.Join(configHome, "registry.json")
+	return settings, nil
 }
 
 func (s *SDKHelmClient) actionConfig(namespace string) (*action.Configuration, error) {
