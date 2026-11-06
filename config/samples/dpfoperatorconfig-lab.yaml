@@ -1,6 +1,9 @@
 # Singleton DPF system config for the dh2 lab (GOAL-01 T5).
 # Apply after the adapter LCM has Helm-installed dpf-operator.
 #
+# CRD requires spec.provisioningController (validation fails without it).
+# Host Trusted / in-band path uses installViaHostAgent (not Redfish/gNOI).
+#
 # - argoCDNamespace: Argo is in namespace argocd (not dpf-operator-system)
 # - kamaji disabled: not a GOAL-01 Helm prerequisite on this lab
 # - staticClusterManager disabled: Host Trusted / single-cluster path
@@ -14,6 +17,10 @@ metadata:
 spec:
   overrides:
     argoCDNamespace: argocd
+  provisioningController:
+    dmsTimeout: 900
+    installInterface:
+      installViaHostAgent: {}
   staticClusterManager:
     disable: true
   kamajiClusterManager:
