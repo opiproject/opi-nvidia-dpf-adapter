@@ -23,10 +23,13 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 
 ## Goal 1 status (deploy dpf-operator via OPI)
 
-Applying `config/samples/dpuoperatorconfig-nvidia.yaml` runs LCM
+**Operator bring-up procedure:**
+[docs/user-guide-milestone-01-dpf-bringup.md](docs/user-guide-milestone-01-dpf-bringup.md).
+
+Applying a `DpuOperatorConfig` with NVIDIA lifecycle annotations runs LCM
 `EnsureInstalled`, which installs the pinned Helm chart when absent
-(`SDKHelmClient` + Helm Go SDK). Prerequisites (cert-manager, Argo CD,
-Kubernetes 1.36.x) must already be present or LCM reports `Blocked`.
+(`SDKHelmClient` + Helm Go SDK). Prerequisites (cert-manager, Argo CD)
+must already be present or LCM reports `Blocked`.
 
 Pinned chart: `dpf-operator` **v26.4.0** from
 `https://helm.ngc.nvidia.com/nvidia/doca` into namespace
