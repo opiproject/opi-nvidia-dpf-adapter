@@ -1,0 +1,16 @@
+# GOAL-02 Observe sample for lab host dh2 (BlueField-2).
+#
+# Apply this to exercise VSP annotation + status projection WITHOUT
+# Create. The FieldMapping emit path requires matching BlueField-3
+# declared and observed product names; BF2 stays observe-only.
+#
+# VSP (hardware overlay) matches spec.nodeName to the node it runs on
+# and stamps serial / PCI / discovery.opiproject.org/product-name.
+apiVersion: config.openshift.io/v1
+kind: DataProcessingUnit
+metadata:
+  name: dh2-bluefield-2
+spec:
+  dpuProductName: BlueField-2
+  isDpuSide: false
+  nodeName: dh2

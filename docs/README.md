@@ -3,6 +3,7 @@
 | Doc | What it covers |
 |---|---|
 | [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | **User guide (M1):** minimal host bring-up of `dpf-operator` via OPI LCM |
+| [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | **User guide (M2):** Observe OPI DPU + VSP + status before Create |
 | [hybrid-integration-design.md](hybrid-integration-design.md) | Single implementation contract (versions, install, status, uninstall) |
 | [mapping-spec.md](mapping-spec.md) | FieldMapping YAML rules the translator interprets |
 | [vsp.md](vsp.md) | BlueField VSP, annotations, gRPC handshake |

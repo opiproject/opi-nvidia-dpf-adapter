@@ -23,8 +23,11 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 
 ## Goal 1 status (deploy dpf-operator via OPI)
 
-**Operator bring-up procedure:**
+**Operator bring-up (M1):**
 [docs/user-guide-milestone-01-dpf-bringup.md](docs/user-guide-milestone-01-dpf-bringup.md).
+
+**Observe before Create (M2):**
+[docs/user-guide-milestone-02-observe.md](docs/user-guide-milestone-02-observe.md).
 
 Applying a `DpuOperatorConfig` with NVIDIA lifecycle annotations runs LCM
 `EnsureInstalled`, which installs the pinned Helm chart when absent
