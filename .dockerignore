@@ -1,11 +1,18 @@
-# More info: https://docs.docker.com/engine/reference/builder/#dockerignore-file
-# Ignore everything by default and re-include only needed files
+# Ignore everything, then re-include build inputs.
+# Parent dirs must be un-ignored before nested files (Docker rule).
 **
 
-# Re-include Go source files (but not *_test.go)
-!**/*.go
-**/*_test.go
-
-# Re-include Go module files
+# Module files
 !go.mod
 !go.sum
+
+# Source trees (dirs first, then contents)
+!cmd/
+!cmd/**
+!pkg/
+!pkg/**
+
+# Drop tests from the image context
+**/*_test.go
+**/testdata/
+**/e2e/
