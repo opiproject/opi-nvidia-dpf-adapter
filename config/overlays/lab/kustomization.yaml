@@ -12,7 +12,8 @@ resources:
 - ../../default
 - nodefeaturerule-bluefield.yaml
 patches:
-- path: ../hardware-vsp/pci-patch.yaml
+# Local copy — kustomize forbids ../hardware-vsp (outside this root).
+- path: pci-patch.yaml
   target:
     kind: DaemonSet
     name: opi-nvidia-dpf-adapter-nvidia-vsp
