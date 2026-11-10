@@ -1,7 +1,8 @@
-# Local-dev DaemonSet. On kind there is no BlueField; the mock enumerator
-# stamps --serial-number onto every DataProcessingUnit whose spec.nodeName
-# matches this node. On a real BlueField apply config/overlays/hardware-vsp
-# (--pci, host /sys, hostPath /var/run/dpu-daemon).
+# Local-dev / kind DaemonSet (DEPLOY_PROFILE=kind). On kind there is no
+# BlueField; the mock enumerator stamps --serial-number onto every
+# DataProcessingUnit whose spec.nodeName matches this node. Lab deploy
+# (DEPLOY_PROFILE=lab, make deploy default) applies overlays/lab which
+# patches this to hardware PCI mode (--pci, host /sys, hostPath socket).
 #
 # Restricted PSS: no hostNetwork, drop ALL, read-only root. The vendor
 # plugin unix socket lives on emptyDir; an independently deployed OPI

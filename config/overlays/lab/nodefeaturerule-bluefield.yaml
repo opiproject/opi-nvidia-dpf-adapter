@@ -1,0 +1,20 @@
+# Labels hosts that expose Mellanox/NVIDIA DPU PCI (vendor 15b3) so the
+# hardware VSP DaemonSet nodeSelector
+# hardware.opiproject.org/profile=nvidia-bluefield matches without a manual
+# kubectl label. Requires Node Feature Discovery (Goal-01 prereq).
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: opi-nvidia-bluefield-profile
+spec:
+  rules:
+  - name: opi.nvidia.bluefield
+    labels:
+      hardware.opiproject.org/profile: nvidia-bluefield
+    matchFeatures:
+    - feature: pci.device
+      matchExpressions:
+        vendor:
+          op: In
+          value:
+          - "15b3"

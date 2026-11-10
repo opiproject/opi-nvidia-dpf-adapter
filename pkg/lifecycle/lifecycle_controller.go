@@ -132,7 +132,9 @@ func (r *LifecycleManager) now() time.Time {
 // ObserveNVIDIADPUs lists DPU objects. No create/update/delete: reboot
 // is host-side (mlxfwreset) and is not run from this adapter.
 // +kubebuilder:rbac:groups=provisioning.dpu.nvidia.com,resources=dpus,verbs=get;list
-// +kubebuilder:rbac:groups=operator.dpu.nvidia.com,resources=dpfoperatorconfigs,verbs=get;list;watch
+// EnsureDPFOperatorConfig create-if-absent (siblings). Update/patch clear
+// finalizers on a stuck terminating object; no delete verb.
+// +kubebuilder:rbac:groups=operator.dpu.nvidia.com,resources=dpfoperatorconfigs,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions,verbs=get;list;watch
 // Helm storage (sh.helm.release.v1.*) is read to classify unmanaged vs owned.
 // No create/delete: claim may patch owner labels only.

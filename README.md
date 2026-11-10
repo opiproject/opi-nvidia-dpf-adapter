@@ -54,6 +54,7 @@ Deploy from an image:
 ```sh
 make docker-build docker-push IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
 make deploy IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
+# Default DEPLOY_PROFILE=lab (hardware VSP). Kind/CI: make deploy-kind IMG=...
 ```
 
 ## Tests

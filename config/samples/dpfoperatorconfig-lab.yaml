@@ -1,5 +1,6 @@
-# Singleton DPF system config for the dh2 lab (GOAL-01 T5).
-# Apply after the adapter LCM has Helm-installed dpf-operator.
+# Singleton DPF system config for the lab (GOAL-01 T5.1).
+# LCM creates this automatically after Helm install when absent.
+# Apply manually only as break-glass (stuck delete / CRD race).
 #
 # CRD requires spec.provisioningController (validation fails without it).
 # Host Trusted / in-band path uses installViaHostAgent (not Redfish/gNOI).

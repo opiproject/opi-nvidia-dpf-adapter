@@ -94,6 +94,10 @@ kubectl apply -f <path-to-dpu-operator>/config/crd/bases/
 
 ### 2) Deploy this adapter
 
+`make deploy` defaults to **`DEPLOY_PROFILE=lab`**: hardware VSP (PCI `/sys`)
+plus an NFD `NodeFeatureRule` that labels BlueField PCI nodes. Use
+`DEPLOY_PROFILE=kind` (or `make deploy-kind`) for mock VSP on kind/CI.
+
 ```bash
 cd <opi-nvidia-dpf-adapter>
 export IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
@@ -101,14 +105,19 @@ export IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
 
 make docker-build docker-push IMG=$IMG
 make deploy IMG=$IMG
+# kind/CI: make deploy-kind IMG=$IMG
 
 kubectl -n opi-nvidia-dpf-adapter-system rollout status \
   deploy/opi-nvidia-dpf-adapter-controller-manager
+kubectl -n opi-nvidia-dpf-adapter-system get pods \
+  -l app.kubernetes.io/component=vsp -o wide
+# Lab: want 1/1, containers=vsp only (after NFD labels the BF node)
 ```
 
 Tree must include: writable Helm dirs (`emptyDir` helm-cache / tmp), and
 `helm-installer` ClusterRole covering install RBAC. If `make deploy` regresses
-those, re-apply from `config/manager` + `config/rbac`.
+those, re-apply from `config/manager` + `config/rbac`. NFD must be installed
+(Goal-01 prereq) so the BlueField profile label can land.
 
 ### 3) Enable LCM → Helm-install `dpf-operator`
 
@@ -133,62 +142,50 @@ Wait until Helm has created the release and the operator manager is up:
 kubectl -n dpf-operator-system get deploy,pods
 kubectl get dpuoperatorconfig dpu-operator-config -o yaml | sed -n '/status:/,$p'
 # Want: VendorOperatorSupported=True
-# VendorOperatorReady may stay Installing until step 4
+# LCM also creates NVIDIA DPFOperatorConfig (siblings); VendorOperatorReady
+# becomes True once those Deployments are Available
 ```
 
 **Do not** `helm install` `dpf-operator` yourself.
 
-### 4) Apply NVIDIA `DPFOperatorConfig` (siblings)
+### 4) NVIDIA `DPFOperatorConfig` (siblings) — automatic
 
-Required fields: `provisioningController` + `installViaHostAgent`.
-Point Argo at namespace `argocd`; disable kamaji for a simple host path:
+After Helm succeeds, **LCM creates** `dpf-operator-system/dpfoperatorconfig`
+when absent (lab defaults: `argoCDNamespace=argocd`, `installViaHostAgent`,
+kamaji/static disabled). Live objects are not overwritten.
 
 ```bash
-kubectl apply -f config/samples/dpfoperatorconfig-lab.yaml
-# Or the inline equivalent in that sample.
-
+kubectl -n dpf-operator-system get dpfoperatorconfig
 kubectl rollout status -n dpf-operator-system \
   deploy/dpf-provisioning-controller-manager \
   deploy/dpuservice-controller-manager --timeout=300s
 ```
 
-**PASS for this step:** sibling Deployments Available.  
-Do **not** block on `DPFOperatorConfig` `Ready=False` / Pending DPUServices.
+**PASS:** sibling Deployments Available + `VendorOperatorReady=True`.  
+Do **not** block on NVIDIA `DPFOperatorConfig` `Ready=False` / Pending DPUServices.
 
-If the object is stuck terminating, clear finalizers then re-apply:
+Break-glass (terminating / missing only):
 
 ```bash
 kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig \
   --type=merge -p '{"metadata":{"finalizers":[]}}'
-```
-
-Nudge LCM:
-
-```bash
+kubectl apply -f config/samples/dpfoperatorconfig-lab.yaml
 kubectl annotate dpuoperatorconfig dpu-operator-config \
   lifecycle.opi.nvidia.com/reconcile="$(date -u +%Y%m%dT%H%M%SZ)" --overwrite
-# Want: VendorOperatorReady=True
 ```
 
-### 5) Hardware VSP (lab BlueField)
+### 5) Hardware VSP (lab BlueField) — automatic with lab deploy
 
-Default `make deploy` VSP is mock (`2/2`). Switch to the hardware overlay.
-The overlay is **generic** (nodeSelector = profile label); only the labeled node changes.
+Shipped by `make deploy` (`DEPLOY_PROFILE=lab`). NFD labels BF PCI nodes with
+`hardware.opiproject.org/profile=nvidia-bluefield`. Manual overlay apply is
+break-glass only (`config/overlays/hardware-vsp` or re-run `make deploy`).
 
 ```bash
-NODE=$(hostname -s)   # e.g. dh5
-kubectl label node "$NODE" hardware.opiproject.org/profile=nvidia-bluefield --overwrite
-
-cd <opi-nvidia-dpf-adapter>
-# Keep overlay image tag = running adapter IMG
-./bin/kustomize build config/overlays/hardware-vsp | kubectl apply -f -
-# Fallback: kubectl apply -k config/overlays/hardware-vsp
-
-kubectl -n opi-nvidia-dpf-adapter-system delete pod \
-  -l app.kubernetes.io/component=vsp --wait=false
+kubectl get nodefeaturerule opi-nvidia-bluefield-profile
+kubectl get node --show-labels | tr ',' '\n' | grep hardware.opiproject || true
 kubectl -n opi-nvidia-dpf-adapter-system get pods \
   -l app.kubernetes.io/component=vsp -o wide
-# Want: 1/1 Running on $NODE, containers=vsp only
+# Want: 1/1 Running, containers=vsp only
 ```
 
 ### 6) `VendorDPUReady` (host System-Level Reset)
@@ -237,11 +234,11 @@ kubectl get pods -n opi-nvidia-dpf-adapter-system
 
 | Step | Action |
 |---|---|
-| 1 | Deploy OPI `dpu-operator` |
-| 2 | `make deploy` this adapter |
-| 3 | Apply `DpuOperatorConfig` (vendor annotations) → LCM Helm-installs DPF |
-| 4 | Apply `config/samples/dpfoperatorconfig-lab.yaml` → siblings + `VendorOperatorReady` |
-| 5 | Hardware-vsp overlay → VSP `1/1` |
+| 1 | Deploy OPI `dpu-operator` + NFD |
+| 2 | `make deploy` (lab profile: hardware VSP + NFD label rule) |
+| 3 | Apply OPI `DpuOperatorConfig` (vendor annotations) → LCM Helm-installs DPF |
+| 4 | LCM creates NVIDIA `DPFOperatorConfig` → siblings + `VendorOperatorReady` |
+| 5 | VSP `1/1` (lab deploy; verify only) |
 | 6 | `mlxfwreset -l 4 --sync 0` (if needed) → `VendorDPUReady` |
 
 ---

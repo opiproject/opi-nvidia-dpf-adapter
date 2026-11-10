@@ -114,7 +114,7 @@ func TestManagerRoleGrantsLCMObserveVerbs(t *testing.T) {
 		{"apps", "deployments", []string{"get", "list", "watch"}},
 		{"config.openshift.io", "dpuoperatorconfigs", []string{"get", "list", "watch", "update"}},
 		{"provisioning.dpu.nvidia.com", "dpuclusters", []string{"get", "list", "watch"}},
-		{"operator.dpu.nvidia.com", "dpfoperatorconfigs", []string{"get", "list", "watch"}},
+		{"operator.dpu.nvidia.com", "dpfoperatorconfigs", []string{"get", "list", "watch", "create", "update", "patch"}},
 		{"apiextensions.k8s.io", "customresourcedefinitions", []string{"get", "list", "watch"}},
 	}
 	for _, n := range need {

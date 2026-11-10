@@ -198,10 +198,16 @@ func (r *LifecycleManager) EnsureInstalled(ctx context.Context, cfg *unstructure
 	if in.PinnedVersion == "" && inst.Version != "" {
 		out.Policy = EvaluatePolicy(in.Vendor, inst.Version)
 	}
-	out.Operator = ObserveOperator(ctx, probe, in.Vendor)
 	if in.Vendor == VendorNVIDIA {
+		if err := r.EnsureDPFOperatorConfig(ctx, probe); err != nil {
+			fail := err.Error()
+			out.Operator = OperatorStatus{Phase: OperatorDegraded, Message: fail}
+			out.Readiness = AssessReadiness(in, inst, out.Policy, out.Operator)
+			return out, err
+		}
 		out.DPU = ObserveNVIDIADPUs(ctx, r.Client)
 	}
+	out.Operator = ObserveOperator(ctx, probe, in.Vendor)
 	out.Readiness = AssessReadiness(in, inst, out.Policy, out.Operator)
 	return out, nil
 }

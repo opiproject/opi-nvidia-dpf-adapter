@@ -39,6 +39,12 @@ func lcmScheme() *runtime.Scheme {
 		&unstructured.UnstructuredList{},
 	)
 	metav1.AddToGroupVersion(s, DpuOperatorConfigGVK.GroupVersion())
+	s.AddKnownTypeWithName(DPFOperatorConfigGVK, &unstructured.Unstructured{})
+	s.AddKnownTypeWithName(
+		DPFOperatorConfigGVK.GroupVersion().WithKind("DPFOperatorConfigList"),
+		&unstructured.UnstructuredList{},
+	)
+	metav1.AddToGroupVersion(s, DPFOperatorConfigGVK.GroupVersion())
 	return s
 }
 

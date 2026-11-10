@@ -1,12 +1,13 @@
 # Real BlueField: PCI scan, host /sys, socket where the OPI daemon dials.
-# Kind keeps using config/default (mock serial). On lab hardware (GOAL-01 T5):
+# Preferred path: `make deploy` (DEPLOY_PROFILE=lab) applies config/overlays/lab,
+# which reuses this pci-patch plus an NFD NodeFeatureRule for the profile label.
+# This overlay remains for break-glass / partial re-apply:
 #
-#   NODE=$(hostname -s)   # dh5, dh2, …
-#   kubectl label node "$NODE" hardware.opiproject.org/profile=nvidia-bluefield --overwrite
 #   ./bin/kustomize build config/overlays/hardware-vsp | kubectl apply -f -
 #
 # nodeSelector is the profile label (generic), not a hostname.
-# Keep images.newName/newTag in sync with the running adapter IMG.
+# Keep images.newName/newTag in sync with the running adapter IMG when using
+# this overlay alone (lab profile inherits IMG from make deploy edit).
 #
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

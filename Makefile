@@ -1,5 +1,16 @@
 # Image URL to use all building/pushing image targets
 IMG ?= controller:latest
+# DEPLOY_PROFILE selects the kustomize root for deploy/undeploy.
+#   lab  (default) — hardware VSP + NFD BlueField node label rule
+#   kind           — mock VSP for kind/CI (config/default)
+DEPLOY_PROFILE ?= lab
+ifeq ($(DEPLOY_PROFILE),kind)
+DEPLOY_KUSTOMIZE_DIR ?= config/default
+else ifeq ($(DEPLOY_PROFILE),lab)
+DEPLOY_KUSTOMIZE_DIR ?= config/overlays/lab
+else
+$(error Unknown DEPLOY_PROFILE=$(DEPLOY_PROFILE); use lab or kind)
+endif
 # YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
 YEAR ?= $(shell date +%Y)
 
@@ -206,14 +217,18 @@ uninstall: manifests kustomize ## Uninstall CRDs from the K8s cluster specified 
 	if [ -n "$$out" ]; then echo "$$out" | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -; else echo "No CRDs to delete; skipping."; fi
 
 .PHONY: deploy
-deploy: manifests kustomize ## Deploy controller to the K8s cluster specified in ~/.kube/config.
+deploy: manifests kustomize ## Deploy controller (DEPLOY_PROFILE=lab hardware VSP default; kind for mock).
 	cd config/manager && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	cd config/vsp && "$(KUSTOMIZE)" edit set image controller=${IMG}
-	"$(KUSTOMIZE)" build config/default | "$(KUBECTL)" apply -f -
+	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" apply -f -
+
+.PHONY: deploy-kind
+deploy-kind: ## Deploy mock VSP profile for kind/CI.
+	$(MAKE) deploy DEPLOY_PROFILE=kind IMG=$(IMG)
 
 .PHONY: undeploy
-undeploy: kustomize ## Undeploy controller from the K8s cluster specified in ~/.kube/config. Call with ignore-not-found=true to ignore resource not found errors during deletion.
-	"$(KUSTOMIZE)" build config/default | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
+undeploy: kustomize ## Undeploy controller (same DEPLOY_PROFILE as deploy).
+	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
 
 ##@ Dependencies
 

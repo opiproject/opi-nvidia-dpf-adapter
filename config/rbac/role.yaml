@@ -87,8 +87,11 @@ rules:
   resources:
   - dpfoperatorconfigs
   verbs:
+  - create
   - get
   - list
+  - patch
+  - update
   - watch
 - apiGroups:
   - operators.coreos.com

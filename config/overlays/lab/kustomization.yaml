@@ -1,0 +1,18 @@
+# Lab / hardware deploy profile (Makefile DEPLOY_PROFILE=lab, the default).
+# Builds config/default then applies the hardware VSP PCI patch and an NFD
+# rule that labels BlueField PCI nodes for the DaemonSet nodeSelector.
+#
+# Kind / CI: make deploy DEPLOY_PROFILE=kind  (mock VSP, no NFD rule)
+#
+# Image pins come from `make deploy` editing config/manager + config/vsp
+# before this build — do not hardcode Hub tags here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../default
+- nodefeaturerule-bluefield.yaml
+patches:
+- path: ../hardware-vsp/pci-patch.yaml
+  target:
+    kind: DaemonSet
+    name: opi-nvidia-dpf-adapter-nvidia-vsp
