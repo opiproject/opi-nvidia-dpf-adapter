@@ -25,16 +25,29 @@ DPU-side Kubernetes is **out of scope**.
 
 ---
 
-## Prerequisites (cluster)
+## Prerequisites
 
-Already present before you start:
+Full lab checklist (BF-3 host, tools, drivers, apps): see working-directory
+`GOAL-01-deploy-dpf-operator.md` sections **P0–P4**. Condensed:
 
-| Item | Requirement |
+### (a) Software (CLI)
+
+| Tool | Requirement |
 |---|---|
-| Kubernetes | Host cluster reachable (`kubectl`) |
-| cert-manager | Installed; CRD `certificates.cert-manager.io` |
-| Argo CD | Installed in namespace **`argocd`** (not `dpf-operator-system`); CRD `applications.argoproj.io` |
-| Clean slate | No leftover `dpf-operator` Helm release / `opi-nvidia-dpf-adapter-system` fighting you |
+| `kubectl` | Reaches host API |
+| `helm` | **v3.5+** (baseline charts + ops) |
+| `go` | **1.26.x** to build operator/adapter |
+| buildah / podman (or Docker) | Image build/push |
+| MFT (`mst`, `mlxconfig`, `mlxfwreset`) | Host SLR / NVCONFIG (T5) |
+
+### (b) Cluster apps / pods
+
+| App | Requirement |
+|---|---|
+| Kubernetes | Adapter pin: minor **v1.36.x** |
+| cert-manager | NS `cert-manager`; CRD `certificates.cert-manager.io`; pods Running |
+| Argo CD | NS **`argocd`**; CRD `applications.argoproj.io`; pods Running |
+| Clean slate | No conflicting `dpf-operator` release / adapter NS |
 
 ```bash
 kubectl get crd applications.argoproj.io certificates.cert-manager.io
@@ -43,9 +56,17 @@ kubectl get pods -n cert-manager
 helm list -A | grep -E 'dpf-operator|argo|cert-manager' || true
 ```
 
-**Build/push tools on the machine that builds images:** Go 1.26+,
-`kubectl`, `helm`, Docker **or** Podman (`CONTAINER_TOOL=podman`), plus
-buildah/podman if you build OPI `dpu-operator` from source.
+### (c) Drivers / vendor software (host)
+
+| Check | Want |
+|---|---|
+| BlueField-**3** PCI (`lspci -nn \| grep 15b3`) | Present (DPF 26.4 Create profile) |
+| `mlx5` / OFED (or DOCA host stack) | Usable |
+| `sudo mst start` + `/dev/mst/*pciconf0` | Works |
+| Worker `rshim` | Usually **not** installed (Host-Trusted) |
+| Egress | NGC Helm repo + container registries |
+
+Do **not** `helm install dpf-operator` yourself — LCM does that.
 
 ---
 
@@ -151,14 +172,15 @@ kubectl annotate dpuoperatorconfig dpu-operator-config \
 
 ### 5) Hardware VSP (lab BlueField)
 
-Default `make deploy` VSP is mock (`2/2`). Switch to the hardware overlay:
+Default `make deploy` VSP is mock (`2/2`). Switch to the hardware overlay.
+The overlay is **generic** (nodeSelector = profile label); only the labeled node changes.
 
 ```bash
-kubectl label node <node> hardware.opiproject.org/profile=nvidia-bluefield --overwrite
+NODE=$(hostname -s)   # e.g. dh5
+kubectl label node "$NODE" hardware.opiproject.org/profile=nvidia-bluefield --overwrite
 
-# Pin overlay image to the same IMG used in step 2
 cd <opi-nvidia-dpf-adapter>
-# Prefer repo kustomize if system kustomize is missing:
+# Keep overlay image tag = running adapter IMG
 ./bin/kustomize build config/overlays/hardware-vsp | kubectl apply -f -
 # Fallback: kubectl apply -k config/overlays/hardware-vsp
 
@@ -166,7 +188,7 @@ kubectl -n opi-nvidia-dpf-adapter-system delete pod \
   -l app.kubernetes.io/component=vsp --wait=false
 kubectl -n opi-nvidia-dpf-adapter-system get pods \
   -l app.kubernetes.io/component=vsp -o wide
-# Want: 1/1 Running, containers=vsp only
+# Want: 1/1 Running on $NODE, containers=vsp only
 ```
 
 ### 6) `VendorDPUReady` (host System-Level Reset)

@@ -1,0 +1,19 @@
+# GOAL-02 Observe sample for lab host dh5 (BlueField-3).
+#
+# Declared product must match VSP-observed discovery.opiproject.org/product-name
+# (BlueField-3) for an honest lab object.
+#
+# Note: FieldMapping emit when-clauses require matching BF-3. Unlike the BF-2
+# sample (observe-only), this object is Create-eligible once VSP stamps
+# product-name=BlueField-3. Goal-02 still verifies VSP/status; watch T4 for
+# whether DPUDevice/Flavor/BFB/DPU appear (Goal-03 territory).
+#
+# VSP (hardware overlay) matches spec.nodeName to the node it runs on.
+apiVersion: config.openshift.io/v1
+kind: DataProcessingUnit
+metadata:
+  name: dh5-bluefield-3
+spec:
+  dpuProductName: BlueField-3
+  isDpuSide: false
+  nodeName: dh5

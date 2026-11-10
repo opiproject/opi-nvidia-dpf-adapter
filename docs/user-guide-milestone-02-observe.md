@@ -52,25 +52,29 @@ kubectl -n dpf-operator-system get dpu,dpudevice,dpuflavor,bfb -o wide
 
 Save this as the “before” snapshot.
 
-### 3) Apply OPI DataProcessingUnit (lab BF2 sample)
+### 3) Apply OPI DataProcessingUnit (lab sample)
 
 ```bash
-kubectl apply -f config/samples/dataprocessingunit-bf2-lab.yaml
+# BlueField-3 lab (dh5):
+kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml
+# BlueField-2 lab (dh2, Observe-only):
+# kubectl apply -f config/samples/dataprocessingunit-bf2-lab.yaml
 ```
 
-Do **not** use `config/samples/dataprocessingunit.yaml` on a BF2 host
-(that sample is BF3 / kind).
+Or: `DPU_PROFILE=bf3 ./goal02-observe.sh` from `working-directory/`.
 
 ### 4) Confirm VSP + status
 
 ```bash
-kubectl get dataprocessingunit dh2-bluefield-2 -o yaml
-kubectl get dataprocessingunit dh2-bluefield-2 \
+# BF-3 example:
+kubectl get dataprocessingunit dh5-bluefield-3 -o yaml
+kubectl get dataprocessingunit dh5-bluefield-3 \
   -o jsonpath='{range .status.conditions[*]}{.type}={.status}/{.reason}{"\n"}{end}'
 ```
 
-Expect `DPFHardwareCompatible=False` / `UnsupportedHardware` on BlueField-2
-(Create profile is BF3). That is a **pass** for Observe, not a Create failure.
+On **BlueField-2**, expect `DPFHardwareCompatible=False` / `UnsupportedHardware`
+(Create profile is BF-3). On **BlueField-3** with matching VSP stamps, Create
+emit may start (Goal-03 overlap) — still verify annotations/conditions first.
 
 ### 5) Confirm no Create
 

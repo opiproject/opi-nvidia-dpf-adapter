@@ -34,6 +34,7 @@ import (
 const (
 	DPUReadyConditionType     = "VendorDPUReady"
 	DPUPhaseRebooting         = "Rebooting"
+	DPUPhaseDeleting          = "Deleting"
 	DPURequeueAfter           = 5 * time.Second
 	hostPowerCycleRequiredKey = "provisioning.dpu.nvidia.com/host-power-cycle-required"
 	rebootMethodSystemReset   = "SystemLevelReset"
@@ -49,6 +50,7 @@ type DPUReport struct {
 	Method    string
 	Names     []string
 	Rebooting []string
+	Deleting  []string
 	Pending   string
 	Message   string
 }
@@ -76,6 +78,7 @@ func ObserveNVIDIADPUs(ctx context.Context, c client.Client) DPUReport {
 	}
 
 	out := DPUReport{}
+	readyCount := 0
 	for i := range list.Items {
 		dpu := list.Items[i]
 		name := dpu.GetNamespace() + "/" + dpu.GetName()
@@ -95,6 +98,11 @@ func ObserveNVIDIADPUs(ctx context.Context, c client.Client) DPUReport {
 		if pending := pendingNvconfigSummary(dpu); pending != "" {
 			out.Pending = pending
 		}
+		if nvidiaDPUDeleting(dpu, phase) {
+			out.Deleting = append(out.Deleting, name)
+			out.Phase = DPUPhaseDeleting
+			continue
+		}
 		ann := dpu.GetAnnotations()
 		needsCycle := ann[hostPowerCycleRequiredKey] == annotationTrue
 		if nvidiaDPUStalled(phase, method, rebootPhase, needsCycle) {
@@ -103,7 +111,17 @@ func ObserveNVIDIADPUs(ctx context.Context, c client.Client) DPUReport {
 			if method != "" {
 				out.Method = method
 			}
+			continue
 		}
+		if strings.EqualFold(strings.TrimSpace(phase), OperatorReady) {
+			readyCount++
+		}
+	}
+	if len(out.Deleting) > 0 {
+		out.Message = "NVIDIA DPU " + strings.Join(out.Deleting, ",") +
+			" is Deleting (stuck terminate or teardown). " +
+			"VendorDPUReady requires a live DPU in phase Ready, not merely absent Rebooting."
+		return out
 	}
 	if len(out.Rebooting) > 0 {
 		out.Message = "NVIDIA DPU " + strings.Join(out.Rebooting, ",") +
@@ -119,12 +137,25 @@ func ObserveNVIDIADPUs(ctx context.Context, c client.Client) DPUReport {
 			"Pending NVCONFIG is a DPF host-agent step, not an LCM install failure."
 		return out
 	}
-	out.Ready = true
-	if out.Phase == "" {
-		out.Phase = OperatorReady
+	// Do not treat "not Rebooting" as Ready — e.g. Unknown / empty phase.
+	if readyCount == 0 || readyCount != len(out.Names) {
+		out.Message = "NVIDIA DPU objects are present but none report phase Ready"
+		if out.Phase == "" {
+			out.Phase = string(SkewUnknown)
+		}
+		return out
 	}
-	out.Message = "NVIDIA DPU objects are not in Rebooting"
+	out.Ready = true
+	out.Phase = OperatorReady
+	out.Message = "NVIDIA DPU objects report phase Ready"
 	return out
+}
+
+func nvidiaDPUDeleting(dpu unstructured.Unstructured, phase string) bool {
+	if dpu.GetDeletionTimestamp() != nil {
+		return true
+	}
+	return strings.EqualFold(strings.TrimSpace(phase), DPUPhaseDeleting)
 }
 
 func pendingNvconfigSummary(dpu unstructured.Unstructured) string {
@@ -177,7 +208,7 @@ func nvidiaDPUStalled(phase, method, rebootPhase string, powerCycle bool) bool {
 }
 
 func dpuNeedsRequeue(rep DPUReport) bool {
-	return len(rep.Rebooting) > 0
+	return len(rep.Rebooting) > 0 || len(rep.Deleting) > 0 || (len(rep.Names) > 0 && !rep.Ready)
 }
 
 func dpuCondition(rep DPUReport) (status, reason, message string) {
@@ -186,6 +217,8 @@ func dpuCondition(rep DPUReport) (status, reason, message string) {
 		message = "NVIDIA DPU state was not observed"
 	}
 	switch {
+	case len(rep.Deleting) > 0 || strings.EqualFold(rep.Phase, DPUPhaseDeleting):
+		return string(metav1.ConditionFalse), DPUPhaseDeleting, message
 	case len(rep.Rebooting) > 0 || strings.EqualFold(rep.Phase, DPUPhaseRebooting):
 		return string(metav1.ConditionFalse), DPUPhaseRebooting, message
 	case rep.Ready:

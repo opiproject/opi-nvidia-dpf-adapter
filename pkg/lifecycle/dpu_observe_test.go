@@ -82,6 +82,33 @@ func TestObserveNVIDIADPUsReadyWhenNotRebooting(t *testing.T) {
 	if !got.Ready || len(got.Rebooting) != 0 {
 		t.Fatalf("ready DPU = %+v", got)
 	}
+	if !strings.Contains(got.Message, "phase Ready") {
+		t.Fatalf("ready message = %s", got.Message)
+	}
+}
+
+func TestObserveNVIDIADPUsDeletingIsNotReady(t *testing.T) {
+	dpu := nvidiaDPU(DPUPhaseDeleting, false)
+	now := metav1.Now()
+	dpu.SetDeletionTimestamp(&now)
+	cl := fake.NewClientBuilder().WithScheme(dpuScheme()).WithObjects(dpu).Build()
+	got := ObserveNVIDIADPUs(context.Background(), cl)
+	if got.Ready || len(got.Deleting) != 1 {
+		t.Fatalf("deleting DPU = %+v", got)
+	}
+	st, reason, msg := dpuCondition(got)
+	if st != string(metav1.ConditionFalse) || reason != DPUPhaseDeleting {
+		t.Fatalf("condition = %s/%s (%s)", st, reason, msg)
+	}
+}
+
+func TestObserveNVIDIADPUsUnknownPhaseIsNotReady(t *testing.T) {
+	cl := fake.NewClientBuilder().WithScheme(dpuScheme()).
+		WithObjects(nvidiaDPU("Unknown", false)).Build()
+	got := ObserveNVIDIADPUs(context.Background(), cl)
+	if got.Ready {
+		t.Fatalf("Unknown phase must not set VendorDPUReady: %+v", got)
+	}
 }
 
 func TestObserveNVIDIADPUsReadyOverridesHistoricalResetMethod(t *testing.T) {
