@@ -125,7 +125,9 @@ kubectl get crd tenantcontrolplanes.kamaji.clastix.io
 kubectl -n kamaji-system get pods
 ```
 
-Pins: Clastix chart `1.4.0`, image `ghcr.io/nvidia/kamaji` (DPF 26.4 matrix).
+Pins (NVIDIA DPF helmfile): OCI chart `oci://ghcr.io/nvidia/charts/kamaji`
+version `1.4.0`, image `ghcr.io/nvidia/kamaji:v1.36.0-26.6.4`.
+Do **not** use public `clastix/kamaji` — that index has no `1.4.0`.
 k3s usually already has StorageClass `local-path`.
 
 #### NAD / Multus (Milestone 1)

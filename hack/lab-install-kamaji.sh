@@ -5,15 +5,18 @@
 #   ./hack/lab-install-kamaji.sh
 #   make lab-kamaji
 #
-# Pins match NVIDIA DPF Helm prerequisites (kamaji chart 1.4.0, NVIDIA image).
+# Chart source matches NVIDIA DPF helmfile (not public clastix index):
+#   oci://ghcr.io/nvidia/charts/kamaji version 1.4.0
+# Image: ghcr.io/nvidia/kamaji:v1.36.0-26.6.4
 set -euo pipefail
 
 KUBECTL="${KUBECTL:-kubectl}"
 HELM="${HELM:-helm}"
 KAMAJI_NS="${KAMAJI_NS:-kamaji-system}"
 KAMAJI_RELEASE="${KAMAJI_RELEASE:-kamaji}"
+# NVIDIA DPF deploy/helmfiles/prereqs.yaml
+KAMAJI_CHART="${KAMAJI_CHART:-oci://ghcr.io/nvidia/charts/kamaji}"
 KAMAJI_CHART_VERSION="${KAMAJI_CHART_VERSION:-1.4.0}"
-# Platform support matrix image for DPF 26.4.x family
 KAMAJI_IMAGE_REPO="${KAMAJI_IMAGE_REPO:-ghcr.io/nvidia/kamaji}"
 KAMAJI_IMAGE_TAG="${KAMAJI_IMAGE_TAG:-v1.36.0-26.6.4}"
 STORAGE_CLASS="${STORAGE_CLASS:-local-path}"
@@ -43,22 +46,24 @@ fi
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
 
-# Single-node lab: 1 replica; control-plane affinity + local-path etcd (DPF prereq shape).
+# Lab single-node: 1 replica; otherwise DPF prereq values shape
+# (deploy/helmfiles/values/kamaji.yaml).
 cat >"$TMP" <<EOF
 replicas: 1
+resources: null
 image:
   repository: ${KAMAJI_IMAGE_REPO}
   tag: ${KAMAJI_IMAGE_TAG}
-  pullPolicy: IfNotPresent
+  pullPolicy: Always
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
       nodeSelectorTerms:
         - matchExpressions:
-            - key: node-role.kubernetes.io/control-plane
+            - key: node-role.kubernetes.io/master
               operator: Exists
         - matchExpressions:
-            - key: node-role.kubernetes.io/master
+            - key: node-role.kubernetes.io/control-plane
               operator: Exists
 tolerations:
   - key: node-role.kubernetes.io/master
@@ -79,10 +84,10 @@ kamaji-etcd:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: node-role.kubernetes.io/control-plane
+              - key: node-role.kubernetes.io/master
                 operator: Exists
           - matchExpressions:
-              - key: node-role.kubernetes.io/master
+              - key: node-role.kubernetes.io/control-plane
                 operator: Exists
   tolerations:
     - key: node-role.kubernetes.io/master
@@ -91,6 +96,9 @@ kamaji-etcd:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
+  jobs:
+    cfssl:
+      tag: v1.6.5@sha256:c9018c2ddf0b1f8dbef166057cc751d1becd5c3b0b7014cb9fe06972f725106f
   datastore:
     enabled: true
     annotations:
@@ -98,12 +106,8 @@ kamaji-etcd:
     name: default
 EOF
 
-log "helm repo add clastix"
-"$HELM" repo add clastix https://clastix.github.io/charts 2>/dev/null || true
-"$HELM" repo update clastix
-
-log "helm upgrade --install ${KAMAJI_RELEASE} clastix/kamaji --version ${KAMAJI_CHART_VERSION}"
-"$HELM" upgrade --install "$KAMAJI_RELEASE" clastix/kamaji \
+log "helm upgrade --install ${KAMAJI_RELEASE} ${KAMAJI_CHART} --version ${KAMAJI_CHART_VERSION}"
+"$HELM" upgrade --install "$KAMAJI_RELEASE" "$KAMAJI_CHART" \
   --version "$KAMAJI_CHART_VERSION" \
   --namespace "$KAMAJI_NS" \
   --create-namespace \
