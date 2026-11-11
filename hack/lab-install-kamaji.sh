@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Install Kamaji for lab Kamaji-backed DPUCluster (DPF 26.4 prereq).
+#
+# Usage (on lab host with helm + kubectl admin):
+#   ./hack/lab-install-kamaji.sh
+#   make lab-kamaji
+#
+# Pins match NVIDIA DPF Helm prerequisites (kamaji chart 1.4.0, NVIDIA image).
+set -euo pipefail
+
+KUBECTL="${KUBECTL:-kubectl}"
+HELM="${HELM:-helm}"
+KAMAJI_NS="${KAMAJI_NS:-kamaji-system}"
+KAMAJI_RELEASE="${KAMAJI_RELEASE:-kamaji}"
+KAMAJI_CHART_VERSION="${KAMAJI_CHART_VERSION:-1.4.0}"
+# Platform support matrix image for DPF 26.4.x family
+KAMAJI_IMAGE_REPO="${KAMAJI_IMAGE_REPO:-ghcr.io/nvidia/kamaji}"
+KAMAJI_IMAGE_TAG="${KAMAJI_IMAGE_TAG:-v1.36.0-26.6.4}"
+STORAGE_CLASS="${STORAGE_CLASS:-local-path}"
+
+need_cmd() {
+  command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }
+}
+
+log() { printf '+ %s\n' "$*"; }
+
+need_cmd "$KUBECTL"
+need_cmd "$HELM"
+
+log "checking StorageClass ${STORAGE_CLASS}"
+if ! "$KUBECTL" get storageclass "$STORAGE_CLASS" >/dev/null 2>&1; then
+  echo "StorageClass ${STORAGE_CLASS} not found." >&2
+  echo "k3s usually ships local-path; install local-path-provisioner if missing." >&2
+  exit 1
+fi
+
+if "$KUBECTL" get crd tenantcontrolplanes.kamaji.clastix.io >/dev/null 2>&1; then
+  log "Kamaji CRD already present"
+else
+  log "Kamaji CRD absent — will install chart"
+fi
+
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+
+# Single-node lab: 1 replica; control-plane affinity + local-path etcd (DPF prereq shape).
+cat >"$TMP" <<EOF
+replicas: 1
+image:
+  repository: ${KAMAJI_IMAGE_REPO}
+  tag: ${KAMAJI_IMAGE_TAG}
+  pullPolicy: IfNotPresent
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+        - matchExpressions:
+            - key: node-role.kubernetes.io/master
+              operator: Exists
+tolerations:
+  - key: node-role.kubernetes.io/master
+    operator: Exists
+    effect: NoSchedule
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+kamaji-etcd:
+  selfSignedCertificates:
+    enabled: true
+  certManager:
+    enabled: false
+  persistentVolumeClaim:
+    storageClassName: ${STORAGE_CLASS}
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: Exists
+          - matchExpressions:
+              - key: node-role.kubernetes.io/master
+                operator: Exists
+  tolerations:
+    - key: node-role.kubernetes.io/master
+      operator: Exists
+      effect: NoSchedule
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  datastore:
+    enabled: true
+    annotations:
+      helm.sh/resource-policy: keep
+    name: default
+EOF
+
+log "helm repo add clastix"
+"$HELM" repo add clastix https://clastix.github.io/charts 2>/dev/null || true
+"$HELM" repo update clastix
+
+log "helm upgrade --install ${KAMAJI_RELEASE} clastix/kamaji --version ${KAMAJI_CHART_VERSION}"
+"$HELM" upgrade --install "$KAMAJI_RELEASE" clastix/kamaji \
+  --version "$KAMAJI_CHART_VERSION" \
+  --namespace "$KAMAJI_NS" \
+  --create-namespace \
+  --values "$TMP" \
+  --wait --timeout 10m
+
+log "verify CRD + pods"
+"$KUBECTL" get crd tenantcontrolplanes.kamaji.clastix.io
+"$KUBECTL" -n "$KAMAJI_NS" get pods
+
+echo
+echo "Kamaji ready. Next:"
+echo "  1) Enable kamaji on DPFOperatorConfig (lab sample / LCM ensure)"
+echo "  2) kubectl apply -f config/samples/dpucluster-kamaji-lab.yaml"
+echo "  3) Cut over DPU (delete static cluster + recreate OPI DPU) — see M1 runbook"

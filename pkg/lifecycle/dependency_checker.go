@@ -173,7 +173,8 @@ func (p RESTClusterProbe) HasAPI(group, kind, version string) bool {
 
 // NeedsKamaji is true only when a DPUCluster of type kamaji is already on
 // the cluster. Listing failure (no CRD, no RBAC) means Kamaji is not
-// applicable: DPF marks it conditional, and this lab uses no DPUCluster.
+// applicable yet: DPF marks it conditional. Lab Create applies a Kamaji
+// DPUCluster after installing Kamaji (make lab-kamaji).
 func (p RESTClusterProbe) NeedsKamaji(ctx context.Context) bool {
 	if p.Client == nil {
 		return false

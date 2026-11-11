@@ -230,6 +230,16 @@ deploy-kind: ## Deploy mock VSP profile for kind/CI.
 undeploy: kustomize ## Undeploy controller (same DEPLOY_PROFILE as deploy).
 	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
 
+.PHONY: lab-k3s-join-surface
+lab-k3s-join-surface: ## One-shot: kubeadm-join surface on lab k3s (cluster-info, token, RBAC, optional Argo).
+	@chmod +x ./hack/lab-k3s-kubeadm-join-surface.sh
+	./hack/lab-k3s-kubeadm-join-surface.sh
+
+.PHONY: lab-kamaji
+lab-kamaji: ## Install Kamaji (DPF 26.4 prereq) for lab Kamaji-backed DPUCluster.
+	@chmod +x ./hack/lab-install-kamaji.sh
+	./hack/lab-install-kamaji.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to

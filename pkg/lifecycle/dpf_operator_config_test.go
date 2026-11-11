@@ -49,6 +49,14 @@ func TestEnsureDPFOperatorConfigCreatesWhenMissing(t *testing.T) {
 	if !found {
 		t.Fatal("expected installViaHostAgent in spec")
 	}
+	kamajiDisable, found, _ := unstructured.NestedBool(got.Object, "spec", "kamajiClusterManager", "disable")
+	if !found || kamajiDisable {
+		t.Fatalf("kamajiClusterManager.disable=%v found=%v, want false (lab uses Kamaji DPUCluster)", kamajiDisable, found)
+	}
+	staticDisable, found, _ := unstructured.NestedBool(got.Object, "spec", "staticClusterManager", "disable")
+	if !found || !staticDisable {
+		t.Fatalf("staticClusterManager.disable=%v found=%v, want true", staticDisable, found)
+	}
 }
 
 func TestEnsureDPFOperatorConfigNoopWhenPresent(t *testing.T) {

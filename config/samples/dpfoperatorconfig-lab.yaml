@@ -6,8 +6,10 @@
 # Host Trusted / in-band path uses installViaHostAgent (not Redfish/gNOI).
 #
 # - argoCDNamespace: Argo is in namespace argocd (not dpf-operator-system)
-# - kamaji disabled: not a GOAL-01 Helm prerequisite on this lab
-# - staticClusterManager disabled: Host Trusted / single-cluster path
+# - kamajiClusterManager enabled: lab Create uses Kamaji DPUCluster (see
+#   config/samples/dpucluster-kamaji-lab.yaml); install Kamaji first
+#   (make lab-kamaji / hack/lab-install-kamaji.sh)
+# - staticClusterManager disabled: do not join DPUs to host k3s
 #
 # apiVersion matches CRDs served as operator.dpu.nvidia.com (v26.4 pin).
 apiVersion: operator.dpu.nvidia.com/v1alpha1
@@ -25,4 +27,4 @@ spec:
   staticClusterManager:
     disable: true
   kamajiClusterManager:
-    disable: true
+    disable: false

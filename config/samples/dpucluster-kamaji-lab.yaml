@@ -1,0 +1,21 @@
+# Lab Kamaji-backed DPUCluster (DPF 26.4).
+#
+# Prerequisites:
+#   1) make lab-kamaji  (or hack/lab-install-kamaji.sh)
+#   2) DPFOperatorConfig has kamajiClusterManager.disable=false
+#      (lab LCM default / config/samples/dpfoperatorconfig-lab.yaml)
+#
+# Cutover from a prior static DPUCluster:
+#   - Delete OPI DataProcessingUnit first (avoid recreate loop)
+#   - Delete static DPUCluster dpu-cluster-1 and its admin kubeconfig secret
+#   - Then apply this sample
+#
+# No kubeconfig secret: kamaji type is managed by kamaji-cluster-manager.
+apiVersion: provisioning.dpu.nvidia.com/v1alpha1
+kind: DPUCluster
+metadata:
+  name: dpu-cluster-1
+  namespace: dpf-operator-system
+spec:
+  type: kamaji
+  maxNodes: 10

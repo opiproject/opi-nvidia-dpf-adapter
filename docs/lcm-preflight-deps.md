@@ -13,12 +13,12 @@ VendorOperatorSupported=True/Supported
 
 The same cluster was missing DPF v26.4 Helm prerequisites:
 
-| Prerequisite | DPF table | Lab dh2 |
+| Prerequisite | DPF table | Lab notes |
 |---|---|---|
 | Kubernetes | v1.36.4 pin | `v1.36.4+k3s1` present |
-| cert-manager | required | CRDs + 3 deployments present |
-| Argo CD | required (DPUService) | **absent** |
-| Kamaji | conditional | **absent**, and no `DPUCluster` |
+| cert-manager | required | CRDs + deployments present |
+| Argo CD | required (DPUService) | namespace `argocd` |
+| Kamaji | conditional | **Required for lab Create** once a `DPUCluster` has `type=kamaji` (install via `make lab-kamaji`). Absent Kamaji is fine until that CR exists. |
 
 Reporting `Supported` / `detected` while Argo CD is missing is a false
 installation success. The installer never checked cluster access, the
@@ -55,7 +55,7 @@ not change lab host packages to force `Supported`.
 | Kubernetes v1.29 (or any non-1.36 minor) | `False/Blocked` names both versions | Upgrade the cluster to Kubernetes 1.36.x. This lab is already `v1.36.4+k3s1`. |
 | Unreachable API | `False/Blocked` `cannot reach the Kubernetes API` | Restore apiserver access / kubeconfig. The adapter does not retry an install while discovery fails. |
 | Nil / missing discovery | `False/Blocked` `no cluster probe` | The manager must wire `discovery.NewDiscoveryClientForConfig` (`cmd/main.go` already does). |
-| Kamaji, when a `DPUCluster` is `type=kamaji` | `False/Blocked` `missing kamaji` | Install Kamaji, or use a static `DPUCluster`. No `DPUCluster` on dh2 → not required. |
+| Kamaji, when a `DPUCluster` is `type=kamaji` | `False/Blocked` `missing kamaji` | Install Kamaji first: `make lab-kamaji` / `hack/lab-install-kamaji.sh` (chart 1.4.0 + NVIDIA image). Lab Create uses Kamaji `DPUCluster` (`config/samples/dpucluster-kamaji-lab.yaml`). Static `DPUCluster` is the alternate path. |
 
 A missing prerequisite must stay `Blocked`. Installing the missing
 chart on the lab just to turn the condition green is not a fix of this
@@ -118,5 +118,8 @@ ensure installed vendor=nvidia action=detected skew=Supported ready=true
   kubernetes=v1.36.4+k3s1 missing=
 ```
 
-Kamaji is still absent. There is no `DPUCluster` of type `kamaji`, so
-it stays not required. LCM does not write `Ready`.
+Historically Kamaji stayed absent with no `type=kamaji` `DPUCluster`, so
+preflight did not require it. **Lab Create now applies a Kamaji
+`DPUCluster`** — install Kamaji (`make lab-kamaji`) **before** that CR, or
+`EnsureInstalled` will `Block` with `missing kamaji`. LCM does not
+helm-install Kamaji itself.

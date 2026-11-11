@@ -22,8 +22,9 @@ Validated on single-node k3s with BlueField-**3**. Full lab log:
 | NFD rule | `NodeFeatureRule/opi-nvidia-bluefield-profile` present |
 
 OPI `Ready=False` / `FinalizerAdded` is **expected** on host-only bring-up
-(daemon-owned). Ignore stuck `kamaji-etcd-defrag-job` when kamaji is disabled.
-DPU-side Kubernetes is **out of scope**.
+(daemon-owned). Lab LCM defaults enable `kamajiClusterManager` (static disabled);
+install Kamaji before applying a Kamaji `DPUCluster`. DPU-side Kubernetes for
+Create is Milestone 3 (tenant CP via Kamaji), not Milestone 1.
 
 ---
 
@@ -109,13 +110,31 @@ kubectl get crd nodefeaturerules.nfd.k8s-sigs.io
 kubectl get pods -n node-feature-discovery
 ```
 
+#### Kamaji (required before lab Create / Kamaji `DPUCluster`)
+
+Lab `DPFOperatorConfig` enables `kamajiClusterManager`. Preflight requires the
+Kamaji CRD only when a `DPUCluster` has `spec.type=kamaji`. Install Kamaji
+**before** applying `config/samples/dpucluster-kamaji-lab.yaml`.
+
+```bash
+# From opi-nvidia-dpf-adapter/
+make lab-kamaji
+# or: ./hack/lab-install-kamaji.sh
+
+kubectl get crd tenantcontrolplanes.kamaji.clastix.io
+kubectl -n kamaji-system get pods
+```
+
+Pins: Clastix chart `1.4.0`, image `ghcr.io/nvidia/kamaji` (DPF 26.4 matrix).
+k3s usually already has StorageClass `local-path`.
+
 #### NAD / Multus (Milestone 1)
 
 | Fact | Detail |
 |---|---|
 | OPI | Has **no** NAD API; do not create OPI NADs for Milestone 1 |
 | DPF | May deploy Multus / NAD-related **DPUServices** after `DPFOperatorConfig`; they often stay “not ready” until Create/provisioning advances |
-| Lab default | LCM-created `DPFOperatorConfig` disables kamaji/static; Multus is **not** something you Helm-install by hand for Goal-01 |
+| Lab default | LCM-created `DPFOperatorConfig` enables Kamaji manager, disables static; Multus is **not** something you Helm-install by hand for Goal-01 |
 | Action | **None for Milestone 1.** Ignore Multus/NAD “not ready” in operator logs until Milestone 2/3. If a future profile requires Multus, install it as a cluster CNI prereq — outside this adapter |
 
 #### Clean slate check
@@ -246,8 +265,10 @@ kubectl -n opi-nvidia-dpf-adapter-system get pods \
 **User action:** apply OPI enablement only.  
 **LCM action:** Helm-installs `dpf-operator`, then **creates** NVIDIA
 `DPFOperatorConfig` when absent (lab defaults: `argoCDNamespace=argocd`,
-`installViaHostAgent`, kamaji/static disabled). You do **not** apply
-`dpfoperatorconfig-lab.yaml` on the happy path.
+`installViaHostAgent`, `kamajiClusterManager.disable=false`,
+`staticClusterManager.disable=true`). You do **not** apply
+`dpfoperatorconfig-lab.yaml` on the happy path. If an older config still has
+Kamaji disabled, patch it (see static→Kamaji cutover below).
 
 ```bash
 kubectl apply -f - <<'EOF'
@@ -329,6 +350,80 @@ kubectl -n dpf-operator-system get dpfoperatorconfig dpfoperatorconfig \
 # want: argocd
 ```
 
+When Argo runs in `argocd` (not `dpf-operator-system`), DPF Applications are
+created in `dpf-operator-system`. Enable Apps-in-any-namespace and point DPF
+at Argo (also done by `make lab-k3s-join-surface`):
+
+```bash
+kubectl -n argocd patch cm argocd-cmd-params-cm --type merge \
+  -p '{"data":{"application.namespaces":"dpf-operator-system"}}'
+kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig --type merge \
+  -p '{"spec":{"overrides":{"argoCDNamespace":"argocd"}}}'
+```
+
+### Host k3s kubeadm join surface (Argo / host bootstrap)
+
+Still useful for **host** bootstrap and Argo apps-in-any-namespace. Lab Create
+joins the DPU kubelet to the **Kamaji tenant control plane**, not host k3s.
+Keep this for Argo / tooling; do not expect DPU join to use host `kubeadm join`
+after Kamaji cutover.
+
+```bash
+API_SERVER_HOST=172.22.1.5 make lab-k3s-join-surface
+# or: API_SERVER_HOST=… ./hack/lab-k3s-kubeadm-join-surface.sh
+```
+
+That enables anonymous auth (k3s), publishes signed `cluster-info`, creates
+bootstrap RBAC + `kubeadm-config`/`kubelet-config`, and optionally configures
+Argo as above.
+
+### Static → Kamaji DPUCluster cutover (dh5)
+
+Accepts loss of the current static `Ready` state; recreate the OPI DPU against
+the Kamaji tenant CP. Ordered ops:
+
+1. **Install Kamaji** — `make lab-kamaji` (verify
+   `tenantcontrolplanes.kamaji.clastix.io`).
+2. **Enable Kamaji manager** on the live `DPFOperatorConfig` (LCM create-only
+   does not update an existing CR):
+
+   ```bash
+   kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig --type merge \
+     -p '{"spec":{"kamajiClusterManager":{"disable":false},"staticClusterManager":{"disable":true}}}'
+   ```
+
+3. **Delete OPI `DataProcessingUnit` first**, then static `DPU`/`BFB` if needed
+   (avoids recreate loop / BFB stuck Deleting).
+4. **Delete static cluster + kubeconfig secret**:
+
+   ```bash
+   kubectl -n dpf-operator-system delete dpucluster dpu-cluster-1 --ignore-not-found
+   kubectl -n dpf-operator-system delete secret dpu-cluster-1-admin-kubeconfig --ignore-not-found
+   ```
+
+5. **Apply Kamaji `DPUCluster`** and wait Ready:
+
+   ```bash
+   kubectl apply -f config/samples/dpucluster-kamaji-lab.yaml
+   kubectl -n dpf-operator-system get dpucluster dpu-cluster-1 -w
+   ```
+
+6. **Re-apply BF-3 OPI sample**; wait provisioning (BFB / OS / Reboot).
+7. DPU join targets the **Kamaji API**, not the host k3s join surface.
+8. Re-check OPI `DPFReady`. `OPERATIONAL=True` still needs L2 / `br-comm-ch`
+   if the host↔DPU dataplane path remains broken — not a Create fail.
+
+Full Create procedure: [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md)
+and `working-directory/GOAL-03-create-dpu.md`.
+
+### DPF `OPERATIONAL=False` while `Ready=True`
+
+Provisioning Ready ≠ operational Ready. `OPERATIONAL` needs Node-Problem-Detector
+plus reachable DPU kubelet / CNI (Flannel/OVS). If the DPU node InternalIP does
+not ARP/ping from the host (e.g. `192.168.122.x` on HS NICs with no L2 path),
+fix cabling / `br-comm-ch` / node IP before chasing Flannel CrashLoops. This is
+**not** a Milestone-1/2 fail if `phase=Ready` and OPI `DPFReady=True`.
+
 ### Helm CRD ownership (`meta.helm.sh/release-*` / “invalid ownership metadata”)
 
 Hit when seeded CRDs or a prior Helm release disagree with the new chart.
@@ -385,7 +480,7 @@ kubectl get nodefeaturerule opi-nvidia-bluefield-profile
 
 | Step | Who | Action |
 |---|---|---|
-| Prereqs | You | Cluster apps (cert-manager, Argo in `argocd`, NFD) + BF host/`br-dpu` + seed DPU CRD |
+| Prereqs | You | Cluster apps (cert-manager, Argo in `argocd`, NFD; Kamaji before Create) + BF host/`br-dpu` + seed DPU CRD |
 | 1 | You | Deploy OPI `dpu-operator` |
 | 2 | You | `make deploy` (lab VSP + NFD label rule) |
 | 3 | You → LCM | Apply OPI `DpuOperatorConfig`; LCM Helm-installs DPF **and** creates NVIDIA `DPFOperatorConfig` |
@@ -399,8 +494,9 @@ kubectl get nodefeaturerule opi-nvidia-bluefield-profile
 | Doc | Role |
 |---|---|
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | Observe / Read before Create |
+| [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | Create / Kamaji DPUCluster cutover |
 | [hybrid-integration-design.md](hybrid-integration-design.md) | Implementation contract |
 | [lcm-ensure-installed.md](lcm-ensure-installed.md) | EnsureInstalled flow |
-| [lcm-preflight-deps.md](lcm-preflight-deps.md) | cert-manager / Argo / k8s gates |
+| [lcm-preflight-deps.md](lcm-preflight-deps.md) | cert-manager / Argo / Kamaji / k8s gates |
 | [lcm-version-pin.md](lcm-version-pin.md) | Chart pin `v26.4.0` |
 | [vsp.md](vsp.md) | VSP / BlueField details |
