@@ -123,3 +123,8 @@ echo "Kamaji ready. Next:"
 echo "  1) Enable kamaji on DPFOperatorConfig (lab sample / LCM ensure)"
 echo "  2) kubectl apply -f config/samples/dpucluster-kamaji-lab.yaml"
 echo "  3) Cut over DPU (delete static cluster + recreate OPI DPU) — see M1 runbook"
+echo
+echo "BF join note (kubelet 1.34 vs Kamaji 1.35-gated fields):"
+echo "  If the DPU kubelet crash-loops after join, run:"
+echo "    DPU_HOST=<oob-ip> DPU_USER=ubuntu make lab-strip-bf-kubelet-config"
+echo "  Upstream: clastix/kamaji#1062 / #1084. Chart pin today: ${KAMAJI_IMAGE_TAG}."

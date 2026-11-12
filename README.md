@@ -21,13 +21,13 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 | `cmd/vsp` | Node plugin. Enumerates BlueField hardware, annotates `DataProcessingUnit`, serves the daemon unix-socket gRPC. |
 | `cmd/opi-daemon` | GrpcPlugin handshake. Dials the VSP socket and calls Init/GetDevices. |
 
-## Goal 1 status (deploy dpf-operator via OPI)
+## User guides (strict order)
 
-**Operator bring-up (M1):**
-[docs/user-guide-milestone-01-dpf-bringup.md](docs/user-guide-milestone-01-dpf-bringup.md).
+1. [M1 bring-up](docs/user-guide-milestone-01-dpf-bringup.md) — LCM installs DPF  
+2. [M2 Observe](docs/user-guide-milestone-02-observe.md) — VSP + inventory **before** Create  
+3. [M3 Create](docs/user-guide-milestone-03-create.md) — Kamaji, Ready, OPERATIONAL  
 
-**Observe before Create (M2):**
-[docs/user-guide-milestone-02-observe.md](docs/user-guide-milestone-02-observe.md).
+**What / why / roadmap (TSC):** [docs/adapter-overview.md](docs/adapter-overview.md).
 
 Applying a `DpuOperatorConfig` with NVIDIA lifecycle annotations runs LCM
 `EnsureInstalled`, which installs the pinned Helm chart when absent

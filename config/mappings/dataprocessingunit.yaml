@@ -46,6 +46,9 @@ emit:
       kind: DPUFlavor
     when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     name:
+      # Lab Create must use annotation dpu.nvidia.com/flavor=dpf-lab-ovs-flavor
+      # (config/samples/dataprocessingunit-bf3-lab.yaml). Default name still
+      # stamps OVS_DOCA + hugepages below for greenfield creates.
       cel: "source.metadata.?annotations['dpu.nvidia.com/flavor'].orValue('dpf-default-flavor')"
     fields:
       - to: spec.dpuMode
@@ -58,6 +61,12 @@ emit:
       # SF 0 is rejected (that was the dh2 stall) and falls back to 20/10.
       # Other parameters keep an explicit 0. Flavor spec is immutable —
       # this applies to new/recreated DPUFlavor objects only.
+      #
+      # OVS-DOCA + hugepages (verified dh5 2026-11-12): without these the
+      # BFB leaves OVS_DOCA=no / 0 hugepages → ovs-vswitchd EMER
+      # conntrack_offload_config → OPERATIONAL stuck. Lab sample
+      # config/samples/dpuflavor-bf3-lab.yaml mirrors this for explicit apply.
+      # make lab-verify-operational-prereqs checks the lab flavor object.
       - to: spec.nvconfig
         cel: |
           [{
@@ -74,9 +83,68 @@ emit:
               "INTERNAL_CPU_OFFLOAD_ENGINE=0",
               "SRIOV_EN=1",
               "NUM_OF_VFS=" + source.metadata.?annotations['dpu.nvidia.com/num-of-vfs'].orValue('46'),
-              "LAG_RESOURCE_ALLOCATION=" + source.metadata.?annotations['dpu.nvidia.com/lag-resource-allocation'].orValue('1')
+              "LAG_RESOURCE_ALLOCATION=" + source.metadata.?annotations['dpu.nvidia.com/lag-resource-allocation'].orValue('1'),
+              "LINK_TYPE_P1=ETH",
+              "LINK_TYPE_P2=ETH"
             ]
           }]
+      - to: spec.grub.kernelParameters
+        value:
+          - console=hvc0
+          - console=ttyAMA0
+          - earlycon=pl011,0x13010000
+          - net.ifnames=0
+          - biosdevname=0
+          - iommu.passthrough=1
+          - cgroup_no_v1=net_prio,net_cls
+          - hugepagesz=2048kB
+          - hugepages=3072
+      - to: spec.configFiles
+        value:
+          - path: /etc/mellanox/mlnx-bf.conf
+            operation: override
+            permissions: "0644"
+            raw: |
+              ALLOW_SHARED_RQ="no"
+              IPSEC_FULL_OFFLOAD="no"
+              ENABLE_ESWITCH_MULTIPORT="yes"
+          - path: /etc/mellanox/mlnx-ovs.conf
+            operation: override
+            permissions: "0644"
+            raw: |
+              CREATE_OVS_BRIDGES="no"
+              OVS_DOCA="yes"
+          - path: /etc/mellanox/mlnx-sf.conf
+            operation: override
+            permissions: "0644"
+            raw: ""
+      - to: spec.ovs.rawConfigScript
+        value: |
+          _ovs-vsctl() {
+            ovs-vsctl --timeout 15 "$@"
+          }
+          _ovs-vsctl --if-exists del-br ovsbr1
+          _ovs-vsctl --if-exists del-br ovsbr2
+          ovs-appctl --timeout 15 dpctl/del-dp system@ovs-system || true
+          _ovs-vsctl set Open_vSwitch . other_config:doca-init=true
+          _ovs-vsctl set Open_vSwitch . other_config:dpdk-max-memzones=50000
+          _ovs-vsctl set Open_vSwitch . other_config:hw-offload=true
+          _ovs-vsctl set Open_vSwitch . other_config:pmd-quiet-idle=true
+          _ovs-vsctl set Open_vSwitch . other_config:max-idle=20000
+          _ovs-vsctl set Open_vSwitch . other_config:max-revalidator=5000
+          _ovs-vsctl remove Open_vSwitch . other_config default-datapath-type || true
+          if systemctl list-unit-files openvswitch-switch.service &>/dev/null; then
+            systemctl restart openvswitch-switch
+          elif systemctl list-unit-files openvswitch.service &>/dev/null; then
+            systemctl restart openvswitch
+          fi
+          _ovs-vsctl --may-exist add-br br-sfc
+          _ovs-vsctl set bridge br-sfc datapath_type=netdev
+          _ovs-vsctl set bridge br-sfc fail_mode=secure
+          _ovs-vsctl --may-exist add-port br-sfc p0
+          _ovs-vsctl set Interface p0 type=dpdk
+          _ovs-vsctl set Interface p0 mtu_request=9216
+          _ovs-vsctl set Port p0 external_ids:dpf-type=physical
 
   - target:
       group: provisioning.dpu.nvidia.com

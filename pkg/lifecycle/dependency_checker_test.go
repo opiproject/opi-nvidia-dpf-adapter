@@ -46,6 +46,7 @@ func TestCheckDependenciesBlocksMissingArgo(t *testing.T) {
 		Version: SupportedKubernetesVersion,
 		Present: map[string]bool{
 			apiKey(certManagerGroup, certManagerKind): true,
+			apiKey(multusGroup, multusKind):           true,
 		},
 	}
 	got := CheckDependencies(context.Background(), probe, VendorNVIDIA)
@@ -63,7 +64,11 @@ func TestCheckDependenciesBlocksMissingArgo(t *testing.T) {
 func TestCheckDependenciesBlocksMissingCertManager(t *testing.T) {
 	probe := StaticProbe{
 		Version: SupportedKubernetesVersion,
-		Present: map[string]bool{apiKey(argoGroup, argoKind): true},
+		Present: map[string]bool{
+			apiKey(argoGroup, argoKind):     true,
+			apiKey(multusGroup, multusKind): true,
+		},
+		ConfigMaps: nvidiaReadyArgoCM(),
 	}
 	got := CheckDependencies(context.Background(), probe, VendorNVIDIA)
 	if got.OK || len(got.Missing) != 1 || got.Missing[0] != DepCertManager {
@@ -90,15 +95,62 @@ func TestCheckDependenciesBlocksUnsupportedKubernetes(t *testing.T) {
 
 func TestCheckDependenciesAcceptsK3sBuildMetadata(t *testing.T) {
 	probe := StaticProbe{
-		Version: "v1.36.4+k3s1",
-		Present: map[string]bool{
-			apiKey(certManagerGroup, certManagerKind): true,
-			apiKey(argoGroup, argoKind):               true,
-		},
+		Version:    "v1.36.4+k3s1",
+		Present:    nvidiaReadyAPIs(),
+		ConfigMaps: nvidiaReadyArgoCM(),
 	}
 	got := CheckDependencies(context.Background(), probe, VendorNVIDIA)
 	if !got.OK {
 		t.Fatalf("k3s build metadata should match the pinned minor: %+v", got)
+	}
+}
+
+func TestCheckDependenciesBlocksMissingMultus(t *testing.T) {
+	probe := StaticProbe{
+		Version: SupportedKubernetesVersion,
+		Present: map[string]bool{
+			apiKey(certManagerGroup, certManagerKind): true,
+			apiKey(argoGroup, argoKind):               true,
+		},
+		ConfigMaps: nvidiaReadyArgoCM(),
+	}
+	got := CheckDependencies(context.Background(), probe, VendorNVIDIA)
+	if got.OK || len(got.Missing) != 1 || got.Missing[0] != DepMultus {
+		t.Fatalf("missing Multus: %+v", got)
+	}
+}
+
+func TestCheckDependenciesBlocksBadArgoNamespaces(t *testing.T) {
+	base := map[string]bool{
+		apiKey(certManagerGroup, certManagerKind): true,
+		apiKey(argoGroup, argoKind):               true,
+		apiKey(multusGroup, multusKind):           true,
+	}
+	cases := []struct {
+		name string
+		cm   map[string]map[string]string
+	}{
+		{"missing ConfigMap", nil},
+		{"bracketed Helm list", map[string]map[string]string{
+			releaseKey(argoCDNamespaceLab, argoCmdParamsCM): {
+				argoAppNamespacesKey: "[argocd dpf-operator-system]",
+			},
+		}},
+		{"missing dpf-operator-system", map[string]map[string]string{
+			releaseKey(argoCDNamespaceLab, argoCmdParamsCM): {
+				argoAppNamespacesKey: "argocd",
+			},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := CheckDependencies(context.Background(), StaticProbe{
+				Version: SupportedKubernetesVersion, Present: base, ConfigMaps: tc.cm,
+			}, VendorNVIDIA)
+			if got.OK || len(got.Missing) != 1 || got.Missing[0] != DepArgoAppNamespaces {
+				t.Fatalf("%s: %+v", tc.name, got)
+			}
+		})
 	}
 }
 
@@ -129,31 +181,25 @@ func TestCheckDependenciesAMDDoesNotRequireDPFCharts(t *testing.T) {
 }
 
 func TestCheckDependenciesKamajiOnlyWhenApplicable(t *testing.T) {
-	base := map[string]bool{
-		apiKey(certManagerGroup, certManagerKind): true,
-		apiKey(argoGroup, argoKind):               true,
-	}
+	base := nvidiaReadyAPIs()
 	ok := CheckDependencies(context.Background(), StaticProbe{
-		Version: SupportedKubernetesVersion, Present: base,
+		Version: SupportedKubernetesVersion, Present: base, ConfigMaps: nvidiaReadyArgoCM(),
 	}, VendorNVIDIA)
 	if !ok.OK {
 		t.Fatalf("kamaji not applicable: %+v", ok)
 	}
 
 	blocked := CheckDependencies(context.Background(), StaticProbe{
-		Version: SupportedKubernetesVersion, Present: base, KamajiNeed: true,
+		Version: SupportedKubernetesVersion, Present: base, ConfigMaps: nvidiaReadyArgoCM(), KamajiNeed: true,
 	}, VendorNVIDIA)
 	if blocked.OK || len(blocked.Missing) != 1 || blocked.Missing[0] != DepKamaji {
 		t.Fatalf("kamaji required: %+v", blocked)
 	}
 
-	present := map[string]bool{
-		apiKey(certManagerGroup, certManagerKind): true,
-		apiKey(argoGroup, argoKind):               true,
-		apiKey(kamajiGroup, kamajiKind):           true,
-	}
+	present := nvidiaReadyAPIs()
+	present[apiKey(kamajiGroup, kamajiKind)] = true
 	ready := CheckDependencies(context.Background(), StaticProbe{
-		Version: SupportedKubernetesVersion, Present: present, KamajiNeed: true,
+		Version: SupportedKubernetesVersion, Present: present, ConfigMaps: nvidiaReadyArgoCM(), KamajiNeed: true,
 	}, VendorNVIDIA)
 	if !ready.OK {
 		t.Fatalf("kamaji present: %+v", ready)
@@ -164,6 +210,15 @@ func nvidiaReadyAPIs() map[string]bool {
 	return map[string]bool{
 		apiKey(certManagerGroup, certManagerKind): true,
 		apiKey(argoGroup, argoKind):               true,
+		apiKey(multusGroup, multusKind):           true,
+	}
+}
+
+func nvidiaReadyArgoCM() map[string]map[string]string {
+	return map[string]map[string]string{
+		releaseKey(argoCDNamespaceLab, argoCmdParamsCM): {
+			argoAppNamespacesKey: WantArgoApplicationNamespaces,
+		},
 	}
 }
 
@@ -181,7 +236,10 @@ func TestEnsureInstalledBlockedCases(t *testing.T) {
 			"missing Argo CD",
 			StaticProbe{
 				Version: SupportedKubernetesVersion,
-				Present: map[string]bool{apiKey(certManagerGroup, certManagerKind): true},
+				Present: map[string]bool{
+					apiKey(certManagerGroup, certManagerKind): true,
+					apiKey(multusGroup, multusKind):           true,
+				},
 			},
 			DepArgoCD,
 		},
@@ -189,13 +247,29 @@ func TestEnsureInstalledBlockedCases(t *testing.T) {
 			"missing cert-manager",
 			StaticProbe{
 				Version: SupportedKubernetesVersion,
-				Present: map[string]bool{apiKey(argoGroup, argoKind): true},
+				Present: map[string]bool{
+					apiKey(argoGroup, argoKind):     true,
+					apiKey(multusGroup, multusKind): true,
+				},
+				ConfigMaps: nvidiaReadyArgoCM(),
 			},
 			DepCertManager,
 		},
 		{
+			"missing Multus",
+			StaticProbe{
+				Version: SupportedKubernetesVersion,
+				Present: map[string]bool{
+					apiKey(certManagerGroup, certManagerKind): true,
+					apiKey(argoGroup, argoKind):               true,
+				},
+				ConfigMaps: nvidiaReadyArgoCM(),
+			},
+			DepMultus,
+		},
+		{
 			"Kubernetes v1.29",
-			StaticProbe{Version: "v1.29.0", Present: nvidiaReadyAPIs()},
+			StaticProbe{Version: "v1.29.0", Present: nvidiaReadyAPIs(), ConfigMaps: nvidiaReadyArgoCM()},
 			"v1.29.0",
 		},
 		{

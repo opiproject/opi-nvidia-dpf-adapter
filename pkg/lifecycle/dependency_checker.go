@@ -36,15 +36,33 @@ const SupportedKubernetesVersion = "v1.36.4"
 // DPF Helm prerequisites for the pinned release. Names match the NVIDIA
 // helm-prerequisites table. Kamaji is conditional: required only when a
 // DPUCluster asks for type=kamaji.
+//
+// Multus and Argo application.namespaces are lab OPERATIONAL gates learned
+// on dh5 (NetworkFunctionNADError; Argo Apps stuck Pending with bracketed
+// namespaces). They are required for NVIDIA so EnsureInstalled cannot look
+// Supported while Create→OPERATIONAL will fail.
 const (
-	DepCertManager = "cert-manager"
-	DepArgoCD      = "argo-cd"
-	DepKamaji      = "kamaji"
+	DepCertManager         = "cert-manager"
+	DepArgoCD              = "argo-cd"
+	DepArgoAppNamespaces   = "argo-application-namespaces"
+	DepMultus              = "multus"
+	DepKamaji              = "kamaji"
 	// DepCluster is reported when discovery or the probe is missing.
 	DepCluster = "cluster"
 )
 
 const clusterAccessMsg = "cannot reach the Kubernetes API"
+
+// Wanted Argo CD application.namespaces value (comma-separated, no brackets).
+// Matches hack/lab-fix-argo-app-namespaces.sh. argoCDNamespaceLab lives in
+// dpf_operator_config.go (same package).
+const (
+	argoCmdParamsCM      = "argocd-cmd-params-cm"
+	argoAppNamespacesKey = "application.namespaces"
+)
+
+// WantArgoApplicationNamespaces is the exact ConfigMap value DPF needs.
+var WantArgoApplicationNamespaces = argoCDNamespaceLab + "," + DefaultNamespace
 
 const (
 	certManagerGroup = "cert-manager.io"
@@ -55,16 +73,27 @@ const (
 	argoKind  = "Application"
 	argoVer   = "v1alpha1"
 
+	multusGroup = "k8s.cni.cncf.io"
+	multusKind  = "NetworkAttachmentDefinition"
+	multusVer   = "v1"
+
 	kamajiGroup = "kamaji.clastix.io"
 	kamajiKind  = "TenantControlPlane"
 	kamajiVer   = "v1alpha1"
 )
 
-var dpuClusterListGVK = schema.GroupVersionKind{
-	Group:   nvidiaProbeGVK.Group,
-	Version: nvidiaProbeGVK.Version,
-	Kind:    "DPUClusterList",
-}
+var (
+	dpuClusterListGVK = schema.GroupVersionKind{
+		Group:   nvidiaProbeGVK.Group,
+		Version: nvidiaProbeGVK.Version,
+		Kind:    "DPUClusterList",
+	}
+	configMapGVK = schema.GroupVersionKind{
+		Group:   "",
+		Version: "v1",
+		Kind:    "ConfigMap",
+	}
+)
 
 // ClusterProbe is the cluster view the dependency checker reads.
 // Tests inject a StaticProbe so they do not need a live apiserver.
@@ -75,6 +104,9 @@ type ClusterProbe interface {
 	// Deployment is the post-install health of one controller. A missing
 	// name is Present=false (Installing), not an error.
 	Deployment(ctx context.Context, namespace, name string) ResourceCheck
+	// ConfigMapString returns one data key from a ConfigMap. found is false
+	// when the CM or key is absent (or the probe has no client).
+	ConfigMapString(ctx context.Context, namespace, name, key string) (value string, found bool)
 }
 
 // StaticProbe is a ClusterProbe for tests. It never talks to a cluster.
@@ -84,14 +116,18 @@ type StaticProbe struct {
 	Present     map[string]bool
 	KamajiNeed  bool
 	Deployments map[string]ResourceCheck
+	// ConfigMaps keys are namespace/name → data map.
+	ConfigMaps map[string]map[string]string
 }
 
 // ReadyClusterProbe is a passing NVIDIA cluster: supported Kubernetes plus
-// the required DPF v26.4 Helm prerequisites. Kamaji is not required.
+// the required DPF v26.4 Helm prerequisites (including Multus and a correct
+// Argo application.namespaces). Kamaji is not required.
 func ReadyClusterProbe() ClusterProbe {
 	present := map[string]bool{
 		apiKey(certManagerGroup, certManagerKind): true,
 		apiKey(argoGroup, argoKind):               true,
+		apiKey(multusGroup, multusKind):           true,
 	}
 	for _, crd := range requiredDPFCRDs {
 		present[apiKey(crd.Group, crd.Kind)] = true
@@ -106,6 +142,11 @@ func ReadyClusterProbe() ClusterProbe {
 		Version:     SupportedKubernetesVersion,
 		Present:     present,
 		Deployments: deploys,
+		ConfigMaps: map[string]map[string]string{
+			releaseKey(argoCDNamespaceLab, argoCmdParamsCM): {
+				argoAppNamespacesKey: WantArgoApplicationNamespaces,
+			},
+		},
 	}
 }
 
@@ -139,6 +180,18 @@ func (s StaticProbe) Deployment(_ context.Context, namespace, name string) Resou
 		return got
 	}
 	return ResourceCheck{Name: name, Message: "deployment not found"}
+}
+
+func (s StaticProbe) ConfigMapString(_ context.Context, namespace, name, key string) (string, bool) {
+	if s.ConfigMaps == nil {
+		return "", false
+	}
+	data, ok := s.ConfigMaps[releaseKey(namespace, name)]
+	if !ok || data == nil {
+		return "", false
+	}
+	v, ok := data[key]
+	return v, ok
 }
 
 // RESTClusterProbe reads discovery and the REST mapper. It does not install
@@ -231,6 +284,24 @@ func (p RESTClusterProbe) Deployment(ctx context.Context, namespace, name string
 	return out
 }
 
+// ConfigMapString reads one data key from a corev1 ConfigMap.
+func (p RESTClusterProbe) ConfigMapString(ctx context.Context, namespace, name, key string) (string, bool) {
+	if p.Client == nil {
+		return "", false
+	}
+	obj := &unstructured.Unstructured{}
+	obj.SetGroupVersionKind(configMapGVK)
+	if err := p.Client.Get(ctx, client.ObjectKey{Namespace: namespace, Name: name}, obj); err != nil {
+		return "", false
+	}
+	data, _, _ := unstructured.NestedStringMap(obj.Object, "data")
+	if data == nil {
+		return "", false
+	}
+	v, ok := data[key]
+	return v, ok
+}
+
 // DependencyReport is one preflight pass against cluster access, Kubernetes
 // version, and the DPF-release prerequisites.
 type DependencyReport struct {
@@ -241,9 +312,9 @@ type DependencyReport struct {
 }
 
 // CheckDependencies validates cluster access, the pinned Kubernetes minor,
-// and the DPF v26.4 prerequisites for NVIDIA (cert-manager, Argo CD, and
-// Kamaji when a DPUCluster asks for it). A missing required item is Blocked.
-// The checker never installs a chart.
+// and the DPF v26.4 prerequisites for NVIDIA (cert-manager, Argo CD, Multus,
+// Argo application.namespaces, and Kamaji when a DPUCluster asks for it).
+// A missing required item is Blocked. The checker never installs a chart.
 func CheckDependencies(ctx context.Context, probe ClusterProbe, vendor string) DependencyReport {
 	if err := ctx.Err(); err != nil {
 		return DependencyReport{Message: err.Error()}
@@ -282,6 +353,11 @@ func CheckDependencies(ctx context.Context, probe ClusterProbe, vendor string) D
 	}
 	if !probe.HasAPI(argoGroup, argoKind, argoVer) {
 		missing = append(missing, DepArgoCD)
+	} else if !argoApplicationNamespacesOK(ctx, probe) {
+		missing = append(missing, DepArgoAppNamespaces)
+	}
+	if !probe.HasAPI(multusGroup, multusKind, multusVer) {
+		missing = append(missing, DepMultus)
 	}
 	if probe.NeedsKamaji(ctx) && !probe.HasAPI(kamajiGroup, kamajiKind, kamajiVer) {
 		missing = append(missing, DepKamaji)
@@ -295,6 +371,26 @@ func CheckDependencies(ctx context.Context, probe ClusterProbe, vendor string) D
 	out.OK = true
 	out.Message = "DPF prerequisites are present"
 	return out
+}
+
+// argoApplicationNamespacesOK is true when argocd-cmd-params-cm lists both
+// argocd and dpf-operator-system as a comma-separated value (no brackets).
+// Helm list form "[argocd dpf-operator-system]" fails this check.
+func argoApplicationNamespacesOK(ctx context.Context, probe ClusterProbe) bool {
+	got, found := probe.ConfigMapString(ctx, argoCDNamespaceLab, argoCmdParamsCM, argoAppNamespacesKey)
+	if !found {
+		return false
+	}
+	got = strings.TrimSpace(got)
+	if strings.ContainsAny(got, "[]") {
+		return false
+	}
+	parts := strings.Split(got, ",")
+	have := map[string]bool{}
+	for _, p := range parts {
+		have[strings.TrimSpace(p)] = true
+	}
+	return have[argoCDNamespaceLab] && have[DefaultNamespace]
 }
 
 func kubernetesMinorSupported(got string) bool {

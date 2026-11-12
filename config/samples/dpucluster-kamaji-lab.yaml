@@ -1,15 +1,18 @@
-# Lab Kamaji-backed DPUCluster (DPF 26.4).
+# Lab Kamaji-backed DPUCluster (DPF 26.4) — dh5 values verified 2026-11-12.
+#
+# Why this shape works (full write-up): working-directory/GOAL-03-create-dpu.md
+# section "How / why Kamaji DPUCluster works on dh5".
 #
 # Prerequisites:
 #   1) make lab-kamaji  (or hack/lab-install-kamaji.sh)
-#   2) DPFOperatorConfig has kamajiClusterManager.disable=false
-#      (lab LCM default / config/samples/dpfoperatorconfig-lab.yaml)
-#   3) Fill clusterEndpoint.keepalived below (NVIDIA path).
-#      Do NOT widen k3s service-node-port-range to include 6443 — that
-#      collided with the host API and took the cluster down before.
+#   2) DPFOperatorConfig kamajiClusterManager.disable=false, static disabled
+#   3) clusterEndpoint.keepalived required (NVIDIA Kamaji path)
 #
-# Without keepalived, kamaji-cm falls back to a NodePort Service that
-# sets nodePort=6443 (outside 30000-32767) and never becomes Ready.
+# Do NOT:
+#   - widen k3s service-node-port-range to include 6443 (broke host API before)
+#   - omit keepalived (falls back to NodePort 6443 outside 30000-32767)
+#   - use VIP=172.22.3.5 (that is BF-3 OOB) or 172.22.1.100 (tgen1)
+#   - use nodeSelector control-plane:"" on k3s (label is =true → DESIRED 0)
 #
 # Cutover from a prior static DPUCluster:
 #   - Delete OPI DataProcessingUnit first (avoid recreate loop)
@@ -33,5 +36,6 @@ spec:
       # Must be free on 172.22.0.0/16 (not 172.22.1.5 / .100). Probe: ping -c1 <vip>
       vip: 172.22.1.200
       virtualRouterID: 126
+      # k3s labels control-plane=true (empty "" never matches → 0 keepalived pods).
       nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+        node-role.kubernetes.io/control-plane: "true"

@@ -248,6 +248,21 @@ lab-kamaji: ## Install Kamaji (DPF 26.4 prereq) for lab Kamaji-backed DPUCluster
 	@chmod +x ./hack/lab-install-kamaji.sh
 	./hack/lab-install-kamaji.sh
 
+.PHONY: lab-fix-argo-app-namespaces
+lab-fix-argo-app-namespaces: ## Set Argo application.namespaces=argocd,dpf-operator-system (no brackets).
+	@chmod +x ./hack/lab-fix-argo-app-namespaces.sh
+	./hack/lab-fix-argo-app-namespaces.sh
+
+.PHONY: lab-verify-operational-prereqs
+lab-verify-operational-prereqs: ## Read-only: Multus + Argo namespaces + lab OVS flavor.
+	@chmod +x ./hack/lab-verify-operational-prereqs.sh
+	./hack/lab-verify-operational-prereqs.sh
+
+.PHONY: lab-strip-bf-kubelet-config
+lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
+	@chmod +x ./hack/lab-strip-bf-kubelet-config.sh
+	./hack/lab-strip-bf-kubelet-config.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to

@@ -139,6 +139,8 @@ func (r *LifecycleManager) now() time.Time {
 // Helm storage (sh.helm.release.v1.*) is read to classify unmanaged vs owned.
 // No create/delete: claim may patch owner labels only.
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;update;patch
+// Argo application.namespaces preflight (argocd-cmd-params-cm).
+// +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 // OLM Subscription/CSV are observed when operators.coreos.com exists.
 // No create/delete: DPF is not an OperatorHub package on this pin.
 // +kubebuilder:rbac:groups=operators.coreos.com,resources=subscriptions,verbs=get;list;update;patch

@@ -104,7 +104,7 @@ Hardware identity (VSP → mapping, not LCM):
 | `provisioning.dpu.nvidia.com/serial-number` | `DPUDevice.spec.serialNumber`, `DPU.spec.serialNumber` |
 | `dpu.nvidia.com/bfb-url` | `BFB.spec.url` |
 | `dpu.nvidia.com/bfb` | BFB / DPU name (`bf-bundle` default) |
-| `dpu.nvidia.com/flavor` | Flavor / DPU name (`dpf-default-flavor` default) |
+| `dpu.nvidia.com/flavor` | Flavor / DPU name (`dpf-default-flavor` default; lab BF-3 sample uses `dpf-lab-ovs-flavor` with OVS-DOCA + hugepages) |
 | `dpu.nvidia.com/pf-total-sf` | DPUFlavor `PF_TOTAL_SF` (default official 20; `0` rejected) |
 | `dpu.nvidia.com/pf-sf-bar-size` | DPUFlavor `PF_SF_BAR_SIZE` (default official 10; `0` rejected) |
 | `dpu.nvidia.com/pf-bar2-enable` | `PF_BAR2_ENABLE` (default 0; explicit 0 kept) |

@@ -338,11 +338,13 @@ PY
 
 # --- optional Argo apps-in-any-namespace for DPF ---
 if [[ "${SKIP_ARGO:-}" != "1" ]] && "$KUBECTL" get ns "$ARGO_NS" >/dev/null 2>&1; then
-  log "Argo CD: application.namespaces=$DPF_NS"
+  # Comma-separated only — never Helm list form "[argocd dpf-operator-system]".
+  ARGO_APP_NS="${ARGO_NS},${DPF_NS}"
+  log "Argo CD: application.namespaces=$ARGO_APP_NS"
   "$KUBECTL" -n "$ARGO_NS" patch cm argocd-cmd-params-cm --type merge \
-    -p "{\"data\":{\"application.namespaces\":\"${DPF_NS}\"}}" 2>/dev/null || \
+    -p "{\"data\":{\"application.namespaces\":\"${ARGO_APP_NS}\"}}" 2>/dev/null || \
     "$KUBECTL" -n "$ARGO_NS" create cm argocd-cmd-params-cm \
-      --from-literal=application.namespaces="$DPF_NS"
+      --from-literal=application.namespaces="$ARGO_APP_NS"
   "$KUBECTL" -n "$ARGO_NS" patch appproject default --type merge -p \
     "{\"spec\":{\"sourceNamespaces\":[\"${DPF_NS}\"],\"destinations\":[{\"namespace\":\"*\",\"server\":\"*\"}]}}" \
     2>/dev/null || true

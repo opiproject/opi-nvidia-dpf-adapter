@@ -33,10 +33,15 @@ and **before** the installer.
 2. Kubernetes minor must be `v1.36` (`config/versions.yaml`).
    `v1.36.4+k3s1` is accepted; `v1.29` / `v1.37` are not.
 3. NVIDIA required APIs: `certificates.cert-manager.io`,
-   `applications.argoproj.io`.
-4. Kamaji (`tenantcontrolplanes.kamaji.clastix.io`) only when a
+   `applications.argoproj.io`,
+   `networkattachmentdefinitions.k8s.cni.cncf.io` (host Multus — without
+   it DPF hits `NetworkFunctionNADError` and never reaches OPERATIONAL).
+4. Argo CD `argocd-cmd-params-cm` key `application.namespaces` must be
+   exactly the comma form `argocd,dpf-operator-system` (no Helm
+   `[brackets]`). Fix with `make lab-fix-argo-app-namespaces`.
+5. Kamaji (`tenantcontrolplanes.kamaji.clastix.io`) only when a
    `DPUCluster` has `spec.type=kamaji`.
-5. AMD: access + Kubernetes only. No DPF Helm charts.
+6. AMD: access + Kubernetes only. No DPF Helm charts.
 
 A failed check sets `VendorOperatorSupported=False` reason `Blocked`,
 skips the installer (`action=skipped`), and `AssessReadiness.Ready` is
@@ -51,6 +56,8 @@ not change lab host packages to force `Supported`.
 | Blocked on | What you see | How an operator fixes it |
 |---|---|---|
 | Missing Argo CD | `False/Blocked` `missing argo-cd` | Install Argo CD so `applications.argoproj.io` exists (DPF Helm prerequisites). Then the LCM reclassifies. |
+| Bad Argo namespaces | `False/Blocked` `missing argo-application-namespaces` | `make lab-fix-argo-app-namespaces` so the ConfigMap is `argocd,dpf-operator-system` (no brackets). Restart the Argo application-controller. |
+| Missing Multus NAD CRD | `False/Blocked` `missing multus` | Install Multus on the host so `networkattachmentdefinitions.k8s.cni.cncf.io` exists. Required for DPF network-function NADs → OPERATIONAL. |
 | Missing cert-manager | `False/Blocked` `missing cert-manager` | Install cert-manager so `certificates.cert-manager.io` exists. |
 | Kubernetes v1.29 (or any non-1.36 minor) | `False/Blocked` names both versions | Upgrade the cluster to Kubernetes 1.36.x. This lab is already `v1.36.4+k3s1`. |
 | Unreachable API | `False/Blocked` `cannot reach the Kubernetes API` | Restore apiserver access / kubeconfig. The adapter does not retry an install while discovery fails. |
@@ -79,10 +86,14 @@ ssh "${SSH_OPTS[@]}" root@<lab-host> '
 k3s kubectl version -o json
 for c in certificates.cert-manager.io issuers.cert-manager.io \
          tenantcontrolplanes.kamaji.clastix.io applications.argoproj.io \
+         networkattachmentdefinitions.k8s.cni.cncf.io \
          dpus.provisioning.dpu.nvidia.com; do
   k3s kubectl get crd "$c" >/dev/null 2>&1 && echo PRESENT "$c" || echo ABSENT "$c"
 done
-k3s kubectl get deploy -A | grep -E "cert-manager|kamaji|argo|dpf-operator"
+k3s kubectl -n argocd get cm argocd-cmd-params-cm \
+  -o jsonpath="{.data.application\\.namespaces}{\"\\n\"}"
+# want: argocd,dpf-operator-system
+k3s kubectl get deploy -A | grep -E "cert-manager|kamaji|argo|dpf-operator|multus"
 k3s kubectl get dpucluster -A
 '
 ```

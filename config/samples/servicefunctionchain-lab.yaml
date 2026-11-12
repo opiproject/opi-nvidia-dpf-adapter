@@ -1,0 +1,29 @@
+# Lab ServiceFunctionChain after Create reaches OPERATIONAL.
+#
+# Prerequisites (also gated by LCM preflight + make lab-verify-operational-prereqs):
+#   - host Multus NAD CRD
+#   - Argo application.namespaces=argocd,dpf-operator-system (no brackets)
+#   - DPU Ready + phase OPERATIONAL
+#
+# Direct ownership: this CR owns DPUService + DPUServiceInterface +
+# DPUServiceChain (see config/mappings/servicefunctionchain.yaml).
+# Chart fields require the OPI HelmChartSource CRD from unmerged
+# opiproject/dpu-operator#6 (pinned in config/versions.yaml).
+#
+# Apply:
+#   kubectl apply -f config/samples/servicefunctionchain-lab.yaml
+# Verify children:
+#   kubectl get dpuservice,dpuserviceinterface,dpuservicechain -A
+#   kubectl get sfc hbn-lab-chain -o jsonpath='{.status.conditions}'
+apiVersion: config.openshift.io/v1
+kind: ServiceFunctionChain
+metadata:
+  name: hbn-lab-chain
+  namespace: default
+spec:
+  networkFunctions:
+  - name: hbn
+    chart:
+      name: hbn
+      repository: https://helm.ngc.nvidia.com/nvidia/doca
+      version: v26.4.0

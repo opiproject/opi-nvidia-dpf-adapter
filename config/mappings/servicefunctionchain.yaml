@@ -23,6 +23,11 @@ metadata:
     cluster still on the image-only CRD produces no children rather
     than writing unsupported fields.
 
+    Lab: apply after DPU phase OPERATIONAL. Host Multus + Argo
+    application.namespaces must already pass LCM preflight (or
+    make lab-verify-operational-prereqs). Sample:
+    config/samples/servicefunctionchain-lab.yaml.
+
     Resource graph (owner = OPI ServiceFunctionChain):
 
       DPUService

@@ -19,6 +19,7 @@ package mapping
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	apiextensions "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions"
@@ -97,6 +98,31 @@ func TestNVIDIASourceEmitsSchemaValidDPFResources(t *testing.T) {
 	entry, _ := nv[0].(map[string]any)
 	if entry["device"] != "*" {
 		t.Errorf("DPUFlavor nvconfig device %#v, want *", entry["device"])
+	}
+	// OPERATIONAL path: hugepages + OVS_DOCA stamped on emitted flavor.
+	grub, _ := nested(byKind["DPUFlavor"], "spec", "grub", "kernelParameters").([]any)
+	foundHP := false
+	for _, p := range grub {
+		if p == "hugepages=3072" {
+			foundHP = true
+			break
+		}
+	}
+	if !foundHP {
+		t.Errorf("DPUFlavor grub.kernelParameters missing hugepages=3072, got %#v", grub)
+	}
+	cf, _ := nested(byKind["DPUFlavor"], "spec", "configFiles").([]any)
+	foundDOCA := false
+	for _, raw := range cf {
+		m, _ := raw.(map[string]any)
+		if m["path"] == "/etc/mellanox/mlnx-ovs.conf" {
+			if s, _ := m["raw"].(string); strings.Contains(s, `OVS_DOCA="yes"`) {
+				foundDOCA = true
+			}
+		}
+	}
+	if !foundDOCA {
+		t.Errorf("DPUFlavor configFiles missing mlnx-ovs.conf with OVS_DOCA=yes, got %#v", cf)
 	}
 }
 
