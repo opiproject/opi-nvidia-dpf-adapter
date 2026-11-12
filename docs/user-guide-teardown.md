@@ -6,133 +6,157 @@ between Create retries. Contract (what the adapter must / must not delete):
 
 This guide is **lab ops**. Prefer the smallest level that matches your goal.
 
+**Important:** Teardown is **not** “one command empties the cluster.” Each
+level removes a different slice. Helm often **keeps CRDs**; DPF objects can
+stick in `Deleting` until finalizers are cleared.
+
 ---
 
 ## Levels (pick one)
 
-| Level | Goal | Touches DPF Helm / CRDs? |
+| Level | Goal | What actually goes away |
 |---|---|---|
-| **A — OPI workload only** | Re-run Create (new DPU / SFC) | No — children GC with OPI delete |
-| **B — Adapter off cluster** | Remove companion Deployments | No |
-| **C — Stop NVIDIA claim** | LCM stops managing NVIDIA | No (DPF stays) |
-| **D — Lab reset (destructive)** | Wipe DPF / Kamaji / tenant | **Yes — operator decision** |
+| **A — OPI workload** | Re-run Create | OPI DPU/SFC; DPF children **should** GC (may stick in `Deleting`) |
+| **B — Adapter off** | Remove companion | Adapter ns/Deploy/RBAC only — **not** DPF |
+| **C — Stop NVIDIA claim** | LCM idle | Annotation/vendor cleared — **DPF stays** |
+| **D — Lab reset** | Reinstall DPF path | Helm releases + leftover Deployments; CRDs often **remain** |
 
-Default for “start Create afresh”: **Level A**. Do **not** jump to D unless you intend a full reinstall.
+Default for “start Create afresh”: **Level A** (+ wait/clear stuck DPF children).  
+Use **D** only when you intend to reinstall DPF/Kamaji.
 
 ---
 
 ## Level A — Delete OPI workload (safe Create retry)
 
-Delete **owners first**. Same-namespace DPF children GC via ownerRef;
-cross-namespace children use the cleanup finalizer.
-
 ```bash
-# Optional SFC
 kubectl delete servicefunctionchain hbn-lab-chain -n default --ignore-not-found
-
-# OPI DPU (BF-3 lab name)
 kubectl delete dataprocessingunit dh5-bluefield-3 --ignore-not-found
 
-# Wait until DPF children for that DPU are gone
-kubectl -n dpf-operator-system get dpu,dpuflavor,bfb,dpudevice 2>/dev/null
+# Expect DPF DPU/BFB to leave; poll:
+kubectl -n dpf-operator-system get dpu,bfb,dpudevice,dpuflavor
 ```
 
-**Kamaji / static cluster cutover** (keep DPF, swap cluster type):
+### If DPF objects stick in `Deleting`
 
-1. Delete OPI `DataProcessingUnit` first (above).
-2. Delete static `DPUCluster` + its kubeconfig secret (if present).
-3. Apply `config/samples/dpucluster-kamaji-lab.yaml` (or reverse).
-4. Re-apply flavor + BF-3 sample — see [M3](user-guide-milestone-03-create.md).
+Common after the owner is gone or controllers are unhealthy. Strip finalizers
+**only** when you accept orphaning that object:
 
-**Do not:** `kubectl delete crd` for OPI or `*.dpu.nvidia.com`;
-`helm uninstall` DPF “to clean up a DPU”.
+```bash
+# Example names from dh5 lab
+kubectl -n dpf-operator-system patch dpu dh5-bluefield-3 --type=json \
+  -p='[{"op":"remove","path":"/metadata/finalizers"}]'
+kubectl -n dpf-operator-system patch bfb bf-bundle --type=json \
+  -p='[{"op":"remove","path":"/metadata/finalizers"}]'
+
+# Confirm gone
+kubectl -n dpf-operator-system get dpu,bfb
+```
+
+**Do not:** `helm uninstall` DPF just to clear one DPU; delete OPI/DPF CRDs.
 
 ---
 
 ## Level B — Undeploy the adapter
 
-Removes translator + VSP (+ lab overlay bits). Leaves OPI/DPF CRDs and
-DPF Helm release alone.
-
 ```bash
 cd ~/opi-nvidia-dpf-adapter
-make undeploy
-# make uninstall  → no-op here (this repo owns no CRDs)
+make undeploy ignore-not-found=true
 ```
 
-To bring the adapter back: rebuild/push image → `make deploy` (see M1).
+Success looks like deleted Deployment/DaemonSet/RBAC under
+`opi-nvidia-dpf-adapter-system`. **DPF pods in `dpf-operator-system` stay** —
+that is expected.
+
+Second `make undeploy` with default `ignore-not-found=false` prints NotFound
+noise; use `ignore-not-found=true`.
 
 ---
 
 ## Level C — Stop NVIDIA enablement (keep DPF)
 
 ```bash
-# Prefer clearing vendor on the live object (exact field depends on CRD pin)
-kubectl get dpuoperatorconfig dpu-operator-config -o yaml
-# Remove / unset spec.vendor nvidia and/or annotation:
-#   lifecycle.opi.nvidia.com/vendor
 kubectl annotate dpuoperatorconfig dpu-operator-config \
-  lifecycle.opi.nvidia.com/vendor- --overwrite
+  lifecycle.opi.nvidia.com/vendor- \
+  lifecycle.opi.nvidia.com/vendor-operator-version- \
+  --overwrite
+
+# Confirm annotations are gone
+kubectl get dpuoperatorconfig dpu-operator-config -o yaml | grep lifecycle.opi || echo "NVIDIA annotations cleared"
 ```
 
-LCM stops claiming NVIDIA. **Existing DPF CRs and Helm release stay**
-until you delete OPI owners (Level A) or explicitly remove DPF (Level D).
+Without the adapter running, conditions on this object may go stale — that is
+OK. DPF Helm/CRDs are untouched.
 
 ---
 
 ## Level D — Destructive lab reset (explicit)
 
-Only when you want a **cluster-level** redo. Adapter will **not** do this
-for you.
-
-Typical operator-only sequence (order matters):
+Order matters. Adapter does **not** helm-uninstall DPF for you.
 
 ```bash
-# 1) OPI owners first (Level A)
+# 1) OPI owners + clear stuck DPF children (Level A + finalizer patch if needed)
 kubectl delete servicefunctionchain --all -A --ignore-not-found
 kubectl delete dataprocessingunit --all --ignore-not-found
+# patch finalizers on any DPU/BFB still Deleting (see Level A)
 
-# 2) DPUCluster + tenant kubeconfig
+# 2) DPUCluster + kubeconfig secret (lab sample name)
 kubectl -n dpf-operator-system delete dpucluster --all --ignore-not-found
-kubectl -n dpf-operator-system delete secret -l '...' --ignore-not-found
-# or named secrets from your samples
+kubectl -n dpf-operator-system delete secret dpu-cluster-1-admin-kubeconfig --ignore-not-found
 
-# 3) DPF Helm — ONLY if you intend to reinstall DPF
-# helm -n dpf-operator-system uninstall dpf-operator   # confirm release name first
+# 3) DPF Helm release (confirm name first)
+helm -n dpf-operator-system list
+helm -n dpf-operator-system uninstall dpf-operator
+# NVIDIA chart keeps CRDs (helm.sh/resource-policy: keep) — expected.
 
-# 4) Kamaji (optional)
-# helm -n kamaji-system uninstall kamaji
+# 4) Leftover controllers after uninstall (Helm may leave Deployments)
+kubectl -n dpf-operator-system delete deploy,sts,ds --all --ignore-not-found
+kubectl -n dpf-operator-system get pods   # want empty / only Completed jobs
 
-# 5) Adapter
-make undeploy
+# 5) Kamaji chart (optional; DPF kamaji-cm lives in dpf-operator-system)
+helm -n kamaji-system uninstall kamaji --ignore-not-found 2>/dev/null || true
+kubectl -n kamaji-system delete deploy,sts --all --ignore-not-found
+
+# 6) Adapter (if still present)
+cd ~/opi-nvidia-dpf-adapter
+make undeploy ignore-not-found=true
 ```
 
-**Never required / usually wrong for Create retry:**
+**Still present after a good Level D (normal):**
 
-- Deleting OPI or DPF **CRDs**
-- Wiping host `/etc` or BF flash as “cleanup”
-- `removal-policy=delete-owned` unless the release is truly adapter-owned
-  and you accept Helm uninstall (see hybrid design)
+- DPF / OPI **CRDs** (Helm keep policy)
+- cert-manager, Argo, NFD, Multus, `openshift-dpu-operator` (host OPI operator)
+- `DpuOperatorConfig` unless you delete it yourself
 
-DPF Helm uninstall via LCM only when ownership is `controller` (or adopted
-with delete-owned) **and** annotation
-`lifecycle.opi.nvidia.com/removal-policy=delete-owned`. Lab adopt defaults
-to **retain**.
+To drop `DpuOperatorConfig` (optional):
+
+```bash
+# May stick on finalizers if adapter was already undeployed — patch if needed
+kubectl delete dpuoperatorconfig dpu-operator-config --ignore-not-found
+kubectl patch dpuoperatorconfig dpu-operator-config --type=json \
+  -p='[{"op":"remove","path":"/metadata/finalizers"}]' 2>/dev/null || true
+```
+
+**Never required for Create retry:** deleting CRDs; wiping BF flash / host `/etc`.
 
 ---
 
-## Verify clean enough for Create retry
+## What you should see after each level (sanity)
+
+| After | Expect |
+|---|---|
+| A | No OPI DPU; no DPF `dpu`/`bfb` (or briefly `Deleting` then gone) |
+| B | No `opi-nvidia-dpf-adapter-system` pods |
+| C | No `lifecycle.opi.nvidia.com/vendor` annotation |
+| D | No `dpf-operator` Helm release; `dpf-operator-system` pods empty; Kamaji chart gone if uninstalled |
 
 ```bash
 kubectl get dataprocessingunit,servicefunctionchain -A
-kubectl -n dpf-operator-system get dpu,dpucluster
-kubectl get dpuoperatorconfig dpu-operator-config \
-  -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\n"}{end}'
-make lab-verify-operational-prereqs   # after Multus/Argo/flavor still present
+kubectl -n dpf-operator-system get dpu,dpucluster,pods
+helm -n dpf-operator-system list
+kubectl get ns opi-nvidia-dpf-adapter-system 2>/dev/null || echo "adapter ns gone"
 ```
 
-Then follow [M3 Create](user-guide-milestone-03-create.md) from the flavor /
-DPU apply steps (or M1 if you removed the adapter / DPF).
+Then M1/M3 bring-up again as needed.
 
 ---
 
