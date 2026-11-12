@@ -18,6 +18,9 @@ Safety:
 - Upgrade / rollback / uninstall require adapter ownership
 - External Helm releases stay `unmanaged` unless
   `lifecycle.opi.nvidia.com/adopt-existing=true` on the exact pin
+- Install / Upgrade set `TakeOwnership=true` so lab-seeded DPF CRDs
+  (chicken-egg watch surface) are adopted; without this Helm fails with
+  `invalid ownership metadata`
 - `ClusterHelmClient` remains probe-only: release name `dpf-operator`
   is still refused there (Kind disposable chart path)
 

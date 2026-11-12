@@ -2,8 +2,22 @@
 # The translator only writes DPUDevice, DPUFlavor, BFB, DPU, and
 # DPUService; the rest are installed so the kind API surface matches
 # a DPF-ready cluster.
+#
+# Stamp Helm ownership on the seed so LCM's first `helm install
+# dpf-operator` can adopt these CRDs (otherwise Helm fails with
+# "invalid ownership metadata").
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
+labels:
+- pairs:
+    app.kubernetes.io/managed-by: Helm
+  includeSelectors: false
+  includeTemplates: false
+
+commonAnnotations:
+  meta.helm.sh/release-name: dpf-operator
+  meta.helm.sh/release-namespace: dpf-operator-system
 
 resources:
 - noderesources.dpu.nvidia.com_nodesriovdevicepluginconfigs.yaml

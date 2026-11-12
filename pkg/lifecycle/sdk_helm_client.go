@@ -45,6 +45,9 @@ import (
 //
 // Ownership: every install stamps ReleaseOwnerLabel / ReleaseModeLabel on
 // the Helm release. Upgrade / Rollback / Uninstall require ManagedByAdapter.
+// Install/Upgrade also set TakeOwnership so lab-seeded DPF CRDs (applied
+// before the chart) are adopted instead of failing with
+// "invalid ownership metadata".
 type SDKHelmClient struct {
 	*SecretHelmClient
 	RESTConfig *rest.Config
@@ -99,6 +102,10 @@ func (s *SDKHelmClient) Install(ctx context.Context, cfg InstallConfig, values m
 	inst.Namespace = cfg.Namespace
 	inst.CreateNamespace = true
 	inst.Labels = ownedReleaseLabels(cfg, ReleaseModeInstalled)
+	// Lab chicken-egg: make install-dpf-crds seeds DPF CRDs before the
+	// chart exists. Without TakeOwnership Helm refuses those CRDs
+	// ("invalid ownership metadata"). Same as helm install --take-ownership.
+	inst.TakeOwnership = true
 	if s.Timeout > 0 {
 		inst.Timeout = s.Timeout
 		inst.Wait = true
@@ -134,6 +141,9 @@ func (s *SDKHelmClient) Upgrade(ctx context.Context, cfg InstallConfig, values m
 	up := action.NewUpgrade(actionCfg)
 	up.Namespace = cfg.Namespace
 	up.Labels = ownedReleaseLabels(cfg, ReleaseModeInstalled)
+	// Match Install: adopt cluster objects that predate this release
+	// (seeded DPF CRDs, recovered annotations).
+	up.TakeOwnership = true
 	if s.Timeout > 0 {
 		up.Timeout = s.Timeout
 		up.Wait = true

@@ -216,8 +216,16 @@ uninstall: manifests kustomize ## Uninstall CRDs from the K8s cluster specified 
 	@out="$$( "$(KUSTOMIZE)" build config/crd 2>/dev/null || true )"; \
 	if [ -n "$$out" ]; then echo "$$out" | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -; else echo "No CRDs to delete; skipping."; fi
 
+# Vendored NVIDIA DPF API surface (test/e2e/crds/dpf). Required on a fresh
+# cluster before the manager can watch DPU — do not kubectl apply -f that
+# directory (it tries to apply kustomization.yaml as a cluster object).
+# Kustomization stamps Helm ownership so LCM install can adopt the seed.
+.PHONY: install-dpf-crds
+install-dpf-crds: kustomize ## Install vendored NVIDIA DPF CRD fixtures (lab seed).
+	"$(KUSTOMIZE)" build test/e2e/crds/dpf | "$(KUBECTL)" apply --server-side --force-conflicts -f -
+
 .PHONY: deploy
-deploy: manifests kustomize ## Deploy controller (DEPLOY_PROFILE=lab hardware VSP default; kind for mock).
+deploy: manifests kustomize install-dpf-crds ## Deploy controller (DEPLOY_PROFILE=lab hardware VSP default; kind for mock).
 	cd config/manager && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	cd config/vsp && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" apply -f -

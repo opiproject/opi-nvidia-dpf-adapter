@@ -198,21 +198,16 @@ On a **fresh** host, `DPU.provisioning.dpu.nvidia.com` is absent. The adapter
 manager **watches** that kind; without the CRD it CrashLoops (`cache sync`
 timeout) and **never** runs `EnsureInstalled`.
 
-**Before** applying OPI `DpuOperatorConfig` (and ideally right after / with
-adapter deploy):
+`make deploy` runs **`make install-dpf-crds` first** (kustomize-build of
+`test/e2e/crds/dpf`). Do **not** `kubectl apply -f test/e2e/crds/dpf/` — that
+tries to apply `kustomization.yaml` as a cluster object and errors.
+
+Standalone (if you need CRDs without redeploying the adapter):
 
 ```bash
 cd <opi-nvidia-dpf-adapter>
-# Minimal:
-kubectl apply -f test/e2e/crds/dpf/provisioning.dpu.nvidia.com_dpus.yaml
-# Or all vendored fixtures (Helm adopts later):
-kubectl apply -f test/e2e/crds/dpf/
-
+make install-dpf-crds
 kubectl get crd dpus.provisioning.dpu.nvidia.com
-kubectl -n opi-nvidia-dpf-adapter-system rollout restart \
-  deploy/opi-nvidia-dpf-adapter-controller-manager
-kubectl -n opi-nvidia-dpf-adapter-system rollout status \
-  deploy/opi-nvidia-dpf-adapter-controller-manager --timeout=120s
 ```
 
 If Helm later complains about CRD ownership, see Troubleshooting.
@@ -243,12 +238,10 @@ cd <opi-nvidia-dpf-adapter>
 export IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
 
 make docker-build docker-push IMG=$IMG
+# install-dpf-crds is a deploy prerequisite — no separate kubectl apply
 make deploy IMG=$IMG
 
-# Seed DPU CRD if not already done (prereq §d)
-kubectl get crd dpus.provisioning.dpu.nvidia.com || \
-  kubectl apply -f test/e2e/crds/dpf/
-
+kubectl get crd dpus.provisioning.dpu.nvidia.com
 kubectl -n opi-nvidia-dpf-adapter-system rollout status \
   deploy/opi-nvidia-dpf-adapter-controller-manager
 kubectl -n opi-nvidia-dpf-adapter-system get deploy \
@@ -428,26 +421,26 @@ fix cabling / `br-comm-ch` / node IP before chasing Flannel CrashLoops. This is
 
 ### Helm CRD ownership (`meta.helm.sh/release-*` / “invalid ownership metadata”)
 
-Hit when seeded CRDs or a prior Helm release disagree with the new chart.
+**Fixed in code (requires adapter image rebuild):** `SDKHelmClient.Install` /
+`Upgrade` set Helm `TakeOwnership=true` (same as `helm install --take-ownership`)
+so LCM adopts lab-seeded DPF CRDs instead of failing.
+
+**Also:** `make install-dpf-crds` stamps Helm ownership on the seed CRDs.
+
+**Break-glass only** (old image still running without TakeOwnership):
 
 ```bash
-# Inspect
-kubectl get crd dpus.provisioning.dpu.nvidia.com -o yaml | grep -E 'meta.helm|helm.sh'
-
-# Adopt for the dpf-operator release (names must match your Helm release)
 HELM_REL=dpf-operator
 HELM_NS=dpf-operator-system
-kubectl annotate crd dpus.provisioning.dpu.nvidia.com \
-  meta.helm.sh/release-name=$HELM_REL meta.helm.sh/release-namespace=$HELM_NS --overwrite
-kubectl label crd dpus.provisioning.dpu.nvidia.com \
-  app.kubernetes.io/managed-by=Helm --overwrite
-
-# Or, if your Helm client supports it during a one-shot repair:
-# helm upgrade --install … --take-ownership
+for crd in $(kubectl get crd -o name | grep '\.dpu\.nvidia\.com$'); do
+  kubectl annotate "$crd" \
+    meta.helm.sh/release-name=$HELM_REL \
+    meta.helm.sh/release-namespace=$HELM_NS --overwrite
+  kubectl label "$crd" app.kubernetes.io/managed-by=Helm --overwrite
+done
+kubectl annotate dpuoperatorconfig dpu-operator-config \
+  lifecycle.opi.nvidia.com/reconcile="$(date -u +%Y%m%dT%H%M%SZ)" --overwrite
 ```
-
-Repeat for other DPF CRDs Helm complains about. Prefer labeling/annotating the
-seeded CRDs over deleting live CRDs that already have CRs.
 
 ### NAD / Multus noise
 
