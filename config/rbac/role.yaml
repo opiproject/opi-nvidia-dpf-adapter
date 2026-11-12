@@ -76,6 +76,25 @@ rules:
   - update
   - watch
 - apiGroups:
+  - config.openshift.io
+  resources:
+  - vendorproviders
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - config.openshift.io
+  resources:
+  - vendorproviders/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
   - dpu.amd.com
   resources:
   - dscdevices

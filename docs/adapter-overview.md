@@ -121,12 +121,12 @@ unmerged ([dpu-operator#6](https://github.com/opiproject/dpu-operator/pull/6)).
 | ServiceFunctionChain → DPUService | Mapping + `servicefunctionchain-lab.yaml`; deepen e2e after OPERATIONAL |
 | AMD path | Detect-only / unpinned today — no fake Helm chart |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
+| VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |
 
 ### Later / upstream-shaped
 
 | Item | Likely home |
 |---|---|
-| Stable vendor LCM SPI in OPI | `dpu-operator` |
 | Shared condition schema / Ready semantics | OPI API |
 | Drop companion binary if SPI absorbs LCM+translate | After SPI lands |
 
