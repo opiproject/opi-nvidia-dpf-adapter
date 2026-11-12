@@ -8,6 +8,7 @@
 | [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | **M1:** bring up `dpf-operator` via OPI LCM |
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | **M2:** Observe VSP + inventory (**before** Create) |
 | [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | **M3:** Create → DPF Ready + OPERATIONAL (Kamaji) |
+| [user-guide-teardown.md](user-guide-teardown.md) | **Teardown:** OPI workload / adapter undeploy / lab reset levels |
 | [hybrid-integration-design.md](hybrid-integration-design.md) | Implementation contract (versions, install, status, uninstall) |
 | [mapping-spec.md](mapping-spec.md) | FieldMapping YAML rules |
 | [vsp.md](vsp.md) | BlueField VSP, annotations, gRPC handshake |

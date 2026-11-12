@@ -247,5 +247,6 @@ Prefer preventing this via `dpuflavor-bf3-lab.yaml` (step 4).
 |---|---|
 | [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | M1 |
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | M2 (**previous**) |
+| [user-guide-teardown.md](user-guide-teardown.md) | Clean-up / Create retry levels |
 | [adapter-overview.md](adapter-overview.md) | What the adapter is / roadmap |
 | `working-directory/GOAL-03-create-dpu.md` | Lab paste + results |
