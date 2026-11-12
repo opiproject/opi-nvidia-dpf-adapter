@@ -121,7 +121,8 @@ kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml
 # annotation: dpu.nvidia.com/flavor=dpf-lab-ovs-flavor
 
 kubectl -n dpf-operator-system get dpu,bfb -o wide -w
-# Phases: BFB → OS Installing → Rebooting → DPU Cluster Config → Ready
+# Phases: BFB → OS Installing → Rebooting → …
+# Do NOT jump to Step 7 yet. After Rebooting, do Step 6 (post-reboot ops).
 ```
 
 **Manual / customization after this step:**
@@ -129,13 +130,76 @@ kubectl -n dpf-operator-system get dpu,bfb -o wide -w
 | Item | Note |
 |---|---|
 | Host reboot / SLR | Adapter never runs `mlxfwreset`; operator runs MFT when DPF asks |
-| After BFB reboot | Static `172.22.3.5` may be gone — rediscover OOB (`ip neigh` / `br-comm-ch`) |
-| First SSH | `ubuntu`/`ubuntu` expired; change on rshim console if needed |
-| Tenant kubeconfig | Secret key `admin.conf` (escape dot in jsonpath) |
+| Expect flash + reboot | No supported skip of OS install / reboot on this Create path |
 
 ---
 
-### Step 6 — Join / Ready / OPERATIONAL
+### Step 6 — Post-reboot ops (required between Create and Join)
+
+Do this **after** BFB reboot / when phase is `DPU Cluster Config` or join is
+stuck — **before** treating tenant `kubectl get nodes` as the pass gate.
+Lab paste detail: `working-directory/GOAL-03-create-dpu.md`
+(“After BFB reboot — access”).
+
+#### 6a — Discover the new DPU OOB IP
+
+Static `172.22.3.5` is often **gone**. OOB is usually **DHCP** on `br-comm-ch`.
+
+```bash
+# On host — neighbors on the OOB bridge (ignore host .1.5 and VIP .1.200)
+ip -4 neigh show dev br-dpu
+ip -4 neigh show dev br-dpu | grep -i reach
+```
+
+If unclear, use rshim console (also needed for password):
+
+```bash
+screen /dev/rshim0/console
+# if busy: screen -ls ; screen -X -S <id> quit
+```
+
+On the DPU:
+
+```bash
+ip -4 -br addr
+# note br-comm-ch address → <dpu-oob-ip>
+```
+
+```bash
+# From host
+ping -c2 <dpu-oob-ip>
+```
+
+#### 6b — Password change (do not skip)
+
+Image default `ubuntu` / `ubuntu` often has **expire=True**. First login must
+set a new password (≥12 chars on this lab). Prefer rshim if SSH IP is unknown.
+
+1. Login `ubuntu` / `ubuntu` (console or `ssh ubuntu@<dpu-oob-ip>`).
+2. When prompted to change password: current `ubuntu` → new → confirm.
+3. Remember the **new** password for strip / later SSH. Do not keep using
+   `ubuntu`/`ubuntu` after this.
+
+#### 6c — Kubelet 1.35-field strip (usually required on this lab)
+
+Kamaji may inject kubelet fields BF kubelet 1.34.x rejects → `NodeNotFound`
+/ kubelet crash. Patch **on the DPU** (ConfigMap fixes are not durable):
+
+```bash
+cd ~/opi-nvidia-dpf-adapter
+DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \
+  make lab-strip-bf-kubelet-config
+```
+
+Or by hand on the DPU: remove top-level `crashLoopBackOff:` and
+`imagePullCredentialsVerificationPolicy:` from `/var/lib/kubelet/config.yaml`,
+then `sudo systemctl restart kubelet`.
+
+---
+
+### Step 7 — Join / Ready / OPERATIONAL
+
+Only after Step 6 (reachable OOB + password + strip if join stuck):
 
 ```bash
 # Tenant nodes (secret key admin.conf)
@@ -153,20 +217,20 @@ kubectl -n dpf-operator-system get dpu dh5-bluefield-3 -o wide
 
 | Symptom | Action |
 |---|---|
-| `NodeNotFound` / kubelet crash on 1.35 fields | `DPU_HOST=… make lab-strip-bf-kubelet-config` |
+| Still `NodeNotFound` / kubelet crash | Re-check Step 6c with **current** OOB IP + **new** password |
 | DPUServices Pending / Argo empty Sync | Re-run `make lab-fix-argo-app-namespaces` |
 | `OPERATIONAL` stale after OVS fixed | `kubectl -n dpf-operator-system rollout restart deploy/dpf-provisioning-controller-manager` |
 
 ---
 
-### Step 7 — Milestone 3 PASS
+### Step 8 — Milestone 3 PASS
 
 All Pass criteria rows green. Lab details:
 `working-directory/GOAL-03-create-dpu.md`.
 
 ---
 
-### Step 8 — Optional: ServiceFunctionChain → DPUService graph
+### Step 9 — Optional: ServiceFunctionChain → DPUService graph
 
 Only after `OPERATIONAL=True` and Multus/Argo prereqs pass.
 
@@ -236,8 +300,8 @@ Prefer preventing this via `dpuflavor-bf3-lab.yaml` (step 4).
 | Argo comma namespaces | No | `make lab-fix-argo-app-namespaces` |
 | Host Multus CRD | No | Step 2 |
 | OVS-DOCA + hugepages | No if flavor applied | `dpuflavor-bf3-lab.yaml` + mapping |
-| OOB rediscover / password expire | Yes (ops) | After flash |
-| Kubelet 1.35-field strip | Until Kamaji fix | `make lab-strip-bf-kubelet-config` |
+| OOB rediscover + password change + kubelet strip | Yes (ops) | **Step 6** after every Create flash |
+| Kubelet 1.35-field strip | Until Kamaji fix | Step 6c / `make lab-strip-bf-kubelet-config` |
 
 ---
 
