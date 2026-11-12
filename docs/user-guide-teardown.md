@@ -20,9 +20,12 @@ stick in `Deleting` until finalizers are cleared.
 | **B — Adapter off** | Remove companion | Adapter ns/Deploy/RBAC only — **not** DPF |
 | **C — Stop NVIDIA claim** | LCM idle | Annotation/vendor cleared — **DPF stays** |
 | **D — Lab reset** | Reinstall DPF path | Helm releases + leftover Deployments; CRDs often **remain** |
+| **E — OPI dpu-operator off** | Redeploy OPI / try VendorProvider | `DpuOperatorConfig` + `openshift-dpu-operator` ns/controller |
 
 Default for “start Create afresh”: **Level A** (+ wait/clear stuck DPF children).  
-Use **D** only when you intend to reinstall DPF/Kamaji.
+Use **D** when you intend to reinstall DPF/Kamaji.  
+Use **E** (after **D**, or at least after **A+B**) before redeploying
+`feat/vendor-provider-spi` / a new OPI `dpu-operator` build.
 
 ---
 
@@ -125,18 +128,68 @@ make undeploy ignore-not-found=true
 
 - DPF / OPI **CRDs** (Helm keep policy)
 - cert-manager, Argo, NFD, Multus, `openshift-dpu-operator` (host OPI operator)
-- `DpuOperatorConfig` unless you delete it yourself
+- `DpuOperatorConfig` unless you continue with **Level E**
 
-To drop `DpuOperatorConfig` (optional):
+**Never required for Create retry:** deleting CRDs; wiping BF flash / host `/etc`.
+
+---
+
+## Level E — Remove OPI `dpu-operator` (VendorProvider / OPI redeploy)
+
+Needed before you redeploy a new OPI build (e.g. `feat/vendor-provider-spi`)
+so the controller and CRDs match the SPI branch. Prefer **Level D** first so
+DPF/adapter are already gone; at minimum finish **A** + **B**.
 
 ```bash
-# May stick on finalizers if adapter was already undeployed — patch if needed
+# 1) Drop DpuOperatorConfig (adapter finalizer may stick if B already ran)
 kubectl delete dpuoperatorconfig dpu-operator-config --ignore-not-found
 kubectl patch dpuoperatorconfig dpu-operator-config --type=json \
   -p='[{"op":"remove","path":"/metadata/finalizers"}]' 2>/dev/null || true
+kubectl get dpuoperatorconfig 2>/dev/null || echo "no DpuOperatorConfig"
+
+# 2) Undeploy OPI controller — prefer direct kubectl (task undeploy can hang
+#    waiting on ns deletion). Ctrl+C if task is stuck, then:
+kubectl -n openshift-dpu-operator delete deploy,ds,sts,svc,cm,secret,sa,role,rolebinding --all --ignore-not-found
+kubectl delete clusterrole,clusterrolebinding -l app.kubernetes.io/name=dpu-operator --ignore-not-found 2>/dev/null || true
+# Drop webhook configs that can block ns cleanup
+kubectl delete validatingwebhookconfiguration,mutatingwebhookconfiguration \
+  -l app.kubernetes.io/name=dpu-operator --ignore-not-found 2>/dev/null || true
+kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration 2>/dev/null | grep -i dpu || true
+# If names are known without labels (common lab):
+kubectl delete validatingwebhookconfiguration dpu-operator-validating-webhook-configuration --ignore-not-found
+kubectl delete mutatingwebhookconfiguration network-resources-injector-webhook --ignore-not-found 2>/dev/null || true
+kubectl delete ns openshift-dpu-operator --ignore-not-found --wait=false
+
+# If ns stuck Terminating:
+kubectl get ns openshift-dpu-operator -o jsonpath='{.status.phase}{"\n"}{.spec.finalizers}{"\n"}' 2>/dev/null || true
+kubectl patch ns openshift-dpu-operator --type=merge \
+  -p '{"spec":{"finalizers":[]}}' 2>/dev/null || true
+
+# Optional: same from checkout (can hang on wait loop)
+# cd ~/dpu-operator && task undeploy
+# make undeploy ignore-not-found=true KUBECTL=kubectl
+
+# 3) Confirm controller gone
+kubectl get ns openshift-dpu-operator 2>/dev/null || echo "openshift-dpu-operator ns gone"
+kubectl get deploy -A | grep -i dpu-operator || echo "no dpu-operator deploy"
 ```
 
-**Never required for Create retry:** deleting CRDs; wiping BF flash / host `/etc`.
+### Optional — refresh OPI CRDs (SPI / API change)
+
+Only if you need the new `VendorProvider` CRD (or other API) from the branch
+you are about to deploy. Do **not** delete DPF CRDs here.
+
+```bash
+cd ~/dpu-operator
+# After undeploy, reinstall CRDs from the SPI branch, then deploy:
+task deploy-upstream-certmanager
+# or: make install && make deploy KUBECTL=kubectl   # match your lab profile
+kubectl get crd vendorproviders.config.openshift.io
+kubectl -n openshift-dpu-operator get deploy,pods
+```
+
+Then redeploy the adapter (`make deploy`) so it can publish
+`VendorProvider/nvidia`, and continue M1 from `DpuOperatorConfig` + vendor.
 
 ---
 
@@ -148,15 +201,18 @@ kubectl patch dpuoperatorconfig dpu-operator-config --type=json \
 | B | No `opi-nvidia-dpf-adapter-system` pods |
 | C | No `lifecycle.opi.nvidia.com/vendor` annotation |
 | D | No `dpf-operator` Helm release; `dpf-operator-system` pods empty; Kamaji chart gone if uninstalled |
+| E | No `openshift-dpu-operator` ns; no `DpuOperatorConfig`; (optional) new OPI CRDs after reinstall |
 
 ```bash
 kubectl get dataprocessingunit,servicefunctionchain -A
 kubectl -n dpf-operator-system get dpu,dpucluster,pods
 helm -n dpf-operator-system list
 kubectl get ns opi-nvidia-dpf-adapter-system 2>/dev/null || echo "adapter ns gone"
+kubectl get ns openshift-dpu-operator 2>/dev/null || echo "dpu-operator ns gone"
+kubectl get dpuoperatorconfig 2>/dev/null || echo "no DpuOperatorConfig"
 ```
 
-Then M1/M3 bring-up again as needed.
+Then M1/M3 bring-up again as needed (OPI deploy → adapter → LCM).
 
 ---
 
