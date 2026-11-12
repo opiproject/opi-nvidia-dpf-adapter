@@ -4,6 +4,12 @@
 #   1) make lab-kamaji  (or hack/lab-install-kamaji.sh)
 #   2) DPFOperatorConfig has kamajiClusterManager.disable=false
 #      (lab LCM default / config/samples/dpfoperatorconfig-lab.yaml)
+#   3) Fill clusterEndpoint.keepalived below (NVIDIA path).
+#      Do NOT widen k3s service-node-port-range to include 6443 — that
+#      collided with the host API and took the cluster down before.
+#
+# Without keepalived, kamaji-cm falls back to a NodePort Service that
+# sets nodePort=6443 (outside 30000-32767) and never becomes Ready.
 #
 # Cutover from a prior static DPUCluster:
 #   - Delete OPI DataProcessingUnit first (avoid recreate loop)
@@ -19,3 +25,13 @@ metadata:
 spec:
   type: kamaji
   maxNodes: 10
+  clusterEndpoint:
+    keepalived:
+      # dh5 lab: OOB is on br-dpu (172.22.1.5/16). Not high-speed enp13s0f*.
+      # Other hosts: set interface + unused VIP on that host's OOB subnet.
+      interface: br-dpu
+      # Must be free on 172.22.0.0/16 (not 172.22.1.5 / .100). Probe: ping -c1 <vip>
+      vip: 172.22.1.200
+      virtualRouterID: 126
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""

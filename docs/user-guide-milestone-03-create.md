@@ -24,9 +24,11 @@ Lab default is a **Kamaji-backed `DPUCluster`**. Full lab log / paste space:
 
 ## Prerequisites
 
-- M1: `VendorOperatorSupported` / `VendorOperatorReady`; hardware VSP
-- M2: Observe / correlation concepts
+- M1: `VendorOperatorSupported` / `VendorOperatorReady`; hardware VSP; `kamaji-cm` up
+- M2: Observe / correlation concepts (BF-3 may overlap Create)
 - **`make lab-kamaji`** before applying the Kamaji `DPUCluster`
+- **`clusterEndpoint.keepalived`** on the `DPUCluster` (NVIDIA path: VIP on OOB).
+  Do **not** set k3s `service-node-port-range=6443-…` — that broke host kubectl before.
 - `br-dpu` / OOB as required for provisioning
 - If a static `DPUCluster` is still live: follow **Static → Kamaji cutover** in M1
 
@@ -35,12 +37,15 @@ Lab default is a **Kamaji-backed `DPUCluster`**. Full lab log / paste space:
 ## Procedure (short)
 
 ```bash
+# 0) Confirm we are NOT using the NodePort-6443 k3s hack
+sudo grep -n 'service-node-port-range' /etc/rancher/k3s/config.yaml || echo "ok"
+
 # 1) Kamaji + manager enabled
 make lab-kamaji
 kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig --type merge \
   -p '{"spec":{"kamajiClusterManager":{"disable":false},"staticClusterManager":{"disable":true}}}'
 
-# 2) Kamaji DPUCluster (after deleting static cluster + OPI DPU if cutover)
+# 2) dh5 sample: keepalived br-dpu + vip 172.22.1.200 (sync tree, then apply)
 kubectl apply -f config/samples/dpucluster-kamaji-lab.yaml
 kubectl -n dpf-operator-system get dpucluster dpu-cluster-1 -w
 
@@ -53,7 +58,7 @@ kubectl get dataprocessingunit dh5-bluefield-3 \
   -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\n"}{end}'
 ```
 
-Join targets the **Kamaji tenant API**, not host k3s. Keep
+Join targets the **Kamaji VIP**, not host k3s NodePort. Keep
 `make lab-k3s-join-surface` for host/Argo tooling only.
 
 ---

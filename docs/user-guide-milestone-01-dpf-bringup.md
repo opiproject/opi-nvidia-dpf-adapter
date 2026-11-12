@@ -130,6 +130,12 @@ version `1.4.0`, image `ghcr.io/nvidia/kamaji:v1.36.0-26.6.4`.
 Do **not** use public `clastix/kamaji` — that index has no `1.4.0`.
 k3s usually already has StorageClass `local-path`.
 
+**Before `DPUCluster`:** use NVIDIA **`clusterEndpoint.keepalived`** (OOB iface +
+unused VIP) in `config/samples/dpucluster-kamaji-lab.yaml`. Do **not** widen
+k3s `service-node-port-range` to include `6443` — that previously took host
+kubectl offline. Bare Kamaji without keepalived falls back to NodePort `6443`
+and fails validation. See `working-directory/GOAL-03-create-dpu.md` T0.
+
 #### NAD / Multus (Milestone 1)
 
 | Fact | Detail |
