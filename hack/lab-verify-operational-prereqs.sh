@@ -22,7 +22,7 @@ need_cmd() {
 }
 need_cmd "$KUBECTL"
 
-if "$KUBECTL" get crd networkattachmentdefinitions.k8s.cni.cncf.io >/dev/null 2>&1; then
+if "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null 2>&1; then
   ok "Multus NAD CRD present"
 else
   bad "Multus NAD CRD missing (NetworkFunctionNADError / OPERATIONAL stuck)"
