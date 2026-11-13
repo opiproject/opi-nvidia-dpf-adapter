@@ -28,7 +28,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/test/utils"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/test/utils"
 )
 
 var (

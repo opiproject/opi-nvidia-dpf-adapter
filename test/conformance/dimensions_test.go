@@ -39,9 +39,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/vsp"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/vsp"
 )
 
 // -----------------------------------------------------------------------------

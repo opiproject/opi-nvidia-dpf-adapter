@@ -25,7 +25,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
 )
 
 func TestHandshakeCallsOpiInitAndGetDevices(t *testing.T) {

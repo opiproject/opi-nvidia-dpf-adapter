@@ -18,7 +18,7 @@ opi:
   version: v1
   # Chart fields are not on opiproject/dpu-operator main. They live on
   # unmerged PR #6. Do not silently treat them as upstream-stable.
-  repository: github.com/kartikeyg0104/dpu-operator
+  repository: github.com/opiproject/dpu-operator
   upstream: github.com/opiproject/dpu-operator
   pullRequest: https://github.com/opiproject/dpu-operator/pull/6
   patchState: unmerged

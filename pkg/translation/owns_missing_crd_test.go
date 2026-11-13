@@ -23,7 +23,7 @@ import (
 	. "github.com/onsi/gomega"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 )
 
 // Owns() of emit GVKs that discovery does not serve must stay empty so

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kartikeyg0104/opi-nvidia-dpf-adapter/config/mappings/fieldmapping.schema.json",
+  "$id": "https://github.com/sknrao/opi-nvidia-dpf-adapter/config/mappings/fieldmapping.schema.json",
   "title": "FieldMapping",
   "description": "A data-driven OPI->vendor translation document. The translation controller interprets this; it contains no per-vendor Go. This schema is the machine-readable form of docs/mapping-spec.md.",
   "type": "object",

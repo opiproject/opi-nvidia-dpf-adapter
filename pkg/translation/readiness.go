@@ -28,7 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
 )
 
 // DPFNotReadyRequeue is the delay used while the LCM has not reported

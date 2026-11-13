@@ -32,8 +32,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/test/utils"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/test/utils"
 )
 
 var _ = Describe("HelmProbe", Ordered, func() {

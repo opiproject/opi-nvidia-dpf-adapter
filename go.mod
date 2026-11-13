@@ -1,4 +1,4 @@
-module github.com/kartikeyg0104/opi-nvidia-dpf-adapter
+module github.com/sknrao/opi-nvidia-dpf-adapter
 
 go 1.26.0
 

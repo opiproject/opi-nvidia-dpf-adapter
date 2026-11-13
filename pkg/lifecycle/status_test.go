@@ -150,12 +150,15 @@ func TestEnsureInstalledReadyOnlyWhenHealthy(t *testing.T) {
 	deps[releaseKey(DefaultNamespace, "dpf-provisioning-controller-manager")] = ResourceCheck{
 		Name: "dpf-provisioning-controller-manager", Present: true, Healthy: false,
 	}
+	// Include Multus/Argo preflight bits (same as ReadyClusterProbe) so
+	// CheckDependencies passes and ObserveOperator can classify Degraded.
 	degraded, err := (&LifecycleManager{
 		Installer: &recordingInstaller{result: detected},
 		Probe: StaticProbe{
 			Version:     SupportedKubernetesVersion,
 			Present:     readyNVIDIAAPIs(),
 			Deployments: deps,
+			ConfigMaps:  nvidiaReadyArgoCM(),
 		},
 	}).EnsureInstalled(context.Background(), obj)
 	if err != nil {

@@ -44,9 +44,9 @@ import (
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/translation"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/translation"
 	// +kubebuilder:scaffold:imports
 )
 
