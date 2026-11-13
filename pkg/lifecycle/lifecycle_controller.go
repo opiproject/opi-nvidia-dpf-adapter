@@ -172,10 +172,10 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 
 	// Publish VendorProvider/nvidia for the dpu-operator SPI handshake.
-	// Safe when the CRD is absent (returns nil).
+	// Best-effort: missing CRD / scheme gaps must not block skew conditions
+	// or Helm install (companion may start before dpu-operator SPI CRDs).
 	if err := EnsureVendorProviderNVIDIA(ctx, r.Client); err != nil {
-		log.Error(err, "ensure VendorProvider/nvidia")
-		return ctrl.Result{}, err
+		log.Error(err, "ensure VendorProvider/nvidia; continuing LCM reconcile")
 	}
 
 	out, err := r.EnsureInstalled(ctx, cfg)
