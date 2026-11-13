@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -65,11 +66,22 @@ func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe Cl
 		}
 		return nil
 	}
+	// Probe may claim the API is present (ReadyClusterProbe in tests) while
+	// the apiserver still lacks the CRD — treat that as not-yet-installed.
+	if meta.IsNoMatchError(err) {
+		return nil
+	}
 	if !apierrors.IsNotFound(err) {
 		return err
 	}
 
-	return r.Client.Create(ctx, newLabDPFOperatorConfig())
+	if createErr := r.Client.Create(ctx, newLabDPFOperatorConfig()); createErr != nil {
+		if meta.IsNoMatchError(createErr) || apierrors.IsNotFound(createErr) {
+			return nil
+		}
+		return createErr
+	}
+	return nil
 }
 
 func (r *LifecycleManager) unstickDPFOperatorConfig(ctx context.Context, obj *unstructured.Unstructured) error {

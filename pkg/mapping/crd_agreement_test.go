@@ -163,10 +163,10 @@ func TestMappingFieldsExistInVendoredCRDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// AMD fixtures were removed with the NVIDIA-only tree (config/versions.yaml).
 	idx := loadCRDIndex(t,
 		filepath.Join(root, pin.OPI.Fixtures),
 		filepath.Join(root, pin.DPF.Fixtures),
-		filepath.Join(root, "test", "conformance", "crds", "amd"),
 	)
 
 	mapped := map[string]bool{}
