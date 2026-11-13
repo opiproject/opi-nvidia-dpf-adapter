@@ -127,4 +127,4 @@ echo
 echo "BF join note (kubelet 1.34 vs Kamaji 1.35-gated fields):"
 echo "  If the DPU kubelet crash-loops after join, run:"
 echo "    DPU_HOST=<oob-ip> DPU_USER=ubuntu make lab-strip-bf-kubelet-config"
-echo "  Upstream: clastix/kamaji#1062 / #1084. Chart pin today: ${KAMAJI_IMAGE_TAG}."
+echo "  Skew note: clastix/kamaji#1062; auto-strip #1084 was rejected. Chart pin: ${KAMAJI_IMAGE_TAG}."

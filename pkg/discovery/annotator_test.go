@@ -313,11 +313,8 @@ func TestAnnotatorStampsVendorSpecificSerialKey(t *testing.T) {
 	}{
 		{VendorNVIDIA, NVIDIAVendorID, productBlueField3, VendorAnnotations{
 			SerialNumberAnnotation, BFBURLAnnotation, FlavorAnnotation, BFBNameAnnotation}},
-		{VendorMarvell, MarvellVendorID, productMarvellDPU, VendorAnnotations{
-			MarvellSerialNumberAnnotation, MarvellFirmwareURLAnnotation,
-			MarvellFlavorAnnotation, MarvellFirmwareNameAnnotation}},
 	}
-	// Every key any vendor could write, so a case can assert the others stayed off.
+	// Every key the annotator can write.
 	allKeys := make([]string, 0, 4*len(annotationsByVendor))
 	for _, v := range annotationsByVendor {
 		allKeys = append(allKeys, v.Serial, v.FirmwareURL, v.Flavor, v.FirmwareName)
@@ -417,8 +414,6 @@ func TestMappingYAMLsMatchVendorAnnotationKeys(t *testing.T) {
 		file     string
 	}{
 		{VendorNVIDIA, NVIDIAVendorID, "dataprocessingunit.yaml"},
-		// Marvell has no mapping document: it integrates over VSP gRPC, not
-		// CRs. Its reserved keys are asserted unused below instead.
 	}
 
 	for _, tc := range cases {
@@ -447,21 +442,6 @@ func TestMappingYAMLsMatchVendorAnnotationKeys(t *testing.T) {
 	}
 }
 
-// Marvell's keys are reserved, not wired. If a Marvell mapping ever lands,
-// this test fails and whoever adds it moves Marvell into the table above.
-func TestMarvellKeysAreStillUnused(t *testing.T) {
-	keys, _ := AnnotationsFor(MarvellVendorID)
-	for _, f := range []string{"dataprocessingunit.yaml", "servicefunctionchain.yaml"} {
-		body := readMapping(t, f)
-		for _, k := range []string{keys.Serial, keys.FirmwareURL, keys.Flavor, keys.FirmwareName} {
-			if strings.Contains(body, k) {
-				t.Errorf("%s reads reserved Marvell key %s; add Marvell to "+
-					"TestMappingYAMLsMatchVendorAnnotationKeys", f, k)
-			}
-		}
-	}
-}
-
 func TestParseVendor(t *testing.T) {
 	for _, tc := range []struct {
 		in      string
@@ -470,7 +450,6 @@ func TestParseVendor(t *testing.T) {
 	}{
 		{VendorNVIDIA, NVIDIAVendorID, false},
 		{"NVIDIA", NVIDIAVendorID, false},
-		{VendorMarvell, MarvellVendorID, false},
 		{"0x8086", 0, true}, // valid hex, unsupported vendor
 		{"intel", 0, true},
 		{"", 0, true},
@@ -497,7 +476,6 @@ func TestStaticDeviceCarriesVendorAndDefaultProduct(t *testing.T) {
 		wantProduct string
 	}{
 		{NVIDIAVendorID, productBlueField3},
-		{MarvellVendorID, productMarvellDPU},
 	} {
 		d := StaticDevice(tc.vendorID, testSerial, testPCI, "")
 		if d.VendorID != tc.vendorID {
@@ -510,7 +488,7 @@ func TestStaticDeviceCarriesVendorAndDefaultProduct(t *testing.T) {
 			t.Errorf("mock device for %#04x has no annotation keys", tc.vendorID)
 		}
 	}
-	if d := StaticDevice(MarvellVendorID, testSerial, testPCI, "Custom"); d.ProductName != "Custom" {
+	if d := StaticDevice(NVIDIAVendorID, testSerial, testPCI, "Custom"); d.ProductName != "Custom" {
 		t.Errorf("explicit product should win, got %q", d.ProductName)
 	}
 }

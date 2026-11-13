@@ -65,7 +65,7 @@ var vendorField = []string{string(IntentSpec), vendorKey}
 const VendorAnnotation = "lifecycle.opi.nvidia.com/vendor"
 
 // VersionAnnotation is the operator's version pin. It beats Helm chart
-// and OLM CSV auto-detection so a human pin stays authoritative.
+// auto-detection so a human pin stays authoritative.
 const VersionAnnotation = "lifecycle.opi.nvidia.com/vendor-operator-version"
 
 // SupportedConditionType is the condition the LCM owns on DpuOperatorConfig.
@@ -96,9 +96,6 @@ type LifecycleManager struct {
 	// EnsureInstalled installs or adopts the pinned release. It never
 	// adopts a release this adapter does not own.
 	Helm HelmClient
-	// OLM observes operators.coreos.com Subscriptions and CSVs. It
-	// never creates one. Helm storage, when present, wins.
-	OLM OLMClient
 	// Probe is the cluster-access / dependency view. Nil builds a
 	// RESTClusterProbe from this client and Discovery.
 	Probe ClusterProbe
@@ -144,11 +141,6 @@ func (r *LifecycleManager) now() time.Time {
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;update;patch
 // Argo application.namespaces preflight (argocd-cmd-params-cm).
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
-// OLM Subscription/CSV are observed when operators.coreos.com exists.
-// No create/delete: DPF is not an OperatorHub package on this pin.
-// +kubebuilder:rbac:groups=operators.coreos.com,resources=subscriptions,verbs=get;list;update;patch
-// +kubebuilder:rbac:groups=operators.coreos.com,resources=clusterserviceversions,verbs=get;list
-
 func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx).WithName("lifecycle")
 	unlock := r.configLocks().acquire(configLockKey(req.NamespacedName))

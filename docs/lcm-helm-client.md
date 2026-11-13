@@ -23,7 +23,7 @@ release: `dpf-operator-system/dpf-operator@v26.4.0` owned by
 | `MemoryHelmClient` | In-process SDK used by tests. Same map key = one release. |
 | `HelmInstaller` | NVIDIA: install if absent; claim a matching pin when `adopt-existing=true`; otherwise adopt only if already owned. |
 | `SafeHelmValues` | Only `kamajiClusterManager.disable=true` and `monitoring.disable=true`. Rejects `HelmArgs`. |
-| `LifecycleManager.Helm` | Wired in `cmd/main.go` as `SDKHelmClient`. Observes Helm Secrets and installs/upgrades the pinned `dpf-operator` chart from NGC. Missing storage falls through to OLM (if APIs exist) then DetectingInstaller. |
+| `LifecycleManager.Helm` | Wired in `cmd/main.go` as `SDKHelmClient`. Observes Helm Secrets and installs/upgrades the pinned `dpf-operator` chart from NGC. Missing storage falls through to `DetectingInstaller`. |
 
 `go.mod` stays on **Go 1.26.0** with `toolchain go1.26.10` and
 Kubernetes **v0.36.0**. Production imports `helm.sh/helm/v3` via

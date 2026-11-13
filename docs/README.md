@@ -17,5 +17,6 @@
 | [lcm-helm-client.md](lcm-helm-client.md) | Helm observe / adopt contract |
 | [lcm-preflight-deps.md](lcm-preflight-deps.md) | cert-manager / Argo CD / Kamaji / k8s gates |
 | [lcm-version-pin.md](lcm-version-pin.md) | Support window `[v26.4.0, v27.0.0)` |
+| [cleanup-backlog.md](cleanup-backlog.md) | Remaining hygiene after NVIDIA-only cleanup |
 
 Lab paste logs (not the user guides): `working-directory/GOAL-0{1,2,3}-*.md`.

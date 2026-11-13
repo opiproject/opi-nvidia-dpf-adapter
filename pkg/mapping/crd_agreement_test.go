@@ -326,7 +326,7 @@ func TestDpuOperatorConfigVendorIsConstrained(t *testing.T) {
 		t.Fatal("pinned DpuOperatorConfig CRD has no spec.vendor")
 	}
 	if !strings.Contains(body, "- nvidia") {
-		t.Fatal("spec.vendor must include nvidia in its OPI enum; a free string is a Helm/OLM injection hole")
+		t.Fatal("spec.vendor must include nvidia in its OPI enum; a free string is a Helm injection hole")
 	}
 	if strings.Contains(body, "x-kubernetes-preserve-unknown-fields: true") {
 		t.Fatal("DpuOperatorConfig must not preserve unknown spec fields")

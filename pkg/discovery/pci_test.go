@@ -100,60 +100,6 @@ func TestPCIEnumeratorReadsConfigDSN(t *testing.T) {
 	}
 }
 
-func TestPCIEnumeratorFindsMarvell(t *testing.T) {
-	root := t.TempDir()
-	writePCIDevice(t, root, "0000:01:00.0", MarvellVendorID, 0xb900, map[string][]byte{
-		"serial": []byte("MRVL0000CN106\n"),
-	})
-
-	got, err := PCIEnumerator{SysfsRoot: root}.Enumerate()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != 1 {
-		t.Fatalf("got %d devices, want 1", len(got))
-	}
-	if got[0].ProductName != productMarvellDPU || got[0].VendorID != MarvellVendorID {
-		t.Errorf("%+v", got[0])
-	}
-}
-
-// One host, two supported vendors: each card is found exactly once and named by its
-// own vendor. This is the property that makes the enumerator multi-vendor.
-func TestPCIEnumeratorMixedVendorBus(t *testing.T) {
-	root := t.TempDir()
-	writePCIDevice(t, root, "0000:03:00.0", NVIDIAVendorID, 0xa2dc, map[string][]byte{
-		"serial": []byte("MTEXAMPLE0001\n"),
-	})
-	writePCIDevice(t, root, "0000:01:00.0", MarvellVendorID, 0xa0f7, map[string][]byte{
-		"serial": []byte("MRVL0000CN106\n"),
-	})
-	writePCIDevice(t, root, "0000:04:00.0", 0x8086, 0x1889, map[string][]byte{
-		"serial": []byte("intel-is-not-a-supported-vendor\n"),
-	})
-
-	got, err := PCIEnumerator{SysfsRoot: root}.Enumerate()
-	if err != nil {
-		t.Fatal(err)
-	}
-	byProduct := map[string]string{}
-	for _, d := range got {
-		byProduct[d.ProductName] = d.SerialNumber
-	}
-	want := map[string]string{
-		productBlueField3: "MTEXAMPLE0001",
-		productMarvellDPU: "MRVL0000CN106",
-	}
-	if len(got) != len(want) {
-		t.Fatalf("got %d devices, want %d: %+v", len(got), len(want), got)
-	}
-	for product, serial := range want {
-		if byProduct[product] != serial {
-			t.Errorf("%s serial=%q, want %q", product, byProduct[product], serial)
-		}
-	}
-}
-
 func TestSupportedBlueFieldDeviceIDs(t *testing.T) {
 	spec := supportedVendors[NVIDIAVendorID]
 	for _, tc := range []struct {

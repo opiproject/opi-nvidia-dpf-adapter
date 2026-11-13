@@ -37,10 +37,6 @@ const (
 
 	helmArgsAnnotation = "lifecycle.opi.nvidia.com/helm-args"
 	helmSetAnnotation  = "lifecycle.opi.nvidia.com/helm-set"
-	olmCatalogKey      = "lifecycle.opi.nvidia.com/olm-catalog"
-	olmPackageKey      = "lifecycle.opi.nvidia.com/olm-package"
-	olmSubscriptionKey = "lifecycle.opi.nvidia.com/subscription"
-	olmSourceKey       = "lifecycle.opi.nvidia.com/catalog-source"
 	chartURLAnnotation = "lifecycle.opi.nvidia.com/chart-url"
 )
 
@@ -55,10 +51,6 @@ var forbiddenOverrideKeys = []string{
 	helmSetAnnotation,
 	"lifecycle.opi.nvidia.com/release-namespace",
 	"lifecycle.opi.nvidia.com/release-name",
-	olmCatalogKey,
-	olmPackageKey,
-	olmSubscriptionKey,
-	olmSourceKey,
 }
 
 // InstallConfig is the only Helm/install input the LCM will honour.
@@ -72,10 +64,6 @@ type InstallConfig struct {
 	ReleaseName  string
 	ReleaseOwner string
 	HelmArgs     []string
-	OLMPublished bool
-	OLMPackage   string
-	OLMChannel   string
-	OLMCatalog   string
 }
 
 // DefaultInstallConfig returns the pinned settings for a known vendor.
@@ -110,9 +98,6 @@ func ValidateInstallConfig(c InstallConfig) error {
 	}
 	if len(c.HelmArgs) != 0 {
 		return fmt.Errorf("helm execution arguments are not allowed")
-	}
-	if c.OLMPublished || c.OLMPackage != "" || c.OLMChannel != "" || c.OLMCatalog != "" {
-		return fmt.Errorf("olm package is not published")
 	}
 	if c.ChartName != NVIDIAChartName || c.ChartRepo != NVIDIAChartRepo ||
 		c.ChartVersion != NVIDIAChartVersion || c.ReleaseName != NVIDIAReleaseName {

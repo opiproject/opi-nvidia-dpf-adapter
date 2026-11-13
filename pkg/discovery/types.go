@@ -7,7 +7,7 @@ You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
 
-    10|Unless required by applicable law or agreed to in writing, software
+Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
@@ -16,19 +16,13 @@ limitations under the License.
 
 // Package discovery is the NVIDIA Vendor-Specific Plugin hardware path.
 //
-// Intel and Marvell VSPs in openshift/dpu-operator are gRPC servers that
-// the in-tree daemon dials over a unix socket (Init, GetDevices,
-// CreateNetworkFunction). They identify a DPU by scanning PCI and reading
-// the device serial (see intel-netsec GetDpuPcieAddress).
-//
 // The translation engine in this companion repo does not talk gRPC. It
 // reads OPI DataProcessingUnit annotations. This package is the missing
 // link: enumerate BlueField hardware, then stamp those annotations so the
 // FieldMapping YAML can emit DPF objects with a real serialNumber.
 //
 // Enumerator is the Intel-shaped seam. MockEnumerator is for kind/local
-// e2e. PCIEnumerator scans sysfs for NVIDIA BlueField (and optionally
-// Marvell for inventory) without claiming other vendors' CRDs.
+// e2e. PCIEnumerator scans sysfs for NVIDIA BlueField hardware.
 package discovery
 
 import (
@@ -67,25 +61,8 @@ func DPFPCIAddress(pci string) string {
 // Vendor alone is not a sufficient match for every vendor: see
 // supportedVendors in pci.go, which pairs each vendor with the device IDs
 // that are actually DPU functions.
-const (
-	// NVIDIAVendorID is Mellanox/NVIDIA, the BlueField vendor.
-	NVIDIAVendorID uint16 = 0x15b3
-	// MarvellVendorID is Marvell/Cavium, the OCTEON vendor. Matches
-	// MrvlVendorID in openshift/dpu-operator internal/platform/marvell-dpu.go.
-	// Enumerated for inventory only; this companion does not map Marvell CRs.
-	MarvellVendorID uint16 = 0x177d
-)
-
-// Marvell keys are RESERVED, not verified. Marvell integrates with the DPU
-// Operator over VSP gRPC rather than CRs, so no mapping document reads these
-// yet; they exist so enumeration and annotation stay symmetric if a Marvell
-// path is added later.
-const (
-	MarvellSerialNumberAnnotation = "dpu.marvell.com/serial-number"
-	MarvellFirmwareURLAnnotation  = "dpu.marvell.com/firmware-url"
-	MarvellFlavorAnnotation       = "dpu.marvell.com/flavor"
-	MarvellFirmwareNameAnnotation = "dpu.marvell.com/firmware"
-)
+// NVIDIAVendorID is Mellanox/NVIDIA, the BlueField vendor.
+const NVIDIAVendorID uint16 = 0x15b3
 
 // VendorAnnotations is the annotation key set one vendor's FieldMapping reads.
 // The fields are the concepts; the values are that vendor's spelling of them.
@@ -107,12 +84,6 @@ var annotationsByVendor = map[uint16]VendorAnnotations{
 		Flavor:       FlavorAnnotation,
 		FirmwareName: BFBNameAnnotation,
 	},
-	MarvellVendorID: {
-		Serial:       MarvellSerialNumberAnnotation,
-		FirmwareURL:  MarvellFirmwareURLAnnotation,
-		Flavor:       MarvellFlavorAnnotation,
-		FirmwareName: MarvellFirmwareNameAnnotation,
-	},
 }
 
 // AnnotationsFor returns the annotation key set for a PCI vendor, and whether
@@ -125,17 +96,12 @@ func AnnotationsFor(vendorID uint16) (VendorAnnotations, bool) {
 }
 
 // Canonical --vendor spellings. Also the names AnnotationsFor's callers log.
-const (
-	VendorNVIDIA  = "nvidia"
-	VendorMarvell = "marvell"
-)
+const VendorNVIDIA = "nvidia"
 
 // vendorNames maps the --vendor flag spelling to a PCI vendor ID.
 var vendorNames = map[string]uint16{
-	VendorNVIDIA:  NVIDIAVendorID,
-	"bluefield":   NVIDIAVendorID,
-	VendorMarvell: MarvellVendorID,
-	"octeon":      MarvellVendorID,
+	VendorNVIDIA: NVIDIAVendorID,
+	"bluefield":  NVIDIAVendorID,
 }
 
 // ParseVendor resolves a vendor name ("nvidia") or hex PCI id ("0x15b3") to a
@@ -151,7 +117,7 @@ func ParseVendor(s string) (uint16, error) {
 		}
 		return 0, fmt.Errorf("vendor %s is not a supported DPU vendor", s)
 	}
-	return 0, fmt.Errorf("unknown vendor %q: want nvidia, marvell, or a hex PCI id", s)
+	return 0, fmt.Errorf("unknown vendor %q: want nvidia or a hex PCI id", s)
 }
 
 // DataProcessingUnitGVK is the cluster-scoped OPI CR the annotator patches.

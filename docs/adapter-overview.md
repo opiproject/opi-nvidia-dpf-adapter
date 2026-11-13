@@ -118,8 +118,8 @@ supersedes #6).
 | Item | Why adapter |
 |---|---|
 | ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make lab-verify-operational-prereqs`; OVS flavor stamped |
-| Kamaji kubelet-config skew | `make lab-strip-bf-kubelet-config` (on-node); wait for NVIDIA Kamaji with upstream #1084 |
-| ~~ServiceFunctionChain → DPUService~~ | Mapping + lab sample + Kind/conformance graph asserts; **SFC PASS** = `make lab-verify-sfc` after OPERATIONAL (needs chart CRD from #8 until merge) |
+| Kamaji kubelet-config skew | `make lab-strip-bf-kubelet-config` after Create (BF kubelet 1.34 vs Kamaji 1.35 fields). Upstream auto-strip PR was rejected; keep strip until NVIDIA Kamaji/BFB removes the skew |
+| ServiceFunctionChain → DPUService | Mapping + Kind/conformance done; **lab gate** = `make lab-verify-sfc` after OPERATIONAL (chart CRD from #8 until merge). Not PASS until lab evidence is recorded |
 | Other vendor paths | Out of scope; use a separate vendor companion |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
 | VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |

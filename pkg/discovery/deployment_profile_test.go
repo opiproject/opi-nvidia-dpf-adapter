@@ -97,7 +97,6 @@ func TestHardwareDeploymentsSelectOnlyBlueFieldPCIFunctions(t *testing.T) {
 		{"vendor-alone", "pci-15b3.present", "true", false},
 		{"management-function", "pci-0200_15b3_c2d3.present", "true", false},
 		{"unsupported-vendor", "pci-0200_1234_5678.present", "true", false},
-		{"marvell", "pci-0200_177d_b900.present", "true", false},
 		{"false-label", "pci-0200_15b3_a2dc.present", "false", false},
 		{"unlabeled", "", "", false},
 	} {

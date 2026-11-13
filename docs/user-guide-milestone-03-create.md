@@ -284,9 +284,10 @@ Or by hand: remove top-level `crashLoopBackOff:` and
 `imagePullCredentialsVerificationPolicy:` from
 `/var/lib/kubelet/config.yaml`, then `systemctl restart kubelet`.
 
-Tenant ConfigMap patches are not durable (Kamaji reconciles). Prefer a
-newer Kamaji build that strips gated fields for &lt;1.35 (upstream
-clastix/kamaji#1084) when NVIDIA publishes it.
+Tenant ConfigMap patches are not durable (Kamaji reconciles). Upstream
+clastix/kamaji#1084 (auto-strip for &lt;1.35) was **closed without merge**.
+Keep the on-node strip until NVIDIA’s Kamaji chart or a newer BFB kubelet
+removes the skew. See [cleanup-backlog.md](cleanup-backlog.md).
 
 ### OVS / OPERATIONAL break-glass (if flavor was not applied)
 
@@ -311,7 +312,7 @@ Prefer preventing this via `dpuflavor-bf3-lab.yaml` (step 4).
 | Host Multus CRD | No | Step 2 |
 | OVS-DOCA + hugepages | No if flavor applied | `dpuflavor-bf3-lab.yaml` + mapping |
 | OOB rediscover + password change + kubelet strip | Yes (ops) | **Step 6** after every Create flash |
-| Kubelet 1.35-field strip | Until Kamaji fix | Step 6c / `make lab-strip-bf-kubelet-config` |
+| Kubelet 1.35-field strip | Until NVIDIA Kamaji/BFB removes skew (#1084 rejected) | Step 6c / `make lab-strip-bf-kubelet-config` |
 
 ---
 

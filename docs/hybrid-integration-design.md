@@ -69,13 +69,8 @@ free-form strings and they do not use `x-kubernetes-preserve-unknown-fields`.
    (`pkg/lifecycle/helm_client.go`) may install or adopt that pin only
    when `LifecycleManager.Helm` is set **and** the release is owned by
    `opi-nvidia-dpf-adapter` (or `adopt-existing=true` on the exact pin).
-   `cmd/main.go` wires `SDKHelmClient` (Helm Go SDK + Secret observe)
-   and `ClusterOLMClient`. Latest DPF docs (v26.4) publish Helm only
-   (`dpf.olm.published: false`). OLM is observe-only: if
-   `operators.coreos.com` exists, version is read from the CSV at
-   `dpf-operator-system/dpf-operator`. The adapter never creates a
-   Subscription. Helm storage, when present, wins. Missing Helm and
-   OLM fall back to DetectingInstaller.
+   `cmd/main.go` wires `SDKHelmClient` (Helm Go SDK + Secret observe).
+   Missing Helm storage falls back to `DetectingInstaller`.
    Do not apply stub `DSC*` CRDs on this lab.
 
 Kind e2e is the exception: it installs **vendored** CRDs from `test/e2e/crds/`
@@ -88,7 +83,7 @@ Pinned `DpuOperatorConfig.spec` has `logLevel` and `vendor`.
 | Annotation | Meaning |
 |---|---|
 | `lifecycle.opi.nvidia.com/vendor` | `nvidia`. Anything else → `VendorOperatorSupported=False`, reason `UnknownVendor` |
-| `lifecycle.opi.nvidia.com/vendor-operator-version` | optional pin, e.g. `v26.4.0`. Human pin beats auto-detect when Helm/OLM lands |
+| `lifecycle.opi.nvidia.com/vendor-operator-version` | optional pin, e.g. `v26.4.0`. Human pin beats Helm auto-detection |
 
 `spec.vendor` is read first. The annotation is the fallback. Both go
 through `SanitizeVendorToken` (`[a-z][a-z0-9-]{0,15}`). Sample:

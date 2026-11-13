@@ -32,19 +32,16 @@ import (
 
 // Annotator watches OPI DataProcessingUnit objects on this node and
 // stamps hardware identity annotations the translation engine already
-// reads. The serial-number key is chosen per vendor, so one annotator
-// serves NVIDIA and inventory-only Marvell cards. It does not emit DPF objects.
+// reads. It does not emit DPF objects.
 type Annotator struct {
 	client.Client
 	Scheme     *runtime.Scheme
 	Enumerator Enumerator
 	NodeName   string
 	// VendorID limits the OPI sources owned by a vendor-specific PCI deployment.
-	// Zero retains generic multi-vendor discovery.
+	// Zero discovers NVIDIA without a vendor filter.
 	VendorID uint16
-	// FirmwareURL, Flavor and FirmwareName are vendor-neutral VALUES. The
-	// annotation KEY each one is written under is chosen per vendor from
-	// AnnotationsFor, so the same operand serves a BlueField and a DSC.
+	// FirmwareURL, Flavor and FirmwareName are written to NVIDIA annotations.
 	FirmwareURL  string
 	Flavor       string
 	FirmwareName string
@@ -135,14 +132,7 @@ func (a *Annotator) ownsSource(dpu *unstructured.Unstructured) bool {
 		return true
 	}
 	product, _, _ := unstructured.NestedString(dpu.Object, "spec", "dpuProductName")
-	switch a.VendorID {
-	case NVIDIAVendorID:
-		return strings.HasPrefix(product, "BlueField")
-	case MarvellVendorID:
-		return strings.HasPrefix(product, "Marvell") || strings.HasPrefix(product, "OCTEON")
-	default:
-		return false
-	}
+	return a.VendorID == NVIDIAVendorID && strings.HasPrefix(product, "BlueField")
 }
 
 func (a *Annotator) desiredAnnotations(have map[string]string, asg Assignment) (map[string]string, error) {

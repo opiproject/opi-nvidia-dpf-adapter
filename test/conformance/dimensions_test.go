@@ -64,7 +64,6 @@ var _ = Describe("Conformance dimension: detection handshake", func() {
 		product  string
 	}{
 		{"nvidia", discovery.NVIDIAVendorID, "MTEXAMPLE0001", "0000:03:00.0", "BlueField-3"},
-		{"marvell", discovery.MarvellVendorID, "MRVEXAMPLE0001", "0000:07:00.0", "OCTEON-10"},
 	} {
 		Context(tc.vendor, func() {
 			It("answers Init, GetDevices and the network-function calls", func() {

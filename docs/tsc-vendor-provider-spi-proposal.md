@@ -85,7 +85,7 @@ in scope. Absorbing **DPF** into core is not.
 1. User enables NVIDIA on `DpuOperatorConfig` (existing enablement / profile).
 2. **OPI convention:** `dpu-operator` (or its install chart) ensures the
    companion Deployment exists from a pinned image / config
-   (e.g. `OPI_NVIDIA_ADAPTER_IMAGE`, chart value, or OLM operand).
+   (e.g. `OPI_NVIDIA_ADAPTER_IMAGE` or a chart value).
 3. Companion becomes Ready and creates `VendorProvider/nvidia` with
    `Available=True`.
 4. Core gates: provider Available? If not → `VendorProviderAvailable=False`
@@ -156,7 +156,7 @@ status:
 
 ### Explicitly out of v0
 
-- DPF Helm/OLM **client** and version policy inside `dpu-operator`
+- DPF Helm **client** and version policy inside `dpu-operator`
 - FieldMapping engine in core
 - Merging the adapter **codebase** into `dpu-operator` (binary stays separate)
 - gRPC plugin API (defer until CR-watch is insufficient)

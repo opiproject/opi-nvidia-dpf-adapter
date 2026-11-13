@@ -1,9 +1,7 @@
 # Hardware discovery VSP
 #
-# Intel and Marvell VSPs in openshift/dpu-operator are gRPC servers the
-# in-tree daemon dials over a unix socket. They identify a DPU by PCI
-# vendor/device ID and serial (intel-netsec GetDpuPcieAddress reads the
-# serial from the device and matches InitRequest.DpuIdentifier).
+# The NVIDIA VSP is a gRPC server the in-tree daemon dials over a unix
+# socket. It identifies a BlueField DPU by PCI vendor/device ID and serial.
 #
 # This companion repo's translation engine does not speak that gRPC
 # surface. It reads annotations on the OPI DataProcessingUnit:

@@ -45,23 +45,18 @@ func (r *LifecycleManager) installer() Installer {
 	if r.Client != nil {
 		detect.Mapper = r.RESTMapper()
 	}
-	next := Installer(detect)
-	if r.OLM != nil {
-		next = olmWithDetect{OLM: OLMInstaller{Client: r.OLM}, Detect: detect}
-	}
 	if r.Helm != nil {
 		return helmWithDetect{
 			Helm: HelmInstaller{Client: r.Helm, Locks: r.Locks},
-			Next: next,
+			Next: detect,
 		}
 	}
-	return next
+	return detect
 }
 
 // helmWithDetect uses Helm when storage exists. A missing release plus
-// an observe-only client falls through to OLM (if wired) then
-// DetectingInstaller so Kind and the live unmanaged lab do not get a
-// second dpf-operator or a fabricated Subscription.
+// an observe-only client falls through to DetectingInstaller so Kind and
+// the live unmanaged lab do not get a second dpf-operator.
 type helmWithDetect struct {
 	Helm HelmInstaller
 	Next Installer
@@ -69,9 +64,6 @@ type helmWithDetect struct {
 
 func fallbackInstallErr(err error) bool {
 	return errors.Is(err, ErrHelmMutationNotConfigured) ||
-		errors.Is(err, ErrOLMNotPresent) ||
-		errors.Is(err, ErrOLMMutationNotConfigured) ||
-		errors.Is(err, ErrOLMPackageNotPublished) ||
 		errors.Is(err, ErrNoVendorChart)
 }
 
@@ -82,22 +74,6 @@ func (h helmWithDetect) Ensure(ctx context.Context, in Intent) (InstallResult, e
 			return h.Next.Ensure(ctx, in)
 		}
 		return DetectingInstaller{}.Ensure(ctx, in)
-	}
-	return got, err
-}
-
-// olmWithDetect observes a Subscription when OLM APIs exist. Missing
-// APIs, an unpublished package, or mutation-not-configured fall back
-// to DetectingInstaller. Helm storage, when present, already won.
-type olmWithDetect struct {
-	OLM    OLMInstaller
-	Detect DetectingInstaller
-}
-
-func (o olmWithDetect) Ensure(ctx context.Context, in Intent) (InstallResult, error) {
-	got, err := o.OLM.Ensure(ctx, in)
-	if fallbackInstallErr(err) {
-		return o.Detect.Ensure(ctx, in)
 	}
 	return got, err
 }

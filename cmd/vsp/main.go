@@ -80,10 +80,7 @@ func main() {
 	flag.StringVar(&productName, "product-name", "",
 		"mock DPU product name; defaults to the --vendor card")
 	flag.StringVar(&vendorName, "vendor", os.Getenv("DPU_VENDOR"),
-		"mock DPU vendor: nvidia, marvell, or a hex PCI id (default nvidia). "+
-			"Selects which vendor's annotation keys are stamped")
-	// Annotation VALUES. The key each is written under is chosen per vendor,
-	// so one flag serves the selected vendor.
+		"mock DPU vendor: nvidia or PCI id 0x15b3 (default nvidia)")
 	flag.StringVar(&firmwareURL, "firmware-url", os.Getenv("DPU_FIRMWARE_URL"),
 		"optional firmware bundle URL annotation (NVIDIA: BFB)")
 	flag.StringVar(&bfbURL, "bfb-url", os.Getenv("DPU_BFB_URL"),
@@ -94,9 +91,9 @@ func main() {
 		"optional firmware CR name annotation (NVIDIA: BFB)")
 	flag.StringVar(&bfbName, "bfb-name", "", "deprecated alias for --firmware-name")
 	flag.BoolVar(&usePCI, "pci", false,
-		"scan sysfs for any supported DPU vendor instead of using --serial-number")
+		"scan sysfs for NVIDIA DPUs instead of using --serial-number")
 	flag.StringVar(&pciVendor, "pci-vendor", "",
-		"restrict --pci inventory to this vendor (nvidia, marvell or hex ID); empty scans all")
+		"restrict --pci inventory to NVIDIA (nvidia or 0x15b3); empty scans NVIDIA")
 	flag.StringVar(&grpcSocket, "grpc-socket", vsp.DefaultSocket,
 		"unix socket the dpu-operator daemon dials")
 	flag.BoolVar(&grpcOnly, "grpc-only", false,

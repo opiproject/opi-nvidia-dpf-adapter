@@ -57,8 +57,8 @@ var (
 	ErrReleaseTimeout   = errors.New("helm release operation timed out")
 	ErrReleaseUnknown   = errors.New("helm release operation outcome is unknown")
 	ErrRollbackFailed   = errors.New("rollback failed")
-	// ErrNoVendorChart means this vendor has no published Helm/OLM
-	// package. The installer chain falls through to DetectingInstaller
+	// ErrNoVendorChart means this vendor has no published Helm chart.
+	// The installer chain falls through to DetectingInstaller
 	// instead of treating a skip as a finished install.
 	ErrNoVendorChart = errors.New("vendor has no pinned helm chart")
 )

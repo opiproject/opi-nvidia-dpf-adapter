@@ -57,15 +57,6 @@ dpf:
     release: dpf-operator
     namespace: dpf-operator-system
     owner: opi-nvidia-dpf-adapter
-  # Latest DPF docs (v26.4.0 / v26.4.1) install through Helm only.
-  # Empty fields mean observe-only: if operators.coreos.com exists,
-  # read Subscription/CSV at dpf-operator-system/dpf-operator; never
-  # create a catalog, operator group, or Subscription.
-  olm:
-    published: false
-    package: ""
-    channel: ""
-    catalog: ""
   # DPF v26.4 Helm prerequisites (docs/public/getting-started/helm-prerequisites.md).
   # Kamaji is required only when a DPUCluster uses type=kamaji.
   dependencies:

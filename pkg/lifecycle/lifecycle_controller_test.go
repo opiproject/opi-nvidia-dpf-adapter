@@ -94,8 +94,8 @@ func TestLifecycleReconcile(t *testing.T) {
 }
 
 // configWithVersion builds a config for a vendor with an installed-version
-// annotation. The annotation is the human pin; Helm and OLM can also
-// observe a version when those package managers are present.
+// annotation. The annotation is the human pin; Helm can also observe a
+// version when a release is present.
 func configWithVersion(vendor, installed string) *unstructured.Unstructured {
 	c := newConfig("cfg", map[string]any{"vendor": vendor})
 	if installed != "" {

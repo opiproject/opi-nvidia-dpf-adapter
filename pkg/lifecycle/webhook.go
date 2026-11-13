@@ -31,7 +31,7 @@ import (
 // DpuOperatorConfigValidatePath is the admission URL for DpuOperatorConfig.
 const DpuOperatorConfigValidatePath = "/validate-config-openshift-io-v1-dpuoperatorconfig"
 
-// ValidateDpuOperatorAdmission is the NVIDIA pin gate. It rejects Helm/OLM
+// ValidateDpuOperatorAdmission is the NVIDIA pin gate. It rejects Helm
 // overrides and a version pin that is not the allow-list.
 func ValidateDpuOperatorAdmission(cfg *unstructured.Unstructured) error {
 	if cfg == nil {

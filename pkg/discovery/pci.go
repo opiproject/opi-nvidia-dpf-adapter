@@ -38,7 +38,6 @@ const (
 const (
 	productBlueField2 = "BlueField-2"
 	productBlueField3 = "BlueField-3"
-	productMarvellDPU = "Marvell DPU"
 )
 
 // PCIe Device Serial Number extended capability ID and config-space offset.
@@ -70,9 +69,6 @@ func (v vendorSpec) productName(deviceID uint16) string {
 //
 // NVIDIA has no fallback: only known BlueField PFs enumerate. The SoC
 // management function 0xc2d3 must not become a second DPU.
-//
-// Marvell is deliberately strict: matching device IDs keeps unrelated
-// functions from being treated as DPUs.
 var supportedVendors = map[uint16]vendorSpec{
 	NVIDIAVendorID: {
 		name: "NVIDIA",
@@ -85,29 +81,15 @@ var supportedVendors = map[uint16]vendorSpec{
 		// No fallback: 0xc2d3 is the SoC management interface. Naming it
 		// BlueField would invent a second DPU without a stable serial.
 	},
-	MarvellVendorID: {
-		name: "Marvell",
-		products: map[uint16]string{
-			// MrvlHostDeviceID / MrvlDPUdeviceID in openshift/dpu-operator
-			// internal/platform/marvell-dpu.go.
-			0xb900: productMarvellDPU,
-			0xa0f7: productMarvellDPU,
-		},
-	},
-}
-
-// defaultProductNames is what mock mode calls each vendor's card when no
-// product name is given. These are the concrete models in the OPI lab rather
-// than the generic fallbacks used for an unrecognised device ID.
-var defaultProductNames = map[uint16]string{
-	NVIDIAVendorID:  productBlueField3,
-	MarvellVendorID: productMarvellDPU,
 }
 
 // DefaultProductName returns the usual product name for a vendor, or "" if
 // the vendor is not one this package enumerates.
 func DefaultProductName(vendorID uint16) string {
-	return defaultProductNames[vendorID]
+	if vendorID == NVIDIAVendorID {
+		return productBlueField3
+	}
+	return ""
 }
 
 // PCIEnumerator scans sysfs for any supported DPU vendor and reads the board
@@ -116,8 +98,7 @@ func DefaultProductName(vendorID uint16) string {
 // hardware.
 type PCIEnumerator struct {
 	SysfsRoot string
-	// VendorID restricts inventory before reading serials. Zero enumerates all
-	// known DPU vendors; a vendor-specific firmware deployment must set this.
+	// VendorID restricts inventory before reading serials. Zero enumerates NVIDIA.
 	VendorID uint16
 }
 

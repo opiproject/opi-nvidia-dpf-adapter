@@ -230,8 +230,7 @@ func main() {
 	// EnsureInstalled. SDKHelmClient observes Helm storage through
 	// uncached list/get (Secrets are DisableFor) and installs/upgrades the
 	// pinned dpf-operator chart from NGC via the Helm Go SDK.
-	// ClusterOLM observes Subscriptions when operators.coreos.com exists.
-	// Missing Helm/OLM storage falls back to DetectingInstaller; no CLI.
+	// Missing Helm storage falls back to DetectingInstaller; no CLI.
 	registerUnstructured(scheme, lifecycle.DpuOperatorConfigGVK)
 	registerUnstructured(scheme, lifecycle.VendorProviderGVK)
 	dc, err := discovery.NewDiscoveryClientForConfig(mgr.GetConfig())
@@ -244,7 +243,6 @@ func main() {
 		Scheme:    mgr.GetScheme(),
 		Discovery: dc,
 		Helm:      lifecycle.NewSDKHelmClient(mgr.GetClient(), mgr.GetConfig()),
-		OLM:       lifecycle.NewClusterOLMClient(mgr.GetClient(), mgr.GetRESTMapper()),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "LifecycleManager")
 		os.Exit(1)
