@@ -90,6 +90,8 @@ func TestObserveNVIDIADPUsReadyWhenNotRebooting(t *testing.T) {
 func TestObserveNVIDIADPUsDeletingIsNotReady(t *testing.T) {
 	dpu := nvidiaDPU(DPUPhaseDeleting, false)
 	now := metav1.Now()
+	// Fake client (controller-runtime ≥0.24) refuses deletionTimestamp without finalizers.
+	dpu.SetFinalizers([]string{"test.opi.nvidia.com/block"})
 	dpu.SetDeletionTimestamp(&now)
 	cl := fake.NewClientBuilder().WithScheme(dpuScheme()).WithObjects(dpu).Build()
 	got := ObserveNVIDIADPUs(context.Background(), cl)

@@ -124,6 +124,9 @@ func (r *LifecycleManager) now() time.Time {
 // +kubebuilder:rbac:groups=config.openshift.io,resources=dpuoperatorconfigs,verbs=get;list;watch;update
 // +kubebuilder:rbac:groups=config.openshift.io,resources=dpuoperatorconfigs/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=config.openshift.io,resources=dpuoperatorconfigs/finalizers,verbs=update
+// VendorProvider SPI registration (CRD from dpu-operator).
+// +kubebuilder:rbac:groups=config.openshift.io,resources=vendorproviders,verbs=get;list;watch;create;update;patch
+// +kubebuilder:rbac:groups=config.openshift.io,resources=vendorproviders/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch
 // LCM lists these to decide Kamaji preflight and to refuse cleanup of
 // shared operator objects. No create/update/delete: this adapter does
@@ -166,6 +169,13 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 
 	if err := r.ensureCleanupFinalizer(ctx, req.NamespacedName, cfg); err != nil {
 		return ctrl.Result{}, err
+	}
+
+	// Publish VendorProvider/nvidia for the dpu-operator SPI handshake.
+	// Best-effort: missing CRD / scheme gaps must not block skew conditions
+	// or Helm install (companion may start before dpu-operator SPI CRDs).
+	if err := EnsureVendorProviderNVIDIA(ctx, r.Client); err != nil {
+		log.Error(err, "ensure VendorProvider/nvidia; continuing LCM reconcile")
 	}
 
 	out, err := r.EnsureInstalled(ctx, cfg)

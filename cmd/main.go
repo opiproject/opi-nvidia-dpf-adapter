@@ -17,6 +17,7 @@ limitations under the License.
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"flag"
 	"os"
@@ -38,6 +39,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
+	"sigs.k8s.io/controller-runtime/pkg/manager"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
@@ -231,6 +233,7 @@ func main() {
 	// ClusterOLM observes Subscriptions when operators.coreos.com exists.
 	// Missing Helm/OLM storage falls back to DetectingInstaller; no CLI.
 	registerUnstructured(scheme, lifecycle.DpuOperatorConfigGVK)
+	registerUnstructured(scheme, lifecycle.VendorProviderGVK)
 	dc, err := discovery.NewDiscoveryClientForConfig(mgr.GetConfig())
 	if err != nil {
 		setupLog.Error(err, "Failed to create discovery client")
@@ -247,6 +250,17 @@ func main() {
 		os.Exit(1)
 	}
 	setupLog.Info("Registered Lifecycle Manager", "watches", lifecycle.DpuOperatorConfigGVK.Kind)
+	// Register VendorProvider/nvidia as soon as the manager is elected so
+	// dpu-operator can see Available without waiting for a config reconcile.
+	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
+		if err := lifecycle.EnsureVendorProviderNVIDIA(ctx, mgr.GetClient()); err != nil {
+			setupLog.Error(err, "initial VendorProvider/nvidia ensure")
+		}
+		return nil
+	})); err != nil {
+		setupLog.Error(err, "Failed to add VendorProvider registrant")
+		os.Exit(1)
+	}
 	// Registering the webhook adds the server to the manager, and that server
 	// refuses to start without tls.crt. The default install leaves the webhook
 	// patch commented out, so skip registration until the certs are mounted.

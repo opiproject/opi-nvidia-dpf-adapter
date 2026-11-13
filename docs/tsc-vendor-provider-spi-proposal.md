@@ -208,6 +208,13 @@ companion deployed.
 
 ---
 
+## Implementation status
+
+- Companion registers `VendorProvider/nvidia` via
+  `pkg/lifecycle.EnsureVendorProviderNVIDIA` (this repo).
+- Core CRD / gate / companion Deployment: `dpu-operator` branch
+  `feat/vendor-provider-spi` (see `doc/vendor-provider-spi.md` there).
+
 ## Reference
 
 Lab companion: `opi-nvidia-dpf-adapter` — Create → DPF Ready → OPERATIONAL on
