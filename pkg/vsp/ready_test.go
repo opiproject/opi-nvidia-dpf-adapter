@@ -31,9 +31,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 )
 
 func TestReportReadyWritesDaemonConditionAfterHandshake(t *testing.T) {

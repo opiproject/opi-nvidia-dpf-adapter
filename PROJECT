@@ -7,7 +7,7 @@ domain: opi.nvidia.com
 layout:
 - go.kubebuilder.io/v4
 projectName: opi-nvidia-dpf-adapter
-repo: github.com/kartikeyg0104/opi-nvidia-dpf-adapter
+repo: github.com/sknrao/opi-nvidia-dpf-adapter
 resources:
 - controller: true
   domain: opi.nvidia.com

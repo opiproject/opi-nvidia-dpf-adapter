@@ -22,8 +22,8 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 )
 
 // typesOf returns the "type" value of every condition in a merged slice.

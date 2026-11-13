@@ -32,7 +32,7 @@ import (
 	"google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
 )
 
 // Services grpcurl list must show on the multiplexed unix socket.

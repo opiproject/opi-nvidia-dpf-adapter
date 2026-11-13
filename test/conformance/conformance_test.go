@@ -31,8 +31,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/yaml"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/translation"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/translation"
 )
 
 // childSpec is an emitted DPF object a case expects. setReady mocks the DPF

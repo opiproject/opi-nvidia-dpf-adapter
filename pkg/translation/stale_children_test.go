@@ -27,7 +27,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 )
 
 // staleChildrenSpec emits one DPUService per networkFunctions[] entry whose

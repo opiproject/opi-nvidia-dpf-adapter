@@ -23,7 +23,7 @@ import (
 	opi "github.com/opiproject/opi-api/v1/gen/go/lifecycle/v1alpha1"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
 )
 
 func TestGetDevicesDropsGoneAndInvalidDevices(t *testing.T) {

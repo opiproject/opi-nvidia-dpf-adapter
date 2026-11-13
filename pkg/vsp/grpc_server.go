@@ -42,7 +42,7 @@ import (
 	"google.golang.org/grpc/reflection"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/discovery"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
 )
 
 // DefaultSocket is where dpu-operator's GrpcPlugin dials the VSP.

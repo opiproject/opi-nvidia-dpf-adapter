@@ -22,7 +22,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kartikeyg0104/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 )
 
 func TestPluralize(t *testing.T) {
