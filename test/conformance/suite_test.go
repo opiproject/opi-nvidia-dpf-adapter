@@ -119,6 +119,8 @@ var _ = BeforeSuite(func() {
 	// Not referenced by any mapping: the lifecycle manager reconciles it, and
 	// the version-skew dimension asserts the condition it publishes there.
 	registerUnstructured(scheme, lifecycle.DpuOperatorConfigGVK)
+	// SPI handshake object (CRD may be absent in fixtures; Ensure soft-skips).
+	registerUnstructured(scheme, lifecycle.VendorProviderGVK)
 
 	k8sClient, err = client.New(cfg, client.Options{Scheme: scheme})
 	Expect(err).NotTo(HaveOccurred())

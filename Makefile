@@ -139,6 +139,7 @@ cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
 
 .PHONY: check-no-lab-details
 check-no-lab-details: ## Fail if private lab details or real serials are tracked.
+	@chmod +x ./hack/check-no-lab-details.sh
 	./hack/check-no-lab-details.sh
 
 .PHONY: lint

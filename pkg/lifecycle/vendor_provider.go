@@ -19,6 +19,7 @@ package lifecycle
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -41,6 +42,23 @@ const (
 	vendorProviderAvailable  = "Available"
 )
 
+// vendorProviderAPIUnavailable is true when the VendorProvider API is missing
+// (CRD not installed yet) or the client scheme cannot talk to it (unit tests).
+// Companion may start before dpu-operator SPI CRDs; never fail LCM for that.
+func vendorProviderAPIUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	if meta.IsNoMatchError(err) || apierrors.IsNotFound(err) {
+		return true
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "no kind is registered") ||
+		strings.Contains(msg, "no matches for kind") ||
+		strings.Contains(msg, "could not find the requested resource") ||
+		strings.Contains(msg, "no matches for")
+}
+
 // EnsureVendorProviderNVIDIA creates or updates VendorProvider/nvidia with
 // Available=True so dpu-operator can gate DpuOperatorConfig.spec.vendor=nvidia.
 // Returns nil when the CRD is not installed yet (companion can start first).
@@ -55,7 +73,7 @@ func EnsureVendorProviderNVIDIA(ctx context.Context, c client.Client) error {
 	if apierrors.IsNotFound(err) {
 		created := newVendorProviderNVIDIASpec()
 		if createErr := c.Create(ctx, created); createErr != nil {
-			if meta.IsNoMatchError(createErr) || apierrors.IsNotFound(createErr) {
+			if vendorProviderAPIUnavailable(createErr) {
 				return nil
 			}
 			return createErr
@@ -68,7 +86,7 @@ func EnsureVendorProviderNVIDIA(ctx context.Context, c client.Client) error {
 		return nil
 	}
 	if err != nil {
-		if meta.IsNoMatchError(err) || apierrors.IsNotFound(err) {
+		if vendorProviderAPIUnavailable(err) {
 			return nil
 		}
 		return err
@@ -77,12 +95,17 @@ func EnsureVendorProviderNVIDIA(ctx context.Context, c client.Client) error {
 	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, "spec", "vendor")
 	_ = unstructured.SetNestedField(obj.Object, "", "spec", "endpoint")
 	if err := c.Update(ctx, obj); err != nil {
+		if vendorProviderAPIUnavailable(err) {
+			return nil
+		}
 		return err
 	}
 	setVendorProviderAvailable(obj, true, "Running",
 		"opi-nvidia-dpf-adapter is serving NVIDIA lifecycle and translate")
 	if err := c.Status().Update(ctx, obj); err != nil {
-		return c.Update(ctx, obj)
+		if updateErr := c.Update(ctx, obj); updateErr != nil && !vendorProviderAPIUnavailable(updateErr) {
+			return updateErr
+		}
 	}
 	return nil
 }

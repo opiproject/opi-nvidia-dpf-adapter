@@ -17,6 +17,8 @@ limitations under the License.
 package lifecycle
 
 import (
+	"context"
+	"fmt"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -59,5 +61,28 @@ func TestSetVendorProviderAvailable(t *testing.T) {
 	m = conds[0].(map[string]interface{})
 	if m["status"] != "False" || m["reason"] != "Degraded" {
 		t.Fatalf("condition=%v", m)
+	}
+}
+
+func TestVendorProviderAPIUnavailable(t *testing.T) {
+	cases := []struct {
+		err  error
+		want bool
+	}{
+		{nil, false},
+		{fmt.Errorf("no kind is registered for VendorProvider"), true},
+		{fmt.Errorf("no matches for kind \"VendorProvider\" in version \"v1\""), true},
+		{fmt.Errorf("connection refused"), false},
+	}
+	for _, tc := range cases {
+		if got := vendorProviderAPIUnavailable(tc.err); got != tc.want {
+			t.Fatalf("err=%v got=%v want=%v", tc.err, got, tc.want)
+		}
+	}
+}
+
+func TestEnsureVendorProviderNVIDIANilClient(t *testing.T) {
+	if err := EnsureVendorProviderNVIDIA(context.Background(), nil); err == nil {
+		t.Fatal("expected error for nil client")
 	}
 }
