@@ -81,23 +81,6 @@ func TestValidateInstallConfigRejectsOverrides(t *testing.T) {
 	}
 }
 
-func TestAMDHasNoHelmChart(t *testing.T) {
-	c, err := DefaultInstallConfig(VendorAMD)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := ValidateInstallConfig(c); err != nil {
-		t.Fatal(err)
-	}
-	if c.ChartRepo != "" || c.ChartName != "" {
-		t.Fatalf("amd must not pin a helm chart: %+v", c)
-	}
-	c.ChartRepo = NVIDIAChartRepo
-	if err := ValidateInstallConfig(c); err == nil {
-		t.Fatal("amd must not carry the nvidia chart")
-	}
-}
-
 func TestRejectInstallOverrides(t *testing.T) {
 	for _, key := range []string{
 		"lifecycle.opi.nvidia.com/chart-url",

@@ -41,7 +41,7 @@ and **before** the installer.
    `[brackets]`). Fix with `make lab-fix-argo-app-namespaces`.
 5. Kamaji (`tenantcontrolplanes.kamaji.clastix.io`) only when a
    `DPUCluster` has `spec.type=kamaji`.
-6. AMD: access + Kubernetes only. No DPF Helm charts.
+Other vendors are out of scope and require their own companion.
 
 A failed check sets `VendorOperatorSupported=False` reason `Blocked`,
 skips the installer (`action=skipped`), and `AssessReadiness.Ready` is

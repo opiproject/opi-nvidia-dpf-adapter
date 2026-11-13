@@ -33,7 +33,7 @@ import (
 // Annotator watches OPI DataProcessingUnit objects on this node and
 // stamps hardware identity annotations the translation engine already
 // reads. The serial-number key is chosen per vendor, so one annotator
-// serves NVIDIA, AMD and Marvell cards. It does not emit DPF objects.
+// serves NVIDIA and inventory-only Marvell cards. It does not emit DPF objects.
 type Annotator struct {
 	client.Client
 	Scheme     *runtime.Scheme
@@ -138,8 +138,6 @@ func (a *Annotator) ownsSource(dpu *unstructured.Unstructured) bool {
 	switch a.VendorID {
 	case NVIDIAVendorID:
 		return strings.HasPrefix(product, "BlueField")
-	case AMDVendorID:
-		return strings.HasPrefix(product, "Pensando") || strings.HasPrefix(product, "DSC")
 	case MarvellVendorID:
 		return strings.HasPrefix(product, "Marvell") || strings.HasPrefix(product, "OCTEON")
 	default:

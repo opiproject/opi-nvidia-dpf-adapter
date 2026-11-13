@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -37,6 +38,9 @@ func TestGRPCOnlyServesMockSerial(t *testing.T) {
 	// macOS unix-socket paths cap at ~104 bytes; t.TempDir() overshoots.
 	sock := filepath.Join(os.TempDir(), fmt.Sprintf("vsp-grpc-%d.sock", time.Now().UnixNano()))
 	bin := filepath.Join(os.TempDir(), fmt.Sprintf("vsp-bin-%d", time.Now().UnixNano()))
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	t.Cleanup(func() {
 		_ = os.Remove(sock)
 		_ = os.Remove(bin)

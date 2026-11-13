@@ -37,12 +37,8 @@ func TestPluralize(t *testing.T) {
 		{"DPUFlavor", "dpuflavors"},
 		{"DPU", "dpus"},
 		{"BFB", "bfbs"},
-		{"DSCDevice", "dscdevices"},
-		{"DSCFirmware", "dscfirmwares"},
-		{"DSCProfile", "dscprofiles"},
 		// Consonant + y pluralizes to -ies, which is the case a naive +"s"
-		// gets wrong: dscnodepolicys would be silently invalid RBAC.
-		{"DSCNodePolicy", "dscnodepolicies"},
+		// gets wrong: networkpolicys would be silently invalid RBAC.
 		{"NetworkPolicy", "networkpolicies"},
 		// Vowel + y keeps the y.
 		{"Gateway", "gateways"},

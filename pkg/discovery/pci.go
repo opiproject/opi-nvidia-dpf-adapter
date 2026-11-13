@@ -36,10 +36,9 @@ const (
 )
 
 const (
-	productBlueField2  = "BlueField-2"
-	productBlueField3  = "BlueField-3"
-	productPensandoDSC = "Pensando DSC"
-	productMarvellDPU  = "Marvell DPU"
+	productBlueField2 = "BlueField-2"
+	productBlueField3 = "BlueField-3"
+	productMarvellDPU = "Marvell DPU"
 )
 
 // PCIe Device Serial Number extended capability ID and config-space offset.
@@ -72,12 +71,8 @@ func (v vendorSpec) productName(deviceID uint16) string {
 // NVIDIA has no fallback: only known BlueField PFs enumerate. The SoC
 // management function 0xc2d3 must not become a second DPU.
 //
-// AMD and Marvell are deliberately strict. On lab host dh1 the AMD DSC2-100
-// puts four PCI *bridges* behind the same 0x1dd8 vendor (one Elba upstream
-// port and three virtual downstream ports) alongside the two Ethernet
-// controllers and the management controller. A bridge has no VPD serial, so
-// matching on vendor alone would make readSerial fail and abort enumeration
-// of the whole bus. Matching device IDs keeps bridges out entirely.
+// Marvell is deliberately strict: matching device IDs keeps unrelated
+// functions from being treated as DPUs.
 var supportedVendors = map[uint16]vendorSpec{
 	NVIDIAVendorID: {
 		name: "NVIDIA",
@@ -89,17 +84,6 @@ var supportedVendors = map[uint16]vendorSpec{
 		},
 		// No fallback: 0xc2d3 is the SoC management interface. Naming it
 		// BlueField would invent a second DPU without a stable serial.
-	},
-	AMDVendorID: {
-		name: "AMD Pensando",
-		products: map[uint16]string{
-			// dh1: 19:00.0 and 1a:00.0, "DSC Ethernet Controller".
-			0x1002: productPensandoDSC,
-			// dh1: 1b:00.0, "DSC Management Controller" -- the function
-			// lab/hardware/dh1/README.md binds with
-			// `echo "1dd8 1004" > /sys/bus/pci/drivers/ionic/new_id`.
-			0x1004: productPensandoDSC,
-		},
 	},
 	MarvellVendorID: {
 		name: "Marvell",
@@ -117,7 +101,6 @@ var supportedVendors = map[uint16]vendorSpec{
 // than the generic fallbacks used for an unrecognised device ID.
 var defaultProductNames = map[uint16]string{
 	NVIDIAVendorID:  productBlueField3,
-	AMDVendorID:     productPensandoDSC,
 	MarvellVendorID: productMarvellDPU,
 }
 
@@ -173,7 +156,7 @@ func (p PCIEnumerator) Enumerate() ([]Device, error) {
 		deviceID, _ := readPCIID(filepath.Join(devDir, "device"))
 		name := spec.productName(deviceID)
 		if name == "" {
-			// Known vendor, but not a DPU function (e.g. an AMD PCI bridge).
+			// Known vendor, but not a DPU function.
 			continue
 		}
 		serial, err := readSerial(devDir)

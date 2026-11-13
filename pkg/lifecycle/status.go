@@ -102,32 +102,10 @@ func ObserveOperator(ctx context.Context, probe ClusterProbe, vendor string) Ope
 	if probe == nil {
 		return OperatorStatus{Phase: OperatorInstalling, Message: "no cluster probe"}
 	}
-	if vendor == VendorAMD {
-		return observeAMD(probe)
-	}
 	if vendor != VendorNVIDIA {
 		return OperatorStatus{Phase: OperatorDegraded, Message: unknownVendorMsg}
 	}
 	return observeNVIDIA(ctx, probe)
-}
-
-func observeAMD(probe ClusterProbe) OperatorStatus {
-	crd := ResourceCheck{
-		Name:    "dpu.amd.com/DSCDevice",
-		Present: probe.HasAPI(amdProbeGVK.Group, amdProbeGVK.Kind, amdProbeGVK.Version),
-	}
-	out := OperatorStatus{CRDs: []ResourceCheck{crd}}
-	if !crd.Present {
-		out.Phase = OperatorInstalling
-		out.Message = "AMD DSCDevice CRD is not installed"
-		return out
-	}
-	crd.Healthy = true
-	out.CRDs[0] = crd
-	out.Phase = OperatorReady
-	out.Ready = true
-	out.Message = "AMD DSC API is present"
-	return out
 }
 
 func observeNVIDIA(ctx context.Context, probe ClusterProbe) OperatorStatus {

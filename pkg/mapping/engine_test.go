@@ -449,12 +449,12 @@ func TestShippedVendorMappingsGateTheirStatus(t *testing.T) {
 	}
 
 	// Foreign product string that the NVIDIA BlueField mapping must ignore.
-	const pensando = "Pensando DSC2-100 100G 2p QSFP56 DPU"
+	const foreignDPU = "Acme DPU"
 
 	for _, tc := range []struct {
 		mapping, foreignProduct string
 	}{
-		{"dataprocessingunit", pensando},
+		{"dataprocessingunit", foreignDPU},
 	} {
 		t.Run(tc.mapping, func(t *testing.T) {
 			spec, ok := byName[tc.mapping]

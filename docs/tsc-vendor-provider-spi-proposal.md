@@ -143,7 +143,7 @@ status:
 | `intel` | `false` | Never deploy companion; never look up `VendorProvider` |
 | `marvell` | `false` | Same |
 | `nvidia` | `true` | Ensure companion (convention) + require `VendorProvider` Available |
-| `amd` (later) | likely `true` | Same pattern |
+| Other vendor companions | out of scope | Implement the same pattern in their own repositories |
 
 ### 3. Condition writer rules (shared schema)
 

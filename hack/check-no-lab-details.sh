@@ -22,7 +22,6 @@ patterns=(
   'lab SSH key name|[A-Za-z0-9_-]*_lab_key'
   'personal workstation hostname|Kartikeys?-MacBook'
   'real NVIDIA card serial|MT25066004A1'
-  'real AMD card serial|MYFLEPK31D02ZH'
 )
 
 status=0
@@ -40,7 +39,7 @@ if [ "$status" -ne 0 ]; then
   cat >&2 <<'MSG'
 
 This repository is public. Replace the values above with placeholders
-(MTEXAMPLE0001, DSCEXAMPLE0001, <your-lab-hosts>) or move the note into the
+(MTEXAMPLE0001, <your-lab-hosts>) or move the note into the
 private lab docs, which are intentionally untracked here.
 MSG
   exit 1

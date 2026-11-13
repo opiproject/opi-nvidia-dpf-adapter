@@ -132,7 +132,6 @@ func TestLifecycleReportsVersionSkew(t *testing.T) {
 		{"too new", "nvidia", "v27.1.0", "False", string(SkewTooNew)},
 		{"unparseable", "nvidia", "latest", "Unknown", string(SkewUnknown)},
 		{"absent annotation", "nvidia", "", "Unknown", string(SkewUnknown)},
-		{"vendor with no pinned window", "amd", "v1.46.0", "Unknown", string(SkewUnpinned)},
 		{"unknown vendor is rejected", "acme", "v1.0.0", "False", string(SkewUnknownVendor)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -237,83 +236,6 @@ func TestLifecycleSkewConditionIsStable(t *testing.T) {
 	}
 }
 
-// TestLifecycleSkewPreservesTransitionTimeAcrossReasonChange covers the branch
-// the no-op test cannot reach.
-//
-// An unchanged reconcile returns before touching the condition at all, so it
-// proves nothing about lastTransitionTime handling. The branch that matters is
-// when the status stays the same but the reason changes -- Unknown/Unknown
-// becoming Unknown/Unpinned, say. metav1 says lastTransitionTime marks the last
-// time the *status* changed, so it must survive that.
-func TestLifecycleSkewPreservesTransitionTimeAcrossReasonChange(t *testing.T) {
-	sch := lcmScheme()
-	// nvidia + unparseable version: status Unknown, reason Unknown.
-	obj := configWithVersion("nvidia", "latest")
-	cl := fake.NewClientBuilder().WithScheme(sch).
-		WithObjects(obj).WithStatusSubresource(obj).Build()
-	// An advancing clock: RFC3339 is second-precision, so without this every
-	// reconcile in the same wall-clock second looks identical and the test
-	// could not distinguish a preserved timestamp from a rewritten one.
-	clock := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	r := &LifecycleManager{Client: cl, Scheme: sch, Probe: ReadyClusterProbe(), Now: func() time.Time {
-		clock = clock.Add(90 * time.Second)
-		return clock
-	}}
-	nn := types.NamespacedName{Name: "cfg"}
-	ctx := context.Background()
-
-	read := func() map[string]any {
-		got := &unstructured.Unstructured{}
-		got.SetGroupVersionKind(DpuOperatorConfigGVK)
-		if err := cl.Get(ctx, nn, got); err != nil {
-			t.Fatalf("Get: %v", err)
-		}
-		c := conditionOfType(t, got, SupportedConditionType)
-		if c == nil {
-			t.Fatal("condition missing")
-		}
-		return c
-	}
-
-	if _, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: nn}); err != nil {
-		t.Fatalf("Reconcile: %v", err)
-	}
-	before := read()
-	if before["status"] != "Unknown" || before["reason"] != string(SkewUnknown) {
-		t.Fatalf("precondition: got status=%v reason=%v, want Unknown/Unknown",
-			before["status"], before["reason"])
-	}
-
-	// Switch to a vendor with no pinned window: still Unknown, but Unpinned.
-	cur := &unstructured.Unstructured{}
-	cur.SetGroupVersionKind(DpuOperatorConfigGVK)
-	if err := cl.Get(ctx, nn, cur); err != nil {
-		t.Fatal(err)
-	}
-	if err := unstructured.SetNestedField(cur.Object, "amd", "spec", "vendor"); err != nil {
-		t.Fatal(err)
-	}
-	if err := cl.Update(ctx, cur); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: nn}); err != nil {
-		t.Fatalf("Reconcile: %v", err)
-	}
-
-	after := read()
-	if after["reason"] != string(SkewUnpinned) {
-		t.Fatalf("reason = %v, want %v (the reason should have changed)",
-			after["reason"], SkewUnpinned)
-	}
-	if after["status"] != "Unknown" {
-		t.Fatalf("status = %v, want Unknown (unchanged)", after["status"])
-	}
-	if after["lastTransitionTime"] != before["lastTransitionTime"] {
-		t.Errorf("lastTransitionTime moved although status did not change: %v -> %v",
-			before["lastTransitionTime"], after["lastTransitionTime"])
-	}
-}
-
 // TestLifecycleVendorResolutionPrecedence pins how the vendor is resolved.
 //
 // spec.vendor must win over the annotation. The annotation remains the
@@ -326,12 +248,12 @@ func TestLifecycleVendorResolutionPrecedence(t *testing.T) {
 		annVendor  string
 		wantReason string
 	}{
-		// nvidia has a pinned window, amd does not, so the reason reveals
+		// NVIDIA is known and acme is rejected, so the reason reveals
 		// which source the LCM actually used.
 		{"spec only", "nvidia", "", string(SkewUnknown)},
 		{"annotation only", "", "nvidia", string(SkewUnknown)},
-		{"spec wins over annotation", "nvidia", "amd", string(SkewUnknown)},
-		{"annotation used when spec is empty", "", "amd", string(SkewUnpinned)},
+		{"spec wins over annotation", "nvidia", "acme", string(SkewUnknown)},
+		{"annotation used when spec is empty", "", "acme", string(SkewUnknownVendor)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			spec := map[string]any{}
@@ -373,7 +295,7 @@ func TestLifecycleVendorResolutionPrecedence(t *testing.T) {
 // would imply the LCM had checked something.
 func TestResolveVendorPrefersSpecThenAnnotation(t *testing.T) {
 	obj := newConfig("cfg", map[string]any{"vendor": "nvidia"})
-	obj.SetAnnotations(map[string]string{VendorAnnotation: "amd"})
+	obj.SetAnnotations(map[string]string{VendorAnnotation: "acme"})
 	if got := ResolveVendor(obj); got != "nvidia" {
 		t.Errorf("ResolveVendor = %q, want nvidia (spec wins)", got)
 	}

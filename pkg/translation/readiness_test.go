@@ -201,7 +201,7 @@ var _ = Describe("LCM readiness gate", func() {
 
 		Expect(r.enqueueIfTargetCRD(ctx, targetCRD(devGVK, true))).To(ConsistOf(req))
 		Expect(r.enqueueIfTargetCRD(ctx, targetCRD(devGVK, false))).To(BeEmpty())
-		other := schema.GroupVersionKind{Group: "amd.example.com", Version: "v1", Kind: "DSCDevice"}
+		other := schema.GroupVersionKind{Group: "acme.example.com", Version: "v1", Kind: "ForeignDevice"}
 		Expect(r.enqueueIfTargetCRD(ctx, targetCRD(other, true))).To(BeEmpty())
 	})
 

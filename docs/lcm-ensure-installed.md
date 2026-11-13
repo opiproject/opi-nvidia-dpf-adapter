@@ -23,7 +23,6 @@ Two lab rows look like failures. They are not:
 
 | Lab row | Meaning | Why it stays this way |
 |---|---|---|
-| installer AMD = **absent** (no DSC CRD) | DetectingInstaller looked up `DSCDevice` / `dpu.amd.com` and found no REST mapping | dh2 is a BlueField host. AMD stub CRDs on that cluster are a fake-device API. Stubs stay in envtest only. |
 | LCM wrote Ready = **no** | `DpuOperatorConfig.status.conditions` has `VendorOperatorSupported` only | The dpu-operator daemon owns `Ready`. A second writer flaps the printer column. |
 
 ## Approach
@@ -35,14 +34,14 @@ The default installer **detects**; it does not mutate Helm.
 ParseIntent → RunPreflight → Installer.Ensure → EvaluatePolicy → AssessReadiness
      │              │                │                 │                │
   spec.vendor    skip empty      REST-map          ClassifySkew    API present
-  then annot.    reject unknown   DPU / DSCDevice   [v26.4, v27)    and not TooOld/TooNew
+  then annot.    reject unknown   DPU               [v26.4, v27)    and not TooOld/TooNew
 ```
 
 | Unit | File | Job |
 |---|---|---|
 | intent | `pkg/lifecycle/intent.go` | `ParseIntent`: spec.vendor wins, annotation fallback, `SanitizeVendorToken` |
 | preflight | `pkg/lifecycle/preflight.go` | empty → skip (no condition); unknown → `UnknownVendor`, installer not called |
-| installer | `pkg/lifecycle/installer.go` | `DetectingInstaller` REST-maps `provisioning.dpu.nvidia.com/DPU` or `dpu.amd.com/DSCDevice`. Helm then OLM observe when wired; missing OLM APIs are not an error (see [lcm-olm.md](lcm-olm.md)). |
+| installer | `pkg/lifecycle/installer.go` | `DetectingInstaller` REST-maps `provisioning.dpu.nvidia.com/DPU`. Helm then OLM observe when wired; missing OLM APIs are not an error (see [lcm-olm.md](lcm-olm.md)). |
 | policy | `pkg/lifecycle/policy.go` | `EvaluatePolicy` / window in `version.go` |
 | readiness | `pkg/lifecycle/readiness.go` | in-memory `Readiness.Ready` — **not** the `Ready` condition |
 | ensure | `pkg/lifecycle/ensure.go` | `LifecycleManager.EnsureInstalled` |
@@ -55,7 +54,7 @@ installer to prove Reconcile called `Ensure`. Nil installer →
 
 | Need | Where |
 |---|---|
-| OPI `DpuOperatorConfig` CRD with `spec.vendor` enum `nvidia\|amd` | `test/e2e/crds/opi`, live cluster on dh2 |
+| OPI `DpuOperatorConfig` CRD with constrained `spec.vendor` | `test/e2e/crds/opi`, live cluster on dh2 |
 | NVIDIA DPF already installed (this phase does not helm-install it) | dh2: `dpf-operator-system`, image `dpf-system:v26.4.0` |
 | Enablement | `spec.vendor: nvidia` and/or annotation `lifecycle.opi.nvidia.com/vendor` |
 | Optional version pin | `lifecycle.opi.nvidia.com/vendor-operator-version=v26.4.0` |
@@ -67,7 +66,7 @@ installer to prove Reconcile called `Ensure`. Nil installer →
 Not needed, and not allowed in this phase:
 
 - `helm upgrade` / `helm uninstall` of DPF
-- AMD `DSC*` CRDs on a BlueField host
+- CRDs for unsupported vendors
 - LCM writing condition type `Ready`
 - package installs or `/etc` edits on dh2
 
@@ -114,9 +113,9 @@ ssh "${SSH_OPTS[@]}" root@<lab-host> 'hostname; k3s --version'
 ssh "${SSH_OPTS[@]}" root@<lab-host> \
   'k3s kubectl get dpuoperatorconfig dpu-operator-config -o yaml'
 
-# NVIDIA API present, AMD API absent
+# NVIDIA API present
 ssh "${SSH_OPTS[@]}" root@<lab-host> \
-  'k3s kubectl get crd dpus.provisioning.dpu.nvidia.com dscdevices.dpu.amd.com'
+  'k3s kubectl get crd dpus.provisioning.dpu.nvidia.com'
 
 # DPF version the policy window is compared to
 ssh "${SSH_OPTS[@]}" root@<lab-host> \
@@ -171,7 +170,6 @@ detected DPF CRD as success. See
 | intent.vendor / source | nvidia / spec | nvidia / spec |
 | preflight | ok | ok |
 | installer NVIDIA | detected | detected |
-| installer AMD | **absent** | **absent** |
 | DPF image | `dpf-system:v26.4.0` | `dpf-system:v26.4.0` |
 | policy.skew | Supported | Supported |
 | `VendorOperatorSupported` | True/Supported | True/Supported |

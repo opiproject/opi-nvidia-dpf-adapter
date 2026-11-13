@@ -263,17 +263,6 @@ func TestSafeHelmValuesPinnedAndArgFree(t *testing.T) {
 	}
 }
 
-func TestHelmInstallerAMDSkipsChart(t *testing.T) {
-	mem := &MemoryHelmClient{}
-	got, err := HelmInstaller{Client: mem}.Ensure(context.Background(), Intent{Vendor: VendorAMD, Known: true})
-	if !errors.Is(err, ErrNoVendorChart) {
-		t.Fatalf("err = %v, want ErrNoVendorChart", err)
-	}
-	if got.Action != InstallSkipped || mem.count() != 0 {
-		t.Fatalf("AMD = %+v releases=%d, want skipped and no chart", got, mem.count())
-	}
-}
-
 func TestEnsureInstalledHelmFreshAndAdopted(t *testing.T) {
 	mem := &MemoryHelmClient{}
 	obj := configWithVersion(VendorNVIDIA, NVIDIAChartVersion)

@@ -172,14 +172,6 @@ func TestCheckDependenciesNilProbeIsBlocked(t *testing.T) {
 	}
 }
 
-func TestCheckDependenciesAMDDoesNotRequireDPFCharts(t *testing.T) {
-	probe := StaticProbe{Version: SupportedKubernetesVersion}
-	got := CheckDependencies(context.Background(), probe, VendorAMD)
-	if !got.OK {
-		t.Fatalf("AMD must not require Argo/cert-manager: %+v", got)
-	}
-}
-
 func TestCheckDependenciesKamajiOnlyWhenApplicable(t *testing.T) {
 	base := nvidiaReadyAPIs()
 	ok := CheckDependencies(context.Background(), StaticProbe{

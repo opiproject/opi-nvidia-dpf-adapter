@@ -120,7 +120,7 @@ supersedes #6).
 | ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make lab-verify-operational-prereqs`; OVS flavor stamped |
 | Kamaji kubelet-config skew | `make lab-strip-bf-kubelet-config` (on-node); wait for NVIDIA Kamaji with upstream #1084 |
 | ~~ServiceFunctionChain → DPUService~~ | Mapping + lab sample + Kind/conformance graph asserts; **SFC PASS** = `make lab-verify-sfc` after OPERATIONAL (needs chart CRD from #8 until merge) |
-| AMD path | Detect-only / unpinned today — no fake Helm chart |
+| Other vendor paths | Out of scope; use a separate vendor companion |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
 | VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |
 

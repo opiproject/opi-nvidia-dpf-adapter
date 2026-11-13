@@ -163,7 +163,6 @@ func TestMappingFieldsExistInVendoredCRDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// AMD fixtures were removed with the NVIDIA-only tree (config/versions.yaml).
 	idx := loadCRDIndex(t,
 		filepath.Join(root, pin.OPI.Fixtures),
 		filepath.Join(root, pin.DPF.Fixtures),
@@ -326,8 +325,8 @@ func TestDpuOperatorConfigVendorIsConstrained(t *testing.T) {
 	if !strings.Contains(body, "vendor:") {
 		t.Fatal("pinned DpuOperatorConfig CRD has no spec.vendor")
 	}
-	if !strings.Contains(body, "- nvidia") || !strings.Contains(body, "- amd") {
-		t.Fatal("spec.vendor must be enum nvidia|amd; a free string is a Helm/OLM injection hole")
+	if !strings.Contains(body, "- nvidia") {
+		t.Fatal("spec.vendor must include nvidia in its OPI enum; a free string is a Helm/OLM injection hole")
 	}
 	if strings.Contains(body, "x-kubernetes-preserve-unknown-fields: true") {
 		t.Fatal("DpuOperatorConfig must not preserve unknown spec fields")

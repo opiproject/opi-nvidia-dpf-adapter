@@ -75,5 +75,5 @@ dpf:
     conditional:
       - kamaji
 
-# AMD is out of scope for this tree. Production Go still accepts vendor
-# token "amd" as a no-op path; do not add AMD mappings or stub CRDs here.
+# AMD is not supported by this NVIDIA-only adapter. Use a separate companion
+# for other vendors; do not add their mappings or stub CRDs here.

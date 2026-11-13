@@ -18,7 +18,6 @@ package lifecycle
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 )
 
@@ -92,9 +91,6 @@ func ValidateDesiredVersion(vendor, desired string) error {
 	if err := ValidateReleaseVersion(desired); err != nil {
 		return err
 	}
-	if vendor == VendorAMD {
-		return fmt.Errorf("amd has no pinned helm chart")
-	}
 	if ClassifySkew(vendor, desired) != SkewSupported {
 		return ErrUnsupportedVersion
 	}
@@ -109,9 +105,6 @@ func ValidateDesiredVersion(vendor, desired string) error {
 func ValidateArtifactRef(cfg InstallConfig) error {
 	if err := ValidateInstallConfig(cfg); err != nil {
 		return ErrDisallowedArtifact
-	}
-	if cfg.Vendor == VendorAMD {
-		return fmt.Errorf("amd has no pinned helm chart")
 	}
 	if err := ValidateDesiredVersion(cfg.Vendor, cfg.ChartVersion); err != nil {
 		return err

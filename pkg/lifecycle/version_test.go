@@ -54,10 +54,8 @@ func TestClassifySkew(t *testing.T) {
 		{"empty component", "nvidia", "25..0", SkewUnknown},
 		{"negative component", "nvidia", "25.-1.0", SkewUnknown},
 
-		// A vendor with no pinned window must not be reported as a failure.
-		{"unpinned vendor", "amd", "v1.46.0", SkewUnpinned},
-		{"unknown vendor", "acme", "v1.0.0", SkewUnpinned},
-		{"unpinned beats unparseable", "amd", "nonsense", SkewUnpinned},
+		{"unknown vendor", "acme", "v1.0.0", SkewUnknownVendor},
+		{"unknown vendor beats unparseable", "acme", "nonsense", SkewUnknownVendor},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := ClassifySkew(tc.vendor, tc.installed); got != tc.want {
@@ -79,8 +77,6 @@ func TestKnownVendor(t *testing.T) {
 		{"nvidia", true},
 		{"NVIDIA", true},
 		{" nvidia ", true},
-		{"amd", true},
-		{"AMD", true},
 		{"acme", false},
 		{"dpf", false},
 		{"", false},
@@ -220,7 +216,6 @@ func TestSanitizeVendorTokenRejectsInjection(t *testing.T) {
 		{"", "", true},
 		{"nvidia", "nvidia", true},
 		{" NVIDIA ", "nvidia", true},
-		{"amd", "amd", true},
 		{"acme", "acme", true},
 		{"../../../etc/passwd", "", false},
 		{"nvidia;id", "", false},

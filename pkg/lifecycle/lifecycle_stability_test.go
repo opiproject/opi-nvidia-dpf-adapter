@@ -81,9 +81,8 @@ func TestEnsureHonorsCanceledContext(t *testing.T) {
 }
 
 func TestEnsureHonorsDeadline(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 	defer cancel()
-	time.Sleep(time.Millisecond)
 	mem := memWith(ownedOlderRelease())
 	got, err := installerFor(mem).Ensure(ctx, nvidiaIntent())
 	if err == nil || got.OpStatus == OpSucceeded {

@@ -304,8 +304,6 @@ func TestValidateIdentity(t *testing.T) {
 	}
 }
 
-// The serial key must follow the hardware. Stamping the NVIDIA key on an AMD
-// card leaves amd-dsc200.yaml without a serial and fails its required field.
 func TestAnnotatorStampsVendorSpecificSerialKey(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -315,9 +313,6 @@ func TestAnnotatorStampsVendorSpecificSerialKey(t *testing.T) {
 	}{
 		{VendorNVIDIA, NVIDIAVendorID, productBlueField3, VendorAnnotations{
 			SerialNumberAnnotation, BFBURLAnnotation, FlavorAnnotation, BFBNameAnnotation}},
-		{VendorAMD, AMDVendorID, productPensandoDSC, VendorAnnotations{
-			AMDSerialNumberAnnotation, AMDFirmwareURLAnnotation,
-			AMDProfileAnnotation, AMDFirmwareNameAnnotation}},
 		{VendorMarvell, MarvellVendorID, productMarvellDPU, VendorAnnotations{
 			MarvellSerialNumberAnnotation, MarvellFirmwareURLAnnotation,
 			MarvellFlavorAnnotation, MarvellFirmwareNameAnnotation}},
@@ -424,7 +419,6 @@ func TestMappingYAMLsMatchVendorAnnotationKeys(t *testing.T) {
 		{VendorNVIDIA, NVIDIAVendorID, "dataprocessingunit.yaml"},
 		// Marvell has no mapping document: it integrates over VSP gRPC, not
 		// CRs. Its reserved keys are asserted unused below instead.
-		// AMD mapping is out of scope for this tree.
 	}
 
 	for _, tc := range cases {
@@ -476,11 +470,7 @@ func TestParseVendor(t *testing.T) {
 	}{
 		{VendorNVIDIA, NVIDIAVendorID, false},
 		{"NVIDIA", NVIDIAVendorID, false},
-		{VendorAMD, AMDVendorID, false},
-		{"pensando", AMDVendorID, false},
 		{VendorMarvell, MarvellVendorID, false},
-		{"0x1dd8", AMDVendorID, false},
-		{"1dd8", AMDVendorID, false},
 		{"0x8086", 0, true}, // valid hex, unsupported vendor
 		{"intel", 0, true},
 		{"", 0, true},
@@ -500,15 +490,13 @@ func TestParseVendor(t *testing.T) {
 	}
 }
 
-// Mock mode must produce a device the annotator can key off, so a laptop can
-// rehearse the AMD path with no card on the bus.
+// Mock mode must produce a device the annotator can key off.
 func TestStaticDeviceCarriesVendorAndDefaultProduct(t *testing.T) {
 	for _, tc := range []struct {
 		vendorID    uint16
 		wantProduct string
 	}{
 		{NVIDIAVendorID, productBlueField3},
-		{AMDVendorID, productPensandoDSC},
 		{MarvellVendorID, productMarvellDPU},
 	} {
 		d := StaticDevice(tc.vendorID, testSerial, testPCI, "")
@@ -522,7 +510,7 @@ func TestStaticDeviceCarriesVendorAndDefaultProduct(t *testing.T) {
 			t.Errorf("mock device for %#04x has no annotation keys", tc.vendorID)
 		}
 	}
-	if d := StaticDevice(AMDVendorID, testSerial, testPCI, "Custom"); d.ProductName != "Custom" {
+	if d := StaticDevice(MarvellVendorID, testSerial, testPCI, "Custom"); d.ProductName != "Custom" {
 		t.Errorf("explicit product should win, got %q", d.ProductName)
 	}
 }

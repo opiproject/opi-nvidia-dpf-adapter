@@ -56,7 +56,7 @@ const (
 )
 
 // vendorField is the constrained enablement field on DpuOperatorConfig
-// (enum nvidia|amd on the pinned OPI fixture). It wins over the annotation.
+// (nvidia on this companion; OPI CRD may enum more). It wins over the annotation.
 var vendorField = []string{string(IntentSpec), vendorKey}
 
 // VendorAnnotation is the dual enablement path. spec.vendor is now on the
@@ -182,7 +182,7 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if out.Preflight.Skip {
 		log.Info("DpuOperatorConfig has no requested vendor; nothing to install",
 			"config", req.NamespacedName,
-			"hint", "set spec.vendor or the "+VendorAnnotation+" annotation to nvidia or amd")
+			"hint", "set spec.vendor or the "+VendorAnnotation+" annotation to nvidia")
 		return ctrl.Result{}, err
 	}
 

@@ -64,7 +64,6 @@ var _ = Describe("Conformance dimension: detection handshake", func() {
 		product  string
 	}{
 		{"nvidia", discovery.NVIDIAVendorID, "MTEXAMPLE0001", "0000:03:00.0", "BlueField-3"},
-		{"amd", discovery.AMDVendorID, "DSCEXAMPLE0001", "0000:19:00.0", "Pensando DSC2-100 100G 2p QSFP56 DPU"},
 		{"marvell", discovery.MarvellVendorID, "MRVEXAMPLE0001", "0000:07:00.0", "OCTEON-10"},
 	} {
 		Context(tc.vendor, func() {
@@ -168,7 +167,6 @@ var _ = Describe("Conformance dimension: version-skew behaviour", func() {
 		{"older than supported", "nvidia", "v25.4.0", "False", string(lifecycle.SkewTooOld)},
 		{"newer than supported", "nvidia", "v27.1.0", "False", string(lifecycle.SkewTooNew)},
 		{"version not determinable", "nvidia", "", "Unknown", string(lifecycle.SkewUnknown)},
-		{"vendor with no pinned window", "amd", "v1.46.0", "Unknown", string(lifecycle.SkewUnpinned)},
 		{"unknown vendor is rejected", "acme", "v1.0.0", "False", string(lifecycle.SkewUnknownVendor)},
 	} {
 		Context(tc.name, func() {
@@ -178,8 +176,8 @@ var _ = Describe("Conformance dimension: version-skew behaviour", func() {
 				cfg := &unstructured.Unstructured{}
 				cfg.SetGroupVersionKind(lifecycle.DpuOperatorConfigGVK)
 				cfg.SetName(name)
-				// Unknown vendors stay on the annotation: spec.vendor is
-				// enum nvidia|amd and the apiserver rejects anything else.
+				// Unknown vendors stay on the annotation because the OPI enum
+				// rejects values outside its published surface.
 				ann := map[string]string{lifecycle.VendorAnnotation: tc.vendor}
 				if tc.installed != "" {
 					ann[lifecycle.VersionAnnotation] = tc.installed

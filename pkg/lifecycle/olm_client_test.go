@@ -90,13 +90,6 @@ func TestNVIDIAOLMPackageIsUnpublished(t *testing.T) {
 	if c.OLMPublished || c.OLMPackage != "" || c.OLMChannel != "" || c.OLMCatalog != "" {
 		t.Fatalf("nvidia must not pin an OLM catalog: %+v", c)
 	}
-	amd, err := DefaultInstallConfig(VendorAMD)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if amd.OLMPublished || amd.OLMPackage != "" {
-		t.Fatalf("amd has no OLM package: %+v", amd)
-	}
 }
 
 func TestVersionsYAMLPinsOLMUnpublished(t *testing.T) {
@@ -283,22 +276,6 @@ func TestOLMInstallerAdoptsPinnedSubscription(t *testing.T) {
 	}
 	if mem.SubscribeCalls != 0 {
 		t.Fatal("claim must not create a second Subscription")
-	}
-}
-
-func TestOLMInstallerSkipsAMD(t *testing.T) {
-	mem := &MemoryOLMClient{Present: true}
-	got, err := (OLMInstaller{Client: mem}).Ensure(context.Background(), Intent{
-		Vendor: VendorAMD, Known: true,
-	})
-	if !errors.Is(err, ErrNoVendorChart) {
-		t.Fatalf("err = %v, want ErrNoVendorChart", err)
-	}
-	if got.Action != InstallSkipped {
-		t.Fatalf("amd = %+v, want skipped", got)
-	}
-	if mem.SubscribeCalls != 0 {
-		t.Fatal("amd has no OLM package")
 	}
 }
 

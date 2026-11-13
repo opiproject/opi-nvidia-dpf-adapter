@@ -39,8 +39,7 @@ func TestPCIProfileExcludesOtherVendorsBeforeReadingTheirSerial(t *testing.T) {
 	root := t.TempDir()
 	writePCIDevice(t, root, "0000:03:00.0", NVIDIAVendorID, 0xa2d6, map[string][]byte{"serial": []byte("MTEXAMPLE0002")})
 	// A broken serial on an excluded vendor must not take NVIDIA inventory down.
-	writePCIDevice(t, root, "0000:04:00.0", AMDVendorID, 0x1002, nil)
-	writePCIDevice(t, root, "0000:05:00.0", MarvellVendorID, 0xb900, map[string][]byte{"serial": []byte("MRVEXAMPLE0001")})
+	writePCIDevice(t, root, "0000:04:00.0", MarvellVendorID, 0xb900, nil)
 	got, err := (PCIEnumerator{SysfsRoot: root, VendorID: NVIDIAVendorID}).Enumerate()
 	if err != nil {
 		t.Fatal(err)
@@ -49,31 +48,31 @@ func TestPCIProfileExcludesOtherVendorsBeforeReadingTheirSerial(t *testing.T) {
 		t.Fatalf("NVIDIA inventory must retain BF2 and exclude other vendors: %v", got)
 	}
 	if _, err := (PCIEnumerator{SysfsRoot: root}).Enumerate(); err == nil {
-		t.Fatal("unfiltered inventory must still report the AMD serial error")
+		t.Fatal("unfiltered inventory must still report the foreign-vendor serial error")
 	}
 }
 
 func TestVendorProfileDoesNotClaimOrClearForeignOPISources(t *testing.T) {
 	scheme := newDPUScheme(t)
 	nvidia := newDPU("z-nvidia", testNode)
-	amd := newDPU("a-amd", testNode)
-	amd.Object["spec"].(map[string]any)["dpuProductName"] = "Pensando DSC"
-	amd.SetAnnotations(map[string]string{
-		AMDSerialNumberAnnotation:               "DSCEXAMPLE0001",
-		"discovery.opiproject.org/product-name": "Pensando DSC",
+	marvell := newDPU("a-marvell", testNode)
+	marvell.Object["spec"].(map[string]any)["dpuProductName"] = "Marvell OCTEON"
+	marvell.SetAnnotations(map[string]string{
+		MarvellSerialNumberAnnotation:           "MRVEXAMPLE0001",
+		"discovery.opiproject.org/product-name": "Marvell OCTEON",
 	})
-	want := amd.GetAnnotations()
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(nvidia, amd).Build()
+	want := marvell.GetAnnotations()
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(nvidia, marvell).Build()
 	a := &Annotator{
 		Client: c, Scheme: scheme, Enumerator: mockDevices(), NodeName: testNode,
 		VendorID: NVIDIAVendorID, FirmwareURL: testBFBURL,
 	}
-	for _, src := range []string{"a-amd", "z-nvidia"} {
+	for _, src := range []string{"a-marvell", "z-nvidia"} {
 		if _, err := a.Reconcile(context.Background(), requestFor(getDPU(t, c, src))); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := getDPU(t, c, "a-amd").GetAnnotations(); !reflect.DeepEqual(got, want) {
+	if got := getDPU(t, c, "a-marvell").GetAnnotations(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("NVIDIA profile changed a foreign source: %v", got)
 	}
 	if got := getDPU(t, c, "z-nvidia").GetAnnotations(); got[SerialNumberAnnotation] != testSerial {
@@ -90,13 +89,13 @@ func TestRemovedProductOnlyIdentityIsCleared(t *testing.T) {
 	}
 }
 
-func TestVendorProfileAcceptsCanonicalDSCModel(t *testing.T) {
-	src := newDPU("amd", testNode)
-	src.Object["spec"].(map[string]any)["dpuProductName"] = "DSC2-100"
-	if !(&Annotator{VendorID: AMDVendorID}).ownsSource(src) {
-		t.Fatal("AMD inventory profile rejected the DSC model accepted by its mapping")
+func TestVendorProfileAcceptsCanonicalMarvellModel(t *testing.T) {
+	src := newDPU("marvell", testNode)
+	src.Object["spec"].(map[string]any)["dpuProductName"] = "OCTEON-10"
+	if !(&Annotator{VendorID: MarvellVendorID}).ownsSource(src) {
+		t.Fatal("Marvell inventory profile rejected an OCTEON model")
 	}
 	if (&Annotator{VendorID: NVIDIAVendorID}).ownsSource(src) {
-		t.Fatal("NVIDIA profile claimed an AMD source")
+		t.Fatal("NVIDIA profile claimed a Marvell source")
 	}
 }

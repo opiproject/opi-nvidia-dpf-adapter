@@ -160,7 +160,7 @@ package %s
 // pluralize lowercases a Kind and pluralizes it the way the Kubernetes API
 // does, which is what controller-gen expects in a resources= list.
 //
-// DataProcessingUnit -> dataprocessingunits, DSCNodePolicy -> dscnodepolicies,
+// DataProcessingUnit -> dataprocessingunits, NetworkPolicy -> networkpolicies,
 // BFB -> bfbs, DPUService -> dpuservices.
 func pluralize(kind string) string {
 	s := strings.ToLower(kind)

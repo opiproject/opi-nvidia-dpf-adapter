@@ -59,7 +59,7 @@ var (
 	ErrRollbackFailed   = errors.New("rollback failed")
 	// ErrNoVendorChart means this vendor has no published Helm/OLM
 	// package. The installer chain falls through to DetectingInstaller
-	// instead of treating skip as a finished AMD install.
+	// instead of treating a skip as a finished install.
 	ErrNoVendorChart = errors.New("vendor has no pinned helm chart")
 )
 
@@ -145,13 +145,7 @@ func releaseKey(namespace, name string) string {
 }
 
 func requirePinnedConfig(cfg InstallConfig) error {
-	if err := ValidateArtifactRef(cfg); err != nil {
-		return err
-	}
-	if cfg.Vendor == VendorAMD {
-		return fmt.Errorf("amd has no pinned helm chart")
-	}
-	return nil
+	return ValidateArtifactRef(cfg)
 }
 
 // SanitizeLogValue redacts tokens, passwords, and kubeconfig-like
@@ -474,17 +468,14 @@ func observedResult(action, status string, rel HelmRelease, lastGood, failure st
 	}
 }
 
-// Ensure is the install/adopt/upgrade flow. AMD never touches Helm. An
-// existing release is adopted only when ManagedByAdapter is true.
+// Ensure is the install/adopt/upgrade flow. An existing release is adopted
+// only when ManagedByAdapter is true.
 func (h HelmInstaller) Ensure(ctx context.Context, in Intent) (InstallResult, error) {
 	if err := ctx.Err(); err != nil {
 		return InstallResult{Action: InstallFailed, OpStatus: OpTimeout, Failure: err.Error()}, err
 	}
 	if h.Client == nil {
 		return InstallResult{Action: InstallFailed, OpStatus: OpFailed}, fmt.Errorf("helm client is required")
-	}
-	if in.Vendor == VendorAMD {
-		return InstallResult{Action: InstallSkipped, Version: in.PinnedVersion}, ErrNoVendorChart
 	}
 
 	cfg, err := DefaultInstallConfig(in.Vendor)

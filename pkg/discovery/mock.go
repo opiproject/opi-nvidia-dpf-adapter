@@ -58,8 +58,8 @@ func (m *MutableEnumerator) Set(devices []Device, err error) {
 }
 
 // StaticDevice builds the one-DPU fixture local e2e uses. vendorID picks
-// which vendor is being rehearsed, so mock mode can exercise the AMD and
-// Marvell annotation paths on a laptop with no card on the bus. An empty
+// which vendor is being rehearsed, so mock mode can exercise supported
+// annotation paths on a laptop with no card on the bus. An empty
 // product falls back to that vendor's usual product name.
 func StaticDevice(vendorID uint16, serial, pci, product string) Device {
 	if product == "" {

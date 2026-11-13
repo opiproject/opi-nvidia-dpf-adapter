@@ -86,7 +86,7 @@ func TestParseIntentAdoptExisting(t *testing.T) {
 
 func TestParseIntent(t *testing.T) {
 	specWins := newConfig("cfg", map[string]any{"vendor": VendorNVIDIA})
-	specWins.SetAnnotations(map[string]string{VendorAnnotation: VendorAMD})
+	specWins.SetAnnotations(map[string]string{VendorAnnotation: "acme"})
 	annOnly := newConfig("cfg", map[string]any{})
 	annOnly.SetAnnotations(map[string]string{
 		VendorAnnotation:  VendorNVIDIA,
@@ -202,19 +202,6 @@ func TestDetectingInstallerAbsentWithoutMapping(t *testing.T) {
 	}
 	if got.Present || got.Action != InstallAbsent {
 		t.Errorf("got %+v, want absent", got)
-	}
-}
-
-// AMD on a BlueField cluster must stay Absent. Applying stub DSC CRDs
-// would make DetectingInstaller report present and look like a real card.
-func TestDetectingInstallerAMDAbsentWithoutCRD(t *testing.T) {
-	got, err := DetectingInstaller{Mapper: stubMapper{}}.Ensure(
-		context.Background(), Intent{Vendor: VendorAMD})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Present || got.Action != InstallAbsent {
-		t.Errorf("AMD without DSC CRD: %+v, want absent (do not install stubs on BlueField)", got)
 	}
 }
 

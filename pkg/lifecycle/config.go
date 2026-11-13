@@ -92,13 +92,6 @@ func DefaultInstallConfig(vendor string) (InstallConfig, error) {
 			ReleaseName:  NVIDIAReleaseName,
 			ReleaseOwner: ReleaseOwner,
 		}, nil
-	case VendorAMD:
-		// Known, unpinned: no Helm chart. Empty chart fields are required.
-		return InstallConfig{
-			Vendor:       VendorAMD,
-			Namespace:    DefaultNamespace,
-			ReleaseOwner: ReleaseOwner,
-		}, nil
 	default:
 		return InstallConfig{}, fmt.Errorf("vendor %q is not on the allow-list", vendor)
 	}
@@ -120,12 +113,6 @@ func ValidateInstallConfig(c InstallConfig) error {
 	}
 	if c.OLMPublished || c.OLMPackage != "" || c.OLMChannel != "" || c.OLMCatalog != "" {
 		return fmt.Errorf("olm package is not published")
-	}
-	if c.Vendor == VendorAMD {
-		if c.ChartName != "" || c.ChartRepo != "" || c.ChartVersion != "" || c.ReleaseName != "" {
-			return fmt.Errorf("amd has no pinned helm chart")
-		}
-		return nil
 	}
 	if c.ChartName != NVIDIAChartName || c.ChartRepo != NVIDIAChartRepo ||
 		c.ChartVersion != NVIDIAChartVersion || c.ReleaseName != NVIDIAReleaseName {

@@ -21,7 +21,7 @@ release: `dpf-operator-system/dpf-operator@v26.4.0` owned by
 |---|---|
 | `HelmClient` | `GetRelease` / `Install` / `Upgrade`. No CLI. |
 | `MemoryHelmClient` | In-process SDK used by tests. Same map key = one release. |
-| `HelmInstaller` | NVIDIA: install if absent; claim a matching pin when `adopt-existing=true`; otherwise adopt only if already owned. AMD: skip. |
+| `HelmInstaller` | NVIDIA: install if absent; claim a matching pin when `adopt-existing=true`; otherwise adopt only if already owned. |
 | `SafeHelmValues` | Only `kamajiClusterManager.disable=true` and `monitoring.disable=true`. Rejects `HelmArgs`. |
 | `LifecycleManager.Helm` | Wired in `cmd/main.go` as `SDKHelmClient`. Observes Helm Secrets and installs/upgrades the pinned `dpf-operator` chart from NGC. Missing storage falls through to OLM (if APIs exist) then DetectingInstaller. |
 
@@ -58,7 +58,7 @@ dpf-operator-system/dpf-operator@v26.4.0
 ```bash
 cd opi-nvidia-dpf-adapter
 GOTOOLCHAIN=go1.26.0 go test ./pkg/lifecycle/ -count=1 \
-  -run 'TestHelmFresh|TestHelmAlready|TestHelmFreshAndAdopted|TestHelmAdopts|TestHelmDoesNotAdopt|TestHelmUpgrade|TestSafeHelm|TestHelmInstallerAMD|TestEnsureInstalledHelm|TestHelmClientSource|TestSupportedUpgrade|TestSameVersion|TestUnsupported|TestDowngrade|TestConcurrent|TestUpgradeFailure|TestTimeout|TestUnknown|TestRetry|TestSuccessfulRollback|TestFailedRollback'
+  -run 'TestHelmFresh|TestHelmAlready|TestHelmFreshAndAdopted|TestHelmAdopts|TestHelmDoesNotAdopt|TestHelmUpgrade|TestSafeHelm|TestEnsureInstalledHelm|TestHelmClientSource|TestSupportedUpgrade|TestSameVersion|TestUnsupported|TestDowngrade|TestConcurrent|TestUpgradeFailure|TestTimeout|TestUnknown|TestRetry|TestSuccessfulRollback|TestFailedRollback'
 GOTOOLCHAIN=go1.26.0 go test ./pkg/lifecycle/ -count=1
 ```
 

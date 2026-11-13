@@ -47,8 +47,8 @@ const (
 	SkewUnknown Skew = "Unknown"
 	// SkewUnpinned means the vendor has no declared support window here.
 	SkewUnpinned Skew = "Unpinned"
-	// SkewUnknownVendor means the requested vendor is not nvidia or amd.
-	// Distinct from Unpinned: amd is known and unpinned; acme is rejected.
+	// SkewUnknownVendor means the requested vendor is not on this adapter's
+	// allow-list (nvidia only). Distinct from Unpinned.
 	SkewUnknownVendor Skew = "UnknownVendor"
 	// SkewInvalidConfig means the object tried to supply a chart URL, Helm
 	// args, or a namespace that is not the pinned InstallConfig.
@@ -76,22 +76,18 @@ var supportedVersions = map[string]SupportedRange{
 	// v26.4.0 is what dh2 runs (dpf-system:v26.4.0). The previous [v25.1.0,
 	// v26.0.0) window would have classified that install as TooNew.
 	VendorNVIDIA: {MinInclusive: nvidiaDPFMin, MaxExclusive: nvidiaDPFMax},
-	// AMD is out of scope for this tree and intentionally unpinned: absent
-	// from this map classifies as SkewUnpinned rather than inventing a window.
 }
 
 const (
 	// VendorNVIDIA is the DPF enablement token (spec.vendor and annotation).
 	VendorNVIDIA = "nvidia"
-	// VendorAMD is the Pensando enablement token. Known but unpinned.
-	VendorAMD    = "amd"
 	nvidiaDPFMin = "v26.4.0"
 	nvidiaDPFMax = "v27.0.0"
 )
 
-// KnownVendors is the enablement allow-list. The CRD enum covers spec.vendor;
-// the annotation is still free-form, so the LCM rejects anything outside this set.
-var KnownVendors = []string{VendorNVIDIA, VendorAMD}
+// KnownVendors is the enablement allow-list for this NVIDIA companion.
+// The OPI CRD may still enum other tokens; this adapter rejects them.
+var KnownVendors = []string{VendorNVIDIA}
 
 const maxVendorToken = 16
 
@@ -121,7 +117,7 @@ func SanitizeVendorToken(raw string) (token string, ok bool) {
 // KnownVendor reports whether vendor is on the allow-list.
 func KnownVendor(vendor string) bool {
 	switch strings.ToLower(strings.TrimSpace(vendor)) {
-	case VendorNVIDIA, VendorAMD:
+	case VendorNVIDIA:
 		return true
 	default:
 		return false
@@ -138,6 +134,10 @@ func SupportedRangeFor(vendor string) (SupportedRange, bool) {
 // An empty or unparseable version is SkewUnknown, never an error: the LCM has
 // to report something useful on a cluster it cannot fully inspect.
 func ClassifySkew(vendor, installed string) Skew {
+	vendor = strings.ToLower(strings.TrimSpace(vendor))
+	if vendor != "" && !KnownVendor(vendor) {
+		return SkewUnknownVendor
+	}
 	r, ok := SupportedRangeFor(vendor)
 	if !ok {
 		return SkewUnpinned

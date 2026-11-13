@@ -21,7 +21,7 @@ drift gate.
 | NVIDIA DPF | **v26.4.0** | operator image `nvcr.io/nvidia/doca/dpf-system:v26.4.0`, Helm chart `dpf-operator-v26.4.0` |
 | DPF support window | **[v26.4.0, v27.0.0)** | mappings were compared to the v26.4 fixtures, not to v25 |
 
-AMD has no published operator release. It stays `Unpinned`.
+Other vendors are out of scope for this NVIDIA-only adapter.
 
 ## What the comparison found
 

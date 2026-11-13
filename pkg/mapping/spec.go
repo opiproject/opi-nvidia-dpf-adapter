@@ -40,7 +40,7 @@ const Kind = "FieldMapping"
 // The translation controller upserts conditions by type, so a mapping that also
 // wrote Ready would fight the daemon and flap the condition every reconcile.
 // Each mapping therefore owns its own vendor-scoped condition instead --
-// DPFReady for NVIDIA, DSCReady for AMD. Validate rejects the reserved type at
+// DPFReady for NVIDIA. Validate rejects the reserved type at
 // load time, so a mapping that breaks the model cannot merge or start.
 // ApplyStatus copies Ready, and any other condition this mapping does not
 // own, onto the returned status without changing its schema fields.

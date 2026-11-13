@@ -96,7 +96,7 @@ func TestHardwareDeploymentsSelectOnlyBlueFieldPCIFunctions(t *testing.T) {
 		{"connectx6", "pci-0200_15b3_101d.present", "true", false},
 		{"vendor-alone", "pci-15b3.present", "true", false},
 		{"management-function", "pci-0200_15b3_c2d3.present", "true", false},
-		{"amd", "pci-0200_1dd8_1002.present", "true", false},
+		{"unsupported-vendor", "pci-0200_1234_5678.present", "true", false},
 		{"marvell", "pci-0200_177d_b900.present", "true", false},
 		{"false-label", "pci-0200_15b3_a2dc.present", "false", false},
 		{"unlabeled", "", "", false},
@@ -138,7 +138,7 @@ func TestEnrolledHardwareProfileSurvivesLastCardRemoval(t *testing.T) {
 			t.Errorf("%s cannot clean inventory after the last card disappears", tc.file)
 		}
 		if profileSelects(t, pod, labels.Set{
-			"hardware.opiproject.org/profile":                       "amd-pensando",
+			"hardware.opiproject.org/profile":                       "other-vendor",
 			"feature.node.kubernetes.io/pci-0200_15b3_a2dc.present": "true",
 		}) {
 			t.Errorf("%s ignored explicit vendor profile ownership", tc.file)

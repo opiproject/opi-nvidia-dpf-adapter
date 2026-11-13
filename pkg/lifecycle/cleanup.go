@@ -563,7 +563,7 @@ func (i ClientResourceIndex) Refs(
 			if item.GetName() == exceptConfig || item.GetDeletionTimestamp() != nil {
 				continue
 			}
-			if v := ResolveVendor(item); v == VendorNVIDIA || v == VendorAMD {
+			if v := ResolveVendor(item); v == VendorNVIDIA {
 				out.OtherTenants++
 			}
 		}

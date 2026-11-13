@@ -96,20 +96,6 @@ func TestObserveOperatorReadyWithLabArgoFallback(t *testing.T) {
 	}
 }
 
-func TestObserveOperatorAMDSkippedChartStillNeedsCRD(t *testing.T) {
-	st := ObserveOperator(context.Background(), StaticProbe{Version: SupportedKubernetesVersion}, VendorAMD)
-	if st.Phase != OperatorInstalling || st.Ready {
-		t.Fatalf("AMD without DSC CRD = %+v, want Installing", st)
-	}
-	ready := ObserveOperator(context.Background(), StaticProbe{
-		Version: SupportedKubernetesVersion,
-		Present: map[string]bool{apiKey(amdProbeGVK.Group, amdProbeGVK.Kind): true},
-	}, VendorAMD)
-	if ready.Phase != OperatorReady || !ready.Ready {
-		t.Fatalf("AMD with DSC CRD = %+v, want Ready", ready)
-	}
-}
-
 func TestAssessReadinessRequiresHealthyOperator(t *testing.T) {
 	in := Intent{Vendor: VendorNVIDIA, Known: true}
 	present := InstallResult{Present: true, Action: InstallDetected}

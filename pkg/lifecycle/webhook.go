@@ -32,8 +32,7 @@ import (
 const DpuOperatorConfigValidatePath = "/validate-config-openshift-io-v1-dpuoperatorconfig"
 
 // ValidateDpuOperatorAdmission is the NVIDIA pin gate. It rejects Helm/OLM
-// overrides and a version pin that is not the allow-list. AMD stays
-// detect-only: this does not invent an AMD chart.
+// overrides and a version pin that is not the allow-list.
 func ValidateDpuOperatorAdmission(cfg *unstructured.Unstructured) error {
 	if cfg == nil {
 		return fmt.Errorf("DpuOperatorConfig is empty")
@@ -44,7 +43,7 @@ func ValidateDpuOperatorAdmission(cfg *unstructured.Unstructured) error {
 	in := ParseIntent(cfg)
 	if !in.Known {
 		if raw := ResolveVendor(cfg); raw != "" {
-			return fmt.Errorf("vendor %q is not nvidia or amd", raw)
+			return fmt.Errorf("vendor %q is not nvidia", raw)
 		}
 		return nil
 	}

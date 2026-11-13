@@ -77,7 +77,7 @@ func TestReportReadyWritesDaemonConditionAfterHandshake(t *testing.T) {
 }
 
 func TestReportReadySkipsForeignSerial(t *testing.T) {
-	dpu := newReadyDPU("other", "dh1", "AMDONLY")
+	dpu := newReadyDPU("other", "dh1", "FOREIGN")
 	cl := fake.NewClientBuilder().WithScheme(readyScheme(t)).WithObjects(dpu).Build()
 	if err := ReportReady(context.Background(), cl, &HandshakeResult{
 		Devices: map[string]*HandshakeDevice{"0000:0f:00.0": {ID: "MTEXAMPLE0002", Health: "HEALTHY"}},

@@ -56,15 +56,6 @@ var nvidiaProbeGVK = schema.GroupVersionKind{
 	Kind:    dpuKind,
 }
 
-// amdProbeGVK is the AMD kind whose REST mapping means DSC APIs are present.
-// Stubs on a BlueField host are a fake-device risk; detection here is not a
-// license to emit AMD CRs.
-var amdProbeGVK = schema.GroupVersionKind{
-	Group:   "dpu.amd.com",
-	Version: vendorAPIVersion,
-	Kind:    "DSCDevice",
-}
-
 // InstallResult is what the installer observed or wrote.
 type InstallResult struct {
 	Action        string
@@ -129,8 +120,6 @@ func vendorProbeGVK(vendor string) (schema.GroupVersionKind, bool) {
 	switch vendor {
 	case VendorNVIDIA:
 		return nvidiaProbeGVK, true
-	case VendorAMD:
-		return amdProbeGVK, true
 	default:
 		return schema.GroupVersionKind{}, false
 	}

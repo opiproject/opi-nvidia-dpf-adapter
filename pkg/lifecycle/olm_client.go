@@ -319,7 +319,7 @@ func observedOLMResult(action, status string, sub OLMSubscription, failure strin
 }
 
 // OLMInstaller observes or claims a matching Subscription. It never
-// creates one. AMD has no package and is skipped.
+// creates one.
 type OLMInstaller struct {
 	Client OLMClient
 }
@@ -330,9 +330,6 @@ func (o OLMInstaller) Ensure(ctx context.Context, in Intent) (InstallResult, err
 	}
 	if o.Client == nil {
 		return InstallResult{Action: InstallFailed, OpStatus: OpFailed}, ErrOLMNotPresent
-	}
-	if in.Vendor == VendorAMD {
-		return InstallResult{Action: InstallSkipped, Version: in.PinnedVersion}, ErrNoVendorChart
 	}
 	if !o.Client.APIsPresent(ctx) {
 		return InstallResult{}, ErrOLMNotPresent
