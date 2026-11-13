@@ -7,8 +7,8 @@
 #
 # Direct ownership: this CR owns DPUService + DPUServiceInterface +
 # DPUServiceChain (see config/mappings/servicefunctionchain.yaml).
-# Chart fields require the OPI HelmChartSource CRD from unmerged
-# opiproject/dpu-operator#6 (pinned in config/versions.yaml).
+# Chart fields require the OPI HelmChartSource CRD from open
+# opiproject/dpu-operator#8 (pinned in config/versions.yaml).
 #
 # Apply:
 #   kubectl apply -f config/samples/servicefunctionchain-lab.yaml

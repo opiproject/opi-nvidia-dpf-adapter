@@ -59,8 +59,8 @@ type conformanceCase struct {
 	srcNN       types.NamespacedName
 	ensureNS    []string
 	children    []childSpec
-	// statusPruned marks a source whose CRD status schema drops mirrored fields
-	// (the current ServiceFunctionChain). Such a case asserts GC/owner-refs only.
+	// statusPruned marks a source whose CRD status schema drops mirrored fields.
+	// Such a case asserts GC/owner-refs only (no status mirror check).
 	statusPruned bool
 	// expectReady asserts the source carries the mirrored condition named by
 	// readyCondition with status True, after status-capable children are
@@ -132,10 +132,14 @@ spec:
 				},
 			},
 			{
+				// Switch port graph is covered in pkg/mapping ownership tests;
+				// here we only require the chain object exists and can go Ready.
 				gvk: chainGVK, name: "conf-chain", ns: "default", setReady: true,
 			},
 		},
-		statusPruned: false, // pinned OPI SFC CRD now keeps status.conditions.
+		statusPruned:   false, // pinned OPI SFC CRD keeps status.conditions.
+		expectReady:    true,
+		readyCondition: "DPFReady",
 	},
 	{
 		name:        "DataProcessingUnit → DPU/DPUDevice/DPUFlavor/BFB",

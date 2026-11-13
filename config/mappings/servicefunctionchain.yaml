@@ -16,12 +16,12 @@ metadata:
     Image-only network functions are skipped: DPF has no field that
     accepts a bare container image.
 
-    Chart fields are NOT on opiproject/dpu-operator main. They come from
-    unmerged PR #6 (HelmChartSource), pinned in config/versions.yaml
-    (commit c107ef71, patchState: unmerged). Do not treat them as
-    upstream-stable. The mapping only emits when 'chart' in item, so a
-    cluster still on the image-only CRD produces no children rather
-    than writing unsupported fields.
+    Chart fields are NOT on opiproject/dpu-operator main yet. They come
+    from open PR #8 / HelmChartSource (supersedes #6), pinned in
+    config/versions.yaml (commit c107ef71, patchState: unmerged). Do
+    not treat them as upstream-stable. The mapping only emits when
+    'chart' in item, so a cluster still on the image-only CRD produces
+    no children rather than writing unsupported fields.
 
     Lab: apply after DPU phase OPERATIONAL. Host Multus + Argo
     application.namespaces must already pass LCM preflight (or

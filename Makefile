@@ -259,6 +259,11 @@ lab-verify-operational-prereqs: ## Read-only: Multus + Argo namespaces + lab OVS
 	@chmod +x ./hack/lab-verify-operational-prereqs.sh
 	./hack/lab-verify-operational-prereqs.sh
 
+.PHONY: lab-verify-sfc
+lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
+	@chmod +x ./hack/lab-verify-sfc.sh
+	./hack/lab-verify-sfc.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	@chmod +x ./hack/lab-strip-bf-kubelet-config.sh

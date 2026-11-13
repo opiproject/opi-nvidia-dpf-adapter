@@ -428,7 +428,7 @@ var _ = Describe("Manager", Ordered, func() {
 			}).Should(Succeed())
 		})
 
-		It("should emit a DPUService for the Helm-chart NF and skip the image-only NF", func() {
+		It("should emit DPUService + interface + chain for the Helm-chart NF and skip the image-only NF", func() {
 			By("applying a ServiceFunctionChain with one chart NF and one image NF")
 			cmd := exec.Command("kubectl", "apply", "-f", e2eSFCPath)
 			_, err := utils.Run(cmd)
@@ -455,6 +455,26 @@ var _ = Describe("Manager", Ordered, func() {
 			version, err := utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(strings.TrimSpace(version)).To(Equal("v26.4.0"))
+
+			By("waiting for DPUServiceInterface for the chart NF")
+			Eventually(func(g Gomega) {
+				cmd := exec.Command("kubectl", "get", "dpuserviceinterfaces.svc.dpu.nvidia.com",
+					e2eChartNF+"-ifc", "-n", "default",
+					"-o", "jsonpath={.spec.template.spec.template.spec.service.serviceID}")
+				out, err := utils.Run(cmd)
+				g.Expect(err).NotTo(HaveOccurred(), "DPUServiceInterface not created")
+				g.Expect(strings.TrimSpace(out)).To(Equal(e2eChartNF))
+			}).Should(Succeed())
+
+			By("waiting for DPUServiceChain named after the SFC")
+			Eventually(func(g Gomega) {
+				cmd := exec.Command("kubectl", "get", "dpuservicechains.svc.dpu.nvidia.com",
+					e2eSFCName, "-n", "default",
+					"-o", "jsonpath={.metadata.name}")
+				out, err := utils.Run(cmd)
+				g.Expect(err).NotTo(HaveOccurred(), "DPUServiceChain not created")
+				g.Expect(strings.TrimSpace(out)).To(Equal(e2eSFCName))
+			}).Should(Succeed())
 
 			By("asserting the image-only NF never becomes a DPUService")
 			Consistently(func(g Gomega) {
@@ -533,6 +553,8 @@ func waitForCRDs() {
 		"bfbs.provisioning.dpu.nvidia.com",
 		"dpus.provisioning.dpu.nvidia.com",
 		"dpuservices.svc.dpu.nvidia.com",
+		"dpuserviceinterfaces.svc.dpu.nvidia.com",
+		"dpuservicechains.svc.dpu.nvidia.com",
 	}
 	for _, crd := range crds {
 		By("waiting for CRD " + crd)

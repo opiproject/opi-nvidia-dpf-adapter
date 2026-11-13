@@ -99,7 +99,8 @@ plugin/LCM SPI and this repo shrinks to thin mappings, or (b) selected
 packages are donated upstream. Neither is claimed done today.
 
 Related OPI gap called out in design: Helm `chart` on OPI objects is still
-unmerged ([dpu-operator#6](https://github.com/opiproject/dpu-operator/pull/6)).
+unmerged ([dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8),
+supersedes #6).
 
 ---
 
@@ -118,7 +119,7 @@ unmerged ([dpu-operator#6](https://github.com/opiproject/dpu-operator/pull/6)).
 |---|---|
 | ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make lab-verify-operational-prereqs`; OVS flavor stamped |
 | Kamaji kubelet-config skew | `make lab-strip-bf-kubelet-config` (on-node); wait for NVIDIA Kamaji with upstream #1084 |
-| ServiceFunctionChain → DPUService | Mapping + `servicefunctionchain-lab.yaml`; deepen e2e after OPERATIONAL |
+| ~~ServiceFunctionChain → DPUService~~ | Mapping + lab sample + Kind/conformance graph asserts; **SFC PASS** = `make lab-verify-sfc` after OPERATIONAL (needs chart CRD from #8 until merge) |
 | AMD path | Detect-only / unpinned today — no fake Helm chart |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
 | VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |

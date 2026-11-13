@@ -17,7 +17,7 @@ drift gate.
 |---|---|---|
 | Kubernetes | **v1.36.4** (k3s `v1.36.4+k3s1`) | live `k3s --version` on lab host dh2 |
 | client-go / apimachinery | **v0.36.0** | `go.mod` |
-| OPI CRDs | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` (**unmerged** [opiproject/dpu-operator#6](https://github.com/opiproject/dpu-operator/pull/6), fork `feat/sfc-helm-chart`) | HelmChartSource is not on upstream main. Fixtures and the SFC mapping pin that patch. |
+| OPI CRDs | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` (**unmerged** [opiproject/dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8), supersedes #6, branch `feat/sfc-helm-chart`) | HelmChartSource is not on upstream main. Fixtures and the SFC mapping pin that patch. |
 | NVIDIA DPF | **v26.4.0** | operator image `nvcr.io/nvidia/doca/dpf-system:v26.4.0`, Helm chart `dpf-operator-v26.4.0` |
 | DPF support window | **[v26.4.0, v27.0.0)** | mappings were compared to the v26.4 fixtures, not to v25 |
 
@@ -94,7 +94,7 @@ if any of them fail.
 ```bash
 # 1. Official gate: mapping to: paths exist on vendored CRDs,
 #    and a BlueField source emits a schema-valid DPUDevice/DPUFlavor/BFB/DPU.
-#    SFC fixtures still carry unmerged PR #6 chart fields,
+#    SFC fixtures still carry unmerged PR #8 chart fields,
 #    versions.yaml agrees with go.mod and the NVIDIA window.
 make verify-api
 

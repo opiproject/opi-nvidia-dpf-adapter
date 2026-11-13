@@ -16,11 +16,12 @@ kubernetes:
 opi:
   group: config.openshift.io
   version: v1
-  # Chart fields are not on opiproject/dpu-operator main. They live on
-  # unmerged PR #6. Do not silently treat them as upstream-stable.
+  # Chart fields are not on opiproject/dpu-operator main yet. They live on
+  # open PR #8 (supersedes #6), tip c107ef71. Do not treat as upstream-stable
+  # until patchState flips to merged and this pin moves to main.
   repository: github.com/opiproject/dpu-operator
   upstream: github.com/opiproject/dpu-operator
-  pullRequest: https://github.com/opiproject/dpu-operator/pull/6
+  pullRequest: https://github.com/opiproject/dpu-operator/pull/8
   patchState: unmerged
   ref: feat/sfc-helm-chart
   commit: c107ef719f74d4f841ceb1ed45bbd293b3739a3c

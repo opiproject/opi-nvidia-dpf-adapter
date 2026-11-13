@@ -230,19 +230,29 @@ All Pass criteria rows green. Lab details:
 
 ---
 
-### Step 9 — Optional: ServiceFunctionChain → DPUService graph
+### Step 9 — SFC PASS: ServiceFunctionChain → DPUService graph
 
-Only after `OPERATIONAL=True` and Multus/Argo prereqs pass.
+**Pass criteria (after M3 Create / `OPERATIONAL=True`):**
+
+| Check | Want |
+|---|---|
+| Chart-capable OPI SFC CRD | `chart` on `NetworkFunction` (pin / [dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8) until merge) |
+| Children | `DPUService` + `DPUServiceInterface` + `DPUServiceChain` for each chart NF |
+| Status | SFC `DPFReady=True` (children Ready; NGC pull + Argo sync) |
+| Image-only NFs | Skipped by mapping (no DPUService) |
+
+Prereqs: `make lab-verify-operational-prereqs`, then:
 
 ```bash
+make lab-verify-sfc
+# or manually:
 kubectl apply -f config/samples/servicefunctionchain-lab.yaml
 kubectl get dpuservice,dpuserviceinterface,dpuservicechain -A
 kubectl get servicefunctionchain hbn-lab-chain -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\n"}{end}'
-# Want DPFReady when children report Ready (needs NGC chart pull + Argo sync)
 ```
 
-**Manual / customization:** chart fields need the HelmChartSource OPI CRD
-(unmerged `dpu-operator#6`). Image-only NFs are skipped by the mapping.
+Image-only NFs are skipped by the mapping. Record results in
+`working-directory/GOAL-03-create-dpu.md`.
 
 ---
 

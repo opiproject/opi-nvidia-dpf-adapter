@@ -220,17 +220,17 @@ func TestMappingFieldsExistInVendoredCRDs(t *testing.T) {
 // on the same release. Pinning one place and leaving the others is how the
 // v25 window survived a v26.4 lab install.
 // TestSFCFixturesMatchPinnedHelmChartPatch stops the mapping from silently
-// treating HelmChartSource as upstream-stable. opiproject/dpu-operator#6 is
-// still open; main still requires NetworkFunction.image and has no chart.
-// The fixtures and the mapping must track that unmerged pin.
+// treating HelmChartSource as upstream-stable. opiproject/dpu-operator#8
+// (supersedes #6) is still open; main still requires NetworkFunction.image
+// and has no chart. The fixtures and the mapping must track that unmerged pin.
 func TestSFCFixturesMatchPinnedHelmChartPatch(t *testing.T) {
 	pin := loadPinnedVersions(t)
 	if pin.OPI.PullRequest == "" || pin.OPI.PatchState != "unmerged" {
-		t.Fatal("SFC chart fields come from unmerged opiproject/dpu-operator#6; " +
+		t.Fatal("SFC chart fields come from unmerged opiproject/dpu-operator#8; " +
 			"pin pullRequest and patchState=unmerged in config/versions.yaml")
 	}
-	if !strings.Contains(pin.OPI.PullRequest, "dpu-operator/pull/6") {
-		t.Errorf("opi.pullRequest = %q, want opiproject/dpu-operator#6", pin.OPI.PullRequest)
+	if !strings.Contains(pin.OPI.PullRequest, "dpu-operator/pull/8") {
+		t.Errorf("opi.pullRequest = %q, want opiproject/dpu-operator#8", pin.OPI.PullRequest)
 	}
 
 	idx := loadCRDIndex(t, filepath.Join(repoRoot(t), pin.OPI.Fixtures))
@@ -248,7 +248,7 @@ func TestSFCFixturesMatchPinnedHelmChartPatch(t *testing.T) {
 		"status.conditions",
 	} {
 		if !schemaHasPath(schema, p) {
-			t.Errorf("fixture SFC CRD is missing %s; it looks like upstream main, not PR #6", p)
+			t.Errorf("fixture SFC CRD is missing %s; it looks like upstream main, not PR #8", p)
 		}
 	}
 
@@ -257,7 +257,7 @@ func TestSFCFixturesMatchPinnedHelmChartPatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(b), "has(self.image) != has(self.chart)") {
-		t.Error("fixture SFC CRD dropped the PR #6 CEL rule (exactly one of image or chart)")
+		t.Error("fixture SFC CRD dropped the PR #8 CEL rule (exactly one of image or chart)")
 	}
 
 	spec, err := LoadFile(filepath.Join(repoRoot(t), "config", "mappings", "servicefunctionchain.yaml"))

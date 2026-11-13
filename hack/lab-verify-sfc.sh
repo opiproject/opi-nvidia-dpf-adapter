@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Lab proof for ServiceFunctionChain → DPUService graph (M3 Step 9 / SFC PASS).
+#
+# Prerequisites: DPU OPERATIONAL=True, Multus + Argo namespaces OK
+#   (make lab-verify-operational-prereqs), chart-capable OPI SFC CRD installed.
+#
+# Usage:
+#   ./hack/lab-verify-sfc.sh              # apply sample + wait for children / DPFReady
+#   VERIFY_ONLY=1 ./hack/lab-verify-sfc.sh  # skip apply; check existing objects
+#   make lab-verify-sfc
+set -euo pipefail
+
+KUBECTL="${KUBECTL:-kubectl}"
+SFC_NAME="${SFC_NAME:-hbn-lab-chain}"
+SFC_NS="${SFC_NS:-default}"
+CHART_NF="${CHART_NF:-hbn}"
+SAMPLE="${SAMPLE:-config/samples/servicefunctionchain-lab.yaml}"
+TIMEOUT_S="${TIMEOUT_S:-600}"
+VERIFY_ONLY="${VERIFY_ONLY:-0}"
+fail=0
+
+ok() { printf 'OK  %s\n' "$*"; }
+bad() { printf 'BAD %s\n' "$*"; fail=1; }
+
+need_cmd() {
+  command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }
+}
+need_cmd "$KUBECTL"
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+if ! "$KUBECTL" get crd servicefunctionchains.config.openshift.io >/dev/null 2>&1; then
+  bad "OPI ServiceFunctionChain CRD missing"
+  echo "lab-verify-sfc FAILED" >&2
+  exit 1
+fi
+
+# Chart fields are required; openAPI may not expose them if CRD is image-only.
+if ! "$KUBECTL" get crd servicefunctionchains.config.openshift.io -o yaml \
+  | grep -q 'chart:'; then
+  bad "SFC CRD has no chart fields (need HelmChartSource from dpu-operator#8 / pin c107ef71)"
+  echo "lab-verify-sfc FAILED" >&2
+  exit 1
+fi
+ok "SFC CRD admits chart fields"
+
+if [[ "$VERIFY_ONLY" != "1" ]]; then
+  if [[ ! -f "$SAMPLE" ]]; then
+    echo "missing sample: $SAMPLE" >&2
+    exit 1
+  fi
+  "$KUBECTL" apply -f "$SAMPLE"
+  ok "applied $SAMPLE"
+fi
+
+wait_jsonpath() {
+  local kind="$1" name="$2" ns="$3" jp="$4" want="$5"
+  local deadline=$(( SECONDS + TIMEOUT_S ))
+  while (( SECONDS < deadline )); do
+    got="$("$KUBECTL" get "$kind" "$name" -n "$ns" -o "jsonpath=${jp}" 2>/dev/null || true)"
+    if [[ "$got" == "$want" ]]; then
+      ok "$kind/$name ${jp}=${want}"
+      return 0
+    fi
+    sleep 5
+  done
+  bad "$kind/$name timed out waiting for ${jp}=${want} (got '${got:-<empty>}')"
+  return 1
+}
+
+wait_jsonpath dpuservices.svc.dpu.nvidia.com "$CHART_NF" "$SFC_NS" \
+  '{.spec.helmChart.source.chart}' "$CHART_NF" || true
+
+wait_jsonpath dpuserviceinterfaces.svc.dpu.nvidia.com "${CHART_NF}-ifc" "$SFC_NS" \
+  '{.spec.template.spec.template.spec.service.serviceID}' "$CHART_NF" || true
+
+wait_jsonpath dpuservicechains.svc.dpu.nvidia.com "$SFC_NAME" "$SFC_NS" \
+  '{.metadata.name}' "$SFC_NAME" || true
+
+# DPFReady becomes True once children report Ready (NGC pull + Argo sync).
+deadline=$(( SECONDS + TIMEOUT_S ))
+while (( SECONDS < deadline )); do
+  status="$("$KUBECTL" get servicefunctionchain "$SFC_NAME" -n "$SFC_NS" \
+    -o jsonpath='{range .status.conditions[?(@.type=="DPFReady")]}{.status}{end}' 2>/dev/null || true)"
+  if [[ "$status" == "True" ]]; then
+    ok "ServiceFunctionChain/${SFC_NAME} DPFReady=True"
+    break
+  fi
+  sleep 10
+done
+if [[ "${status:-}" != "True" ]]; then
+  bad "ServiceFunctionChain/${SFC_NAME} DPFReady not True (got '${status:-<unset>}') — check Argo/NGC/child Ready"
+fi
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "lab-verify-sfc FAILED" >&2
+  exit 1
+fi
+echo "lab-verify-sfc PASS"

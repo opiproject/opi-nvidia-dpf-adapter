@@ -1,5 +1,5 @@
 # Chart-based ServiceFunctionChain. Admitted by the OPI CRD vendored from
-# unmerged opiproject/dpu-operator#6 (pinned in config/versions.yaml).
+# open opiproject/dpu-operator#8 (pinned in config/versions.yaml).
 # Upstream main still requires image and rejects chart.
 # Direct ownership: this object owns DPUService + DPUServiceInterface +
 # DPUServiceChain. See config/samples/service-chain-direct-children.yaml.

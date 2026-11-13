@@ -26,7 +26,7 @@ Compared on 2026-10-22 against lab host dh2 before the pin was written.
 | API | Constraint | Reject |
 |---|---|---|
 | Kubernetes | v1.36.4 (k3s), Go modules v0.36.0 | different minor than `go.mod` |
-| OPI | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` | treating Helm `chart` as upstream-main. It is unmerged [opiproject/dpu-operator#6](https://github.com/opiproject/dpu-operator/pull/6), `patchState: unmerged` |
+| OPI | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` | treating Helm `chart` as upstream-main. It is unmerged [opiproject/dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8) (supersedes #6), `patchState: unmerged` |
 | NVIDIA DPF | **v26.4.0**, support window **[v26.4.0, v27.0.0)** | older than min → `VendorOperatorSupported=False` reason `TooOld`; at or after v27.0.0 → `TooNew` |
 | AMD | known, **Unpinned** | no invented window; no Helm/OLM package (`amd.helm.published: false`) |
 
@@ -133,7 +133,7 @@ Namespace: source namespace, else `dpf-operator-system`.
 | `DPUServiceChain` | `source.metadata.name` | same | same |
 
 Image-only NFs are skipped. Image+chart together is rejected by OPI CEL
-(PR #6). Chart fields are not on upstream main.
+(PR #8). Chart fields are not on upstream main.
 
 Not generated (DPF-owned descendants — do not SSA): `ServiceInterfaceSet`,
 `ServiceInterface`, `ServiceChainSet`, `ServiceChain`, Helm releases.
