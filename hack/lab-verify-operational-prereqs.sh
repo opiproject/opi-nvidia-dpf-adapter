@@ -22,6 +22,7 @@ need_cmd() {
 }
 need_cmd "$KUBECTL"
 
+# Multus registers the hyphenated CRD name (not networkattachmentdefinitions…).
 if "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null 2>&1; then
   ok "Multus NAD CRD present"
 else

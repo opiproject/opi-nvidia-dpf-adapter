@@ -110,15 +110,67 @@ kubectl get crd dpus.provisioning.dpu.nvidia.com
 
 ### Step 1 — OPI `dpu-operator` (CRDs + controller)
 
+On **k3s lab**, the manager mounts `secret/webhook-server-cert`. If that
+secret is missing, pods stay **`ContainerCreating` forever**. Always create /
+verify the cert **before** waiting on rollout.
+
 ```bash
-# Build/deploy OPI dpu-operator per that repo (upstream-certmanager profile)
-kubectl get crd dpuoperatorconfigs.config.openshift.io
-kubectl -n openshift-dpu-operator get deploy,pods
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
+# Build/deploy OPI dpu-operator (SPI branch: feat/vendor-provider-spi)
+# Prefer: task deploy-upstream-certmanager-1c KUBECONFIG_HOST="$KUBECONFIG"
+# If task image build fails, push a host-built manager image, then continue.
+
+# --- REQUIRED on k3s (do not skip) — webhook serving cert ---
+kubectl -n openshift-dpu-operator get secret webhook-server-cert 2>/dev/null \
+  || kubectl apply -f - <<'EOF'
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: dpu-operator-selfsigned-issuer
+  namespace: openshift-dpu-operator
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dpu-operator-serving-cert
+  namespace: openshift-dpu-operator
+spec:
+  dnsNames:
+  - dpu-operator-webhook-service.openshift-dpu-operator.svc
+  - dpu-operator-webhook-service.openshift-dpu-operator.svc.cluster.local
+  issuerRef:
+    kind: Issuer
+    name: dpu-operator-selfsigned-issuer
+  secretName: webhook-server-cert
+EOF
+
+kubectl -n openshift-dpu-operator wait --for=condition=Ready \
+  certificate/dpu-operator-serving-cert --timeout=120s
+kubectl -n openshift-dpu-operator get secret webhook-server-cert
+
+# Inject CA into validating webhook (cert-manager annotation path)
+kubectl annotate validatingwebhookconfiguration \
+  dpu-operator-validating-webhook-configuration \
+  cert-manager.io/inject-ca-from=openshift-dpu-operator/dpu-operator-serving-cert \
+  --overwrite
+
+kubectl -n openshift-dpu-operator delete pod -l control-plane=controller-manager --ignore-not-found
+kubectl -n openshift-dpu-operator rollout status \
+  deploy/dpu-operator-controller-manager --timeout=180s
+
+kubectl get crd dpuoperatorconfigs.config.openshift.io vendorproviders.config.openshift.io
+kubectl -n openshift-dpu-operator get deploy,pods,certificate,secret
 ```
 
-**Manual / customization after this step:** namespace may differ on OpenShift
-vs k3s lab (`openshift-dpu-operator`).
+**Gate before Step 2:** manager Ready **and** `secret/webhook-server-cert` exists.
+If still `ContainerCreating`, `kubectl describe pod …` → Events; fix cert/pull
+first — do not restart blindly.
 
+**Manual / customization after this step:** namespace may differ on OpenShift
+vs k3s lab (`openshift-dpu-operator`). OpenShift may use service-ca instead of
+cert-manager for the same secret name.
 ---
 
 ### Step 2 — Deploy this adapter (lab profile)
