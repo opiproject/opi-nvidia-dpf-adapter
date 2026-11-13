@@ -30,6 +30,9 @@ WORKDIR /
 COPY --from=builder /workspace/manager .
 COPY --from=builder /workspace/vsp .
 COPY --from=builder /workspace/opi-daemon .
+# FieldMappings for in-cluster SPI ensure (dpu-operator nvidia-adapter
+# bindata mounts nothing; image must include /mappings).
+COPY --from=builder /workspace/config/mappings /mappings
 # Helm LocateChart needs a writable cache; distroless has no /home/nonroot/.cache.
 ENV HELM_CACHE_HOME=/tmp/helm/cache
 ENV HELM_CONFIG_HOME=/tmp/helm/config
