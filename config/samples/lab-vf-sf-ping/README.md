@@ -5,7 +5,8 @@
 Prove dataplane: host pod `net1` (VF via **Multus + SR-IOV**) ↔ DPU pod
 `net1` (SF). No manual `ip netns` moves when Multus is healthy.
 
-**dh5 status:** PASS (Multus host + SF DPU + lab OVS `NORMAL` on `br-sfc`).
+**dh5 status:** PASS — Multus host VF + **DPUService** `ping-sf` + chain
+`vf10-to-ping-sf` under `fail_mode=secure` (no manual `NORMAL`).
 
 **Topology (one picture + FAQ):** [`docs/lab-network-topology-dh5.md`](../../../docs/lab-network-topology-dh5.md)
 — VF↔representor link type, known MACs, who creates SFs.
