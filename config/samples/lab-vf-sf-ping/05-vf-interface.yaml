@@ -1,0 +1,21 @@
+# Host VF representor on the DPU (pf0 vf 10) for SFC / OVS stitching.
+# parentInterfaceRef p0 matches DPF HBN examples (physical uplink / PF0).
+---
+apiVersion: svc.dpu.nvidia.com/v1alpha1
+kind: DPUServiceInterface
+metadata:
+  name: pf0vf10-rep
+  namespace: default
+spec:
+  template:
+    spec:
+      template:
+        metadata:
+          labels:
+            vf: pf0vf10
+        spec:
+          interfaceType: vf
+          vf:
+            parentInterfaceRef: p0
+            pfID: 0
+            vfID: 10

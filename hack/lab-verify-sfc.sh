@@ -8,6 +8,8 @@
 #   - DPUServiceInterface.network = dpf-operator-system/mybrhbn (br-hbn)
 #   - helmChart.values.resources must include nvidia.com/bf_sf (deviceID)
 #   - tenant kubeconfig secret key: admin.conf
+#   - OPI SFC CRD must admit status.conditions (else no DPFReady); script
+#     server-side-applies test/e2e/crds/opi/...servicefunctionchains.yaml
 #
 # Usage:
 #   ./hack/lab-verify-sfc.sh              # apply sample + wait for children / DPFReady
@@ -50,6 +52,22 @@ if ! "$KUBECTL" get crd servicefunctionchains.config.openshift.io -o yaml \
   exit 1
 fi
 ok "SFC CRD admits chart fields"
+
+# DPFReady needs status.conditions on the OPI SFC CRD. Some lab installs leave
+# status as an empty object; adapter then logs unknown field and skips status.
+SFC_CRD_FIXTURE="${SFC_CRD_FIXTURE:-test/e2e/crds/opi/config.openshift.io_servicefunctionchains.yaml}"
+if ! "$KUBECTL" get crd servicefunctionchains.config.openshift.io -o yaml \
+  | grep -A20 'status:' | grep -q 'conditions:'; then
+  if [[ ! -f "$SFC_CRD_FIXTURE" ]]; then
+    bad "SFC CRD lacks status.conditions and fixture missing: $SFC_CRD_FIXTURE"
+    echo "lab-verify-sfc FAILED" >&2
+    exit 1
+  fi
+  "$KUBECTL" apply --server-side --force-conflicts -f "$SFC_CRD_FIXTURE"
+  ok "applied SFC CRD fixture (status.conditions)"
+else
+  ok "SFC CRD admits status.conditions"
+fi
 
 if [[ "$VERIFY_ONLY" != "1" ]]; then
   if [[ ! -f "$SAMPLE" ]]; then

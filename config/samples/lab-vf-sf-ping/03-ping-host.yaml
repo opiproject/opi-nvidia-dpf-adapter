@@ -1,0 +1,22 @@
+# Host k3s pod with VF (enp13s0f0v10 via device plugin).
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ping-host
+  namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/networks: '[{"name":"host-vf10","namespace":"default","interface":"net1"}]'
+spec:
+  containers:
+  - name: net
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    securityContext:
+      privileged: true
+    resources:
+      requests:
+        nvidia.com/mlnx_sriov: "1"
+      limits:
+        nvidia.com/mlnx_sriov: "1"
+  restartPolicy: Always

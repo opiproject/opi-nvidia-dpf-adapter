@@ -256,6 +256,7 @@ All Pass criteria rows green. Lab details:
 | Argo `chart "hbn" version "v26.4.0" not found` | Chart is **`doca-hbn` / `3.4.0`**, not DPF TAG |
 | Multus `NAD default not found` / `deviceID is not set` | Interface network **`dpf-operator-system/mybrhbn`** + Helm **`values.resources.nvidia.com/bf_sf`** |
 | Mapping overwrites live patches | Redeploy adapter so ConfigMap `/mappings` has the fixed FieldMapping |
+| Adapter `unknown field "status.conditions"`; no `DPFReady` | Live OPI SFC CRD has empty `status`; `lab-verify-sfc` applies `test/e2e/crds/opi/config.openshift.io_servicefunctionchains.yaml` |
 
 Prereqs: `make lab-verify-operational-prereqs`, adapter Running with current mappings, then:
 

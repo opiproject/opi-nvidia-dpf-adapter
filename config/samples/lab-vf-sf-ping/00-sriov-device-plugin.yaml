@@ -1,0 +1,92 @@
+# Host SR-IOV device plugin — advertises ONE VF (index 10) from enp13s0f0np0.
+# Leaves vf0 alone (OOB on br-dpu). Resource: nvidia.com/mlnx_sriov
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sriov-device-plugin
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sriovdp-config
+  namespace: sriov-device-plugin
+data:
+  config.json: |
+    {
+      "resourceList": [
+        {
+          "resourceName": "mlnx_sriov",
+          "resourcePrefix": "nvidia.com",
+          "selectors": {
+            "vendors": ["15b3"],
+            "drivers": ["mlx5_core"],
+            "pfNames": ["enp13s0f0np0#10-10"]
+          }
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kube-sriov-device-plugin
+  namespace: sriov-device-plugin
+  labels:
+    app: sriovdp
+spec:
+  selector:
+    matchLabels:
+      app: sriovdp
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: sriovdp
+    spec:
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      containers:
+      - name: kube-sriovdp
+        image: ghcr.io/k8snetworkplumbingwg/sriov-network-device-plugin:v3.10.0
+        imagePullPolicy: IfNotPresent
+        args:
+        - --log-dir=sriovdp
+        - --log-level=10
+        securityContext:
+          privileged: true
+        resources:
+          requests:
+            cpu: 250m
+            memory: 40Mi
+          limits:
+            cpu: 1
+            memory: 200Mi
+        volumeMounts:
+        - name: devicesock
+          mountPath: /var/lib/kubelet/device-plugins
+          readOnly: false
+        - name: log
+          mountPath: /var/log
+        - name: config-volume
+          mountPath: /etc/pcidp
+        - name: device-info
+          mountPath: /var/run/k8s.cni.cncf.io/devinfo/dp
+      volumes:
+      - name: devicesock
+        hostPath:
+          path: /var/lib/kubelet/device-plugins
+      - name: log
+        hostPath:
+          path: /var/log
+      - name: device-info
+        hostPath:
+          path: /var/run/k8s.cni.cncf.io/devinfo/dp
+          type: DirectoryOrCreate
+      - name: config-volume
+        configMap:
+          name: sriovdp-config
+          items:
+          - key: config.json
+            path: config.json

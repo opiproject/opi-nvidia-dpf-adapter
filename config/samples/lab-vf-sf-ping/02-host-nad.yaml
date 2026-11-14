@@ -1,0 +1,18 @@
+# Host Multus NAD → VF via device plugin resource nvidia.com/mlnx_sriov
+# No IPAM: assign addresses manually inside the pod (lab ping).
+---
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: host-vf10
+  namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/resourceName: nvidia.com/mlnx_sriov
+spec:
+  config: |
+    {
+      "cniVersion": "0.4.0",
+      "name": "host-vf10",
+      "type": "sriov",
+      "vlan": 0
+    }

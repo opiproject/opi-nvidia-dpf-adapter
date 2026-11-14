@@ -267,6 +267,10 @@ lab-verify-operational-prereqs: ## Read-only: Multus + Argo namespaces + lab OVS
 lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
 	bash ./hack/lab-verify-sfc.sh
 
+.PHONY: lab-vf-sf-ping
+lab-vf-sf-ping: ## Lab: host VF10 + DPU SF ping-pair (PHASE=all|1|2|3|4).
+	bash ./hack/lab-vf-sf-ping.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	bash ./hack/lab-strip-bf-kubelet-config.sh
