@@ -146,7 +146,7 @@ task deploy-1c \
 deploy_rc=$?
 set -e
 if [[ "${deploy_rc}" -ne 0 ]]; then
-  log "task deploy-1c exited ${deploy_rc} — checking for known pod --all NotFound race"
+  log "task deploy-1c exited ${deploy_rc} (often pod --all wait flake) — final gate decides pass/fail"
 fi
 
 ensure_crds
@@ -158,7 +158,7 @@ log "wait manager Available"
   deploy/dpu-operator-controller-manager --timeout=300s
 
 if ! deploy_ok; then
-  echo "ERROR: deploy gate failed" >&2
+  echo "ERROR: deploy gate failed (this is the real failure — ignore task noise above)" >&2
   "$KUBECTL" -n "${NS}" get deploy,pods,secret,certificate || true
   "$KUBECTL" get crd | grep -E "${OPI_CRD_GREP}" || true
   exit 1
@@ -169,4 +169,8 @@ log "===== gate ====="
 "$KUBECTL" get crd dpuoperatorconfigs.config.openshift.io \
   vendorproviders.config.openshift.io \
   servicefunctionchains.config.openshift.io
-echo "OK dpu-operator deploy"
+if [[ "${deploy_rc}" -ne 0 ]]; then
+  echo "OK dpu-operator deploy (task deploy-1c non-zero tolerated; gate passed)"
+else
+  echo "OK dpu-operator deploy"
+fi
