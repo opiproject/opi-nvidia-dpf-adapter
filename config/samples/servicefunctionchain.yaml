@@ -12,6 +12,6 @@ spec:
   networkFunctions:
   - name: hbn
     chart:
-      name: hbn
+      name: doca-hbn
       repository: https://helm.ngc.nvidia.com/nvidia/doca
-      version: v26.4.0
+      version: 3.4.0

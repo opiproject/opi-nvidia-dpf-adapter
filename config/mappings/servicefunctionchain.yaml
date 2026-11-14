@@ -42,9 +42,10 @@ metadata:
         namespace: same as DPUService
         owner:     same ServiceFunctionChain, same GC rules
         notes:     interfaceType=service. OPI has no NAD; network
-                   defaults to 'default'. interfaceName defaults to
-                   net0 (DPF maxLength 15). Label service=<nf-name>
-                   is what the chain matchLabels select.
+                   defaults to dpf-operator-system/mybrhbn (DPF HBN
+                   NAD). interfaceName defaults to net0 (maxLength
+                   15). Label service=<nf-name> is what the chain
+                   matchLabels select.
 
       DPUServiceChain
         name:      source.metadata.name
@@ -100,6 +101,14 @@ emit:
       # does not have spec.security; applyOne drops that path and retries.
       - to: spec.security.privileged
         value: true
+      # doca-hbn reads top-level Helm values.resources (not only
+      # serviceDaemonSet.resources). Without bf_sf the Multus SF NAD
+      # fails with "deviceID is not set".
+      - to: spec.helmChart.values
+        value:
+          resources:
+            memory: 6Gi
+            nvidia.com/bf_sf: "4"
 
   - target:
       group: svc.dpu.nvidia.com
@@ -119,11 +128,12 @@ emit:
         from: item.name
         required: true
       # DPF requires interfaceName (1..15) and a NAD name. OPI SFC has
-      # neither; these are documented defaults, not invented topology.
+      # neither. Use the NAD DPF installs for HBN (not a synthetic
+      # "default" — that has no bf_sf deviceID / resource injection).
       - to: spec.template.spec.template.spec.service.interfaceName
         value: net0
       - to: spec.template.spec.template.spec.service.network
-        value: default
+        value: dpf-operator-system/mybrhbn
 
   - target:
       group: svc.dpu.nvidia.com

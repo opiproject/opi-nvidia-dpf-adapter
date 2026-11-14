@@ -123,7 +123,10 @@ onto newly created default flavors.
 kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml
 # annotation: dpu.nvidia.com/flavor=dpf-lab-ovs-flavor
 
-kubectl -n dpf-operator-system get dpu,bfb -o wide -w
+# kubectl -w allows only ONE resource type (not dpu,bfb together)
+kubectl -n dpf-operator-system get dpu,bfb -o wide
+kubectl -n dpf-operator-system get dpu -o wide -w
+# other terminal / after Ctrl+C: kubectl -n dpf-operator-system get bfb -o wide -w
 # Phases: BFB → OS Installing → Rebooting → …
 # Do NOT jump to Step 7 yet. After Rebooting, do Step 6 (post-reboot ops).
 ```
@@ -189,6 +192,8 @@ Kamaji may inject kubelet fields BF kubelet 1.34.x rejects → `NodeNotFound`
 / kubelet crash. Patch **on the DPU** (ConfigMap fixes are not durable):
 
 ```bash
+# Host needs sshpass (script fails fast if missing):
+#   sudo apt-get install -y sshpass
 cd ~/opi-nvidia-dpf-adapter
 DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \
   make lab-strip-bf-kubelet-config
@@ -244,7 +249,15 @@ All Pass criteria rows green. Lab details:
 | Status | SFC `DPFReady=True` (children Ready; NGC pull + Argo sync) |
 | Image-only NFs | Skipped by mapping (no DPUService) |
 
-Prereqs: `make lab-verify-operational-prereqs`, then:
+**Lab HBN pitfalls (dh5, baked into sample + FieldMapping):**
+
+| Symptom | Fix |
+|---|---|
+| Argo `chart "hbn" version "v26.4.0" not found` | Chart is **`doca-hbn` / `3.4.0`**, not DPF TAG |
+| Multus `NAD default not found` / `deviceID is not set` | Interface network **`dpf-operator-system/mybrhbn`** + Helm **`values.resources.nvidia.com/bf_sf`** |
+| Mapping overwrites live patches | Redeploy adapter so ConfigMap `/mappings` has the fixed FieldMapping |
+
+Prereqs: `make lab-verify-operational-prereqs`, adapter Running with current mappings, then:
 
 ```bash
 make lab-verify-sfc

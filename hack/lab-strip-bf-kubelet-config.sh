@@ -26,7 +26,10 @@ need_cmd() {
 }
 need_cmd ssh
 if [[ -n "$DPU_PASS" ]]; then
-  need_cmd sshpass
+  if ! command -v sshpass >/dev/null 2>&1; then
+    echo "missing command: sshpass (install: sudo apt-get install -y sshpass)" >&2
+    exit 1
+  fi
   RSH=(sshpass -p "$DPU_PASS" ssh "${SSH_OPTS[@]}" "${DPU_USER}@${DPU_HOST}")
 else
   RSH=(ssh "${SSH_OPTS[@]}" "${DPU_USER}@${DPU_HOST}")

@@ -4,6 +4,8 @@
 #   - host Multus NAD CRD
 #   - Argo application.namespaces=argocd,dpf-operator-system (no brackets)
 #   - DPU Ready + phase OPERATIONAL
+#   - DPF NAD dpf-operator-system/mybrhbn present on tenant (mapping default)
+#   - br-hbn present on DPU (mybrhbn NAD); HBN chart doca-hbn:3.4.0 (not DPF TAG)
 #
 # Direct ownership: this CR owns DPUService + DPUServiceInterface +
 # DPUServiceChain (see config/mappings/servicefunctionchain.yaml).
@@ -22,8 +24,9 @@ metadata:
   namespace: default
 spec:
   networkFunctions:
+  # NF/serviceID stays "hbn"; Helm chart on NGC is doca-hbn (DPF 26.4 HBN guide).
   - name: hbn
     chart:
-      name: hbn
+      name: doca-hbn
       repository: https://helm.ngc.nvidia.com/nvidia/doca
-      version: v26.4.0
+      version: 3.4.0

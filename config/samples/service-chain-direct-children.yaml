@@ -37,7 +37,7 @@ spec:
           service:
             serviceID: hbn
             interfaceName: net0
-            network: default
+            network: dpf-operator-system/mybrhbn
 ---
 apiVersion: svc.dpu.nvidia.com/v1alpha1
 kind: DPUServiceChain

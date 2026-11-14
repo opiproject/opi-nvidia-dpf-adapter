@@ -120,6 +120,12 @@ spec:
 					"spec.helmChart.source.chart":   "hbn",
 					"spec.helmChart.source.version": "v26.4.0",
 					"spec.security.privileged":      true,
+					"spec.helmChart.values": map[string]any{
+						"resources": map[string]any{
+							"memory":            "6Gi",
+							"nvidia.com/bf_sf": "4",
+						},
+					},
 				},
 			},
 			{
@@ -128,7 +134,7 @@ spec:
 					"spec.template.spec.template.spec.interfaceType":         "service",
 					"spec.template.spec.template.spec.service.serviceID":     "hbn",
 					"spec.template.spec.template.spec.service.interfaceName": "net0",
-					"spec.template.spec.template.spec.service.network":       "default",
+					"spec.template.spec.template.spec.service.network":       "dpf-operator-system/mybrhbn",
 				},
 			},
 			{

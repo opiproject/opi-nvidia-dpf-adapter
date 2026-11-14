@@ -3,6 +3,11 @@
 #
 # Prerequisites: DPU OPERATIONAL=True, Multus + Argo namespaces OK
 #   (make lab-verify-operational-prereqs), chart-capable OPI SFC CRD installed.
+# Lab HBN notes (learned on dh5):
+#   - chart is doca-hbn:3.4.0 (not DPF TAG v26.4.0)
+#   - DPUServiceInterface.network = dpf-operator-system/mybrhbn (br-hbn)
+#   - helmChart.values.resources must include nvidia.com/bf_sf (deviceID)
+#   - tenant kubeconfig secret key: admin.conf
 #
 # Usage:
 #   ./hack/lab-verify-sfc.sh              # apply sample + wait for children / DPFReady
@@ -13,7 +18,8 @@ set -euo pipefail
 KUBECTL="${KUBECTL:-kubectl}"
 SFC_NAME="${SFC_NAME:-hbn-lab-chain}"
 SFC_NS="${SFC_NS:-default}"
-CHART_NF="${CHART_NF:-hbn}"
+CHART_NF="${CHART_NF:-hbn}"                 # DPUService / serviceID name
+HELM_CHART="${HELM_CHART:-doca-hbn}"        # NGC chart name (not DPF TAG)
 SAMPLE="${SAMPLE:-config/samples/servicefunctionchain-lab.yaml}"
 TIMEOUT_S="${TIMEOUT_S:-600}"
 VERIFY_ONLY="${VERIFY_ONLY:-0}"
@@ -70,7 +76,7 @@ wait_jsonpath() {
 }
 
 wait_jsonpath dpuservices.svc.dpu.nvidia.com "$CHART_NF" "$SFC_NS" \
-  '{.spec.helmChart.source.chart}' "$CHART_NF" || true
+  '{.spec.helmChart.source.chart}' "$HELM_CHART" || true
 
 wait_jsonpath dpuserviceinterfaces.svc.dpu.nvidia.com "${CHART_NF}-ifc" "$SFC_NS" \
   '{.spec.template.spec.template.spec.service.serviceID}' "$CHART_NF" || true
