@@ -25,6 +25,7 @@ Done in that pass (do not re-open without cause):
 | `go.mod` vs `versions.yaml` k8s module pins | Mixed `v0.36.0` / `v0.36.5` vs single `goModule` claim | List modules separately or align versions |
 | SFC lab gate | Mapping/tests done; GOAL-03 row still PENDING | Run `make lab-verify-sfc` on dh5; record PASS |
 | `.dockerignore` vs `/mappings` | Hit twice on dh5 — Dockerfile COPY needs mappings | Fixed `!config/mappings/**` + `make check-docker-context` gate before `docker-build` |
+| k3s missing `control-plane=true` | Known; caught again before Kamaji | `hack/lab-install-kamaji.sh` now labels nodes |
 
 ### Low
 

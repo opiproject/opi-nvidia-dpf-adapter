@@ -108,8 +108,14 @@ kubectl -n dpf-operator-system delete secret dpu-cluster-1-admin-kubeconfig --ig
 
 # 3) DPF Helm release (confirm name first)
 helm -n dpf-operator-system list
-helm -n dpf-operator-system uninstall dpf-operator
+helm -n dpf-operator-system uninstall dpf-operator --ignore-not-found 2>/dev/null || true
 # NVIDIA chart keeps CRDs (helm.sh/resource-policy: keep) — expected.
+
+# 3b) Drop NVIDIA DPFOperatorConfig (Helm uninstall does NOT delete it).
+# Stale Ready/Success CRs with empty ns block LCM create-if-absent on next M1.
+kubectl -n dpf-operator-system delete dpfoperatorconfig --all --ignore-not-found --wait=false
+kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig --type=json \
+  -p='[{"op":"remove","path":"/metadata/finalizers"}]' 2>/dev/null || true
 
 # 4) Leftover controllers after uninstall (Helm may leave Deployments)
 kubectl -n dpf-operator-system delete deploy,sts,ds --all --ignore-not-found
@@ -129,6 +135,9 @@ make undeploy ignore-not-found=true
 - DPF / OPI **CRDs** (Helm keep policy)
 - cert-manager, Argo, NFD, Multus, `openshift-dpu-operator` (host OPI operator)
 - `DpuOperatorConfig` unless you continue with **Level E**
+
+**Must be gone after Level D:** Helm `dpf-operator` release; controller Deployments;
+`DPFOperatorConfig` (otherwise next M1 LCM skips install and leaves an empty ns).
 
 **Never required for Create retry:** deleting CRDs; wiping BF flash / host `/etc`.
 

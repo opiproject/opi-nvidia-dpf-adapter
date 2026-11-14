@@ -37,6 +37,21 @@ if ! "$KUBECTL" get storageclass "$STORAGE_CLASS" >/dev/null 2>&1; then
   exit 1
 fi
 
+# Known dh5/k3s issue: node may lack control-plane=true. Chart affinity and
+# config/samples/dpucluster-kamaji-lab.yaml keepalived nodeSelector both need it
+# (empty/missing → Kamaji/keepalived DESIRED 0). Lab is single-node — label all.
+log "ensuring node-role.kubernetes.io/control-plane=true on every node"
+while read -r node; do
+  [[ -z "${node}" ]] && continue
+  val="$("$KUBECTL" get node "${node}" -o jsonpath='{.metadata.labels.node-role\.kubernetes\.io/control-plane}' 2>/dev/null || true)"
+  if [[ "${val}" == "true" ]]; then
+    log "node/${node} already control-plane=true"
+  else
+    log "labeling node/${node} node-role.kubernetes.io/control-plane=true (was '${val:-<none>}')"
+    "$KUBECTL" label node "${node}" node-role.kubernetes.io/control-plane=true --overwrite
+  fi
+done < <("$KUBECTL" get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+
 if "$KUBECTL" get crd tenantcontrolplanes.kamaji.clastix.io >/dev/null 2>&1; then
   log "Kamaji CRD already present"
 else
