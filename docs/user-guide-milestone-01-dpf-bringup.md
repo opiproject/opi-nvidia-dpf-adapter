@@ -108,19 +108,51 @@ kubectl get crd dpus.provisioning.dpu.nvidia.com
 
 ---
 
-### Step 1 — OPI `dpu-operator` (CRDs + controller)
+### Step 1 — OPI `dpu-operator` (images + deploy + webhook cert)
 
-On **k3s lab**, the manager mounts `secret/webhook-server-cert`. If that
-secret is missing, pods stay **`ContainerCreating` forever**. Always create /
-verify the cert **before** waiting on rollout.
+Use the **lab** image path on Ubuntu/k3s. Do **not** run upstream
+`task build-image-all` on dh5 — it multi-arch builds (arm64 under qemu) and
+trips old buildah (`:z`, `--pull=never`). The adapter wraps the working
+amd64-only flow.
+
+#### 1a — Code + images
 
 ```bash
-export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
-# Build/deploy OPI dpu-operator (SPI branch: feat/vendor-provider-spi)
-# Prefer: task deploy-upstream-certmanager-1c KUBECONFIG_HOST="$KUBECONFIG"
-# If task image build fails, push a host-built manager image, then continue.
+# dpu-operator tree: SPI + SFC combined lab branch (created in clean e2e Step 2)
+cd ~/dpu-operator
+git branch --show-current   # want: lab/spi-sfc-e2e
 
-# --- REQUIRED on k3s (do not skip) — webhook serving cert ---
+# Build+push amd64 Hub tags (manager, daemon, NRI) — one command:
+cd ~/opi-nvidia-dpf-adapter
+REGISTRY=docker.io/sknrao DPU_OPERATOR_DIR=~/dpu-operator make lab-build-push-dpu-operator
+# Want: OK dpu-operator / OK dpu-daemon / OK network-resources-injector
+# (script: hack/lab-build-push-dpu-operator-amd64.sh — must be present on the lab host)
+```
+
+#### 1b — Deploy controller (k3s / cert-manager profile)
+
+```bash
+cd ~/dpu-operator
+export REGISTRY=docker.io/sknrao
+HOST_KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
+export KUBECONFIG="$HOST_KUBECONFIG"
+
+# BOTH overrides on the CLI (Task ignores a bare export of DEPLOY_PROFILE)
+task deploy-1c \
+  KUBECONFIG_HOST="$HOST_KUBECONFIG" \
+  DEPLOY_PROFILE=upstream-certmanager
+```
+
+In `deploy-prep` output you must see
+`if [ "upstream-certmanager" = "upstream-certmanager" ]` — not `"openshift"`.
+
+#### 1c — Webhook serving cert (required on k3s)
+
+On **k3s**, the manager mounts `secret/webhook-server-cert`. If missing, pods
+stay **`ContainerCreating` forever**. Create / verify the cert **before**
+trusting rollout.
+
+```bash
 kubectl -n openshift-dpu-operator get secret webhook-server-cert 2>/dev/null \
   || kubectl apply -f - <<'EOF'
 apiVersion: cert-manager.io/v1
@@ -150,7 +182,6 @@ kubectl -n openshift-dpu-operator wait --for=condition=Ready \
   certificate/dpu-operator-serving-cert --timeout=120s
 kubectl -n openshift-dpu-operator get secret webhook-server-cert
 
-# Inject CA into validating webhook (cert-manager annotation path)
 kubectl annotate validatingwebhookconfiguration \
   dpu-operator-validating-webhook-configuration \
   cert-manager.io/inject-ca-from=openshift-dpu-operator/dpu-operator-serving-cert \
@@ -170,7 +201,8 @@ first — do not restart blindly.
 
 **Manual / customization after this step:** namespace may differ on OpenShift
 vs k3s lab (`openshift-dpu-operator`). OpenShift may use service-ca instead of
-cert-manager for the same secret name.
+cert-manager for the same secret name. Lab image helper:
+`hack/lab-build-push-dpu-operator-amd64.sh` (NVIDIA tags only; not for PR #8).
 ---
 
 ### Step 2 — Deploy this adapter (lab profile)

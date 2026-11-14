@@ -141,37 +141,56 @@ so the controller and CRDs match the SPI branch. Prefer **Level D** first so
 DPF/adapter are already gone; at minimum finish **A** + **B**.
 
 ```bash
+# Always use --wait=false on Level E. Waiting on finalizers / webhooks hangs
+# the shell (seen repeatedly on dh5). Ctrl+C if a prior command is stuck, then
+# continue from the next line.
+
 # 1) Drop DpuOperatorConfig (adapter finalizer may stick if B already ran)
-kubectl delete dpuoperatorconfig dpu-operator-config --ignore-not-found
+kubectl delete dpuoperatorconfig dpu-operator-config --ignore-not-found --wait=false
 kubectl patch dpuoperatorconfig dpu-operator-config --type=json \
   -p='[{"op":"remove","path":"/metadata/finalizers"}]' 2>/dev/null || true
 kubectl get dpuoperatorconfig 2>/dev/null || echo "no DpuOperatorConfig"
 
-# 2) Undeploy OPI controller — prefer direct kubectl (task undeploy can hang
-#    waiting on ns deletion). Ctrl+C if task is stuck, then:
-kubectl -n openshift-dpu-operator delete deploy,ds,sts,svc,cm,secret,sa,role,rolebinding --all --ignore-not-found
-kubectl delete clusterrole,clusterrolebinding -l app.kubernetes.io/name=dpu-operator --ignore-not-found 2>/dev/null || true
-# Drop webhook configs that can block ns cleanup
+# 2) Undeploy OPI controller (do NOT use `task undeploy` — it can hang on ns wait)
+kubectl -n openshift-dpu-operator delete deploy,ds,sts,svc,cm,secret,sa,role,rolebinding \
+  --all --ignore-not-found --wait=false
+kubectl delete clusterrole,clusterrolebinding -l app.kubernetes.io/name=dpu-operator \
+  --ignore-not-found --wait=false 2>/dev/null || true
 kubectl delete validatingwebhookconfiguration,mutatingwebhookconfiguration \
-  -l app.kubernetes.io/name=dpu-operator --ignore-not-found 2>/dev/null || true
-kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration 2>/dev/null | grep -i dpu || true
-# If names are known without labels (common lab):
-kubectl delete validatingwebhookconfiguration dpu-operator-validating-webhook-configuration --ignore-not-found
-kubectl delete mutatingwebhookconfiguration network-resources-injector-webhook --ignore-not-found 2>/dev/null || true
+  -l app.kubernetes.io/name=dpu-operator --ignore-not-found --wait=false 2>/dev/null || true
+kubectl delete validatingwebhookconfiguration dpu-operator-validating-webhook-configuration \
+  --ignore-not-found --wait=false
+kubectl delete mutatingwebhookconfiguration network-resources-injector-webhook \
+  --ignore-not-found --wait=false 2>/dev/null || true
 kubectl delete ns openshift-dpu-operator --ignore-not-found --wait=false
 
-# If ns stuck Terminating:
-kubectl get ns openshift-dpu-operator -o jsonpath='{.status.phase}{"\n"}{.spec.finalizers}{"\n"}' 2>/dev/null || true
-kubectl patch ns openshift-dpu-operator --type=merge \
-  -p '{"spec":{"finalizers":[]}}' 2>/dev/null || true
+# If ns stuck Terminating (common on dh5): merge-patch on spec.finalizers is a
+# no-op for the "kubernetes" finalizer — use the finalize subresource instead.
+kubectl get ns openshift-dpu-operator -o jsonpath='{.status.phase}{" finalizers="}{.spec.finalizers}{"\n"}' 2>/dev/null || true
+kubectl -n openshift-dpu-operator delete all,cm,secret,sa,role,rolebinding,pvc \
+  --all --ignore-not-found --wait=false --force --grace-period=0 2>/dev/null || true
+# Clear any leftover CRs in that ns (finalizers first if needed)
+kubectl api-resources --verbs=list --namespaced -o name 2>/dev/null | while read -r r; do
+  kubectl -n openshift-dpu-operator get "$r" -o name 2>/dev/null
+done
+# Finalize API (required when phase=Terminating and finalizers=["kubernetes"])
+kubectl get ns openshift-dpu-operator -o json \
+  | sed 's/"kubernetes"//' \
+  | kubectl replace --raw /api/v1/namespaces/openshift-dpu-operator/finalize -f - 2>/dev/null \
+  || kubectl get ns openshift-dpu-operator -o json \
+       | python3 -c 'import sys,json; o=json.load(sys.stdin); o["spec"]["finalizers"]=[]; json.dump(o,sys.stdout)' \
+       | kubectl replace --raw /api/v1/namespaces/openshift-dpu-operator/finalize -f -
 
-# Optional: same from checkout (can hang on wait loop)
-# cd ~/dpu-operator && task undeploy
-# make undeploy ignore-not-found=true KUBECTL=kubectl
+# 3) Drop VendorProvider CRs (cluster-scoped; survive ns delete)
+kubectl delete vendorprovider --all --ignore-not-found --wait=false
+kubectl patch vendorprovider nvidia --type=json \
+  -p='[{"op":"remove","path":"/metadata/finalizers"}]' 2>/dev/null || true
+kubectl delete vendorprovider nvidia --ignore-not-found --wait=false
 
-# 3) Confirm controller gone
+# 4) Confirm controller + config gone
 kubectl get ns openshift-dpu-operator 2>/dev/null || echo "openshift-dpu-operator ns gone"
 kubectl get deploy -A | grep -i dpu-operator || echo "no dpu-operator deploy"
+kubectl get dpuoperatorconfig,vendorprovider 2>/dev/null || echo "no OPI config CRs"
 ```
 
 ### Optional — refresh OPI CRDs (SPI / API change)
@@ -201,7 +220,7 @@ Then redeploy the adapter (`make deploy`) so it can publish
 | B | No `opi-nvidia-dpf-adapter-system` pods |
 | C | No `lifecycle.opi.nvidia.com/vendor` annotation |
 | D | No `dpf-operator` Helm release; `dpf-operator-system` pods empty; Kamaji chart gone if uninstalled |
-| E | No `openshift-dpu-operator` ns; no `DpuOperatorConfig`; (optional) new OPI CRDs after reinstall |
+| E | No `openshift-dpu-operator` ns; no `DpuOperatorConfig` / `VendorProvider`; (optional) new OPI CRDs after reinstall |
 
 ```bash
 kubectl get dataprocessingunit,servicefunctionchain -A

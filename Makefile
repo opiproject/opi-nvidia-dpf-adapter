@@ -269,6 +269,11 @@ lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DP
 	@chmod +x ./hack/lab-strip-bf-kubelet-config.sh
 	./hack/lab-strip-bf-kubelet-config.sh
 
+.PHONY: lab-build-push-dpu-operator
+lab-build-push-dpu-operator: ## Lab: amd64 build+push OPI dpu-operator images (needs REGISTRY, DPU_OPERATOR_DIR).
+	@chmod +x ./hack/lab-build-push-dpu-operator-amd64.sh
+	./hack/lab-build-push-dpu-operator-amd64.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to
