@@ -3,11 +3,16 @@
 #
 # Phases:
 #   1) host SR-IOV device plugin + sriov CNI + NAD
-#   2) ping-host (host k3s)
+#   2) ping-host (host k3s) — needs working Multus; see README if broken
 #   3) ping-dpu (DPU tenant)
 #   4) DPUServiceInterface for pf0vf10
 # Then: assign IPs + ping (printed at end). Glue/L2 may need a chain or
 # temporary br-sfc fail_mode=standalone — see messages below.
+#
+# Multus-on-k3s (dh5 lessons): do NOT drop 00-multus into
+# /var/lib/rancher/k3s/agent/etc/cni/net.d/ unless multus-shim (+ sriov)
+# already exist in /var/lib/rancher/k3s/data/cni/. Wrong wiring → node
+# NotReady. Full checklist: config/samples/lab-vf-sf-ping/README.md
 set -euo pipefail
 
 KUBECTL="${KUBECTL:-kubectl}"

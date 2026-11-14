@@ -271,6 +271,10 @@ lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
 lab-vf-sf-ping: ## Lab: host VF10 + DPU SF ping-pair (PHASE=all|1|2|3|4).
 	bash ./hack/lab-vf-sf-ping.sh
 
+.PHONY: lab-fix-multus-k3s
+lab-fix-multus-k3s: ## Lab: enable Multus as k3s primary CNI (safe order; rollback target).
+	bash ./hack/lab-fix-multus-k3s.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	bash ./hack/lab-strip-bf-kubelet-config.sh
