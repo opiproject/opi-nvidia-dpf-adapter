@@ -275,6 +275,10 @@ lab-vf-sf-ping: ## Lab: host VF10 + DPU SF ping-pair (PHASE=all|1|2|3|4).
 lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/lab-multus-k3s.md).
 	bash ./hack/lab-fix-multus-k3s.sh
 
+.PHONY: lab-collect-cluster-state
+lab-collect-cluster-state: ## Lab: dump host k3s + DPU tenant inventory (docs/lab-cluster-state.md).
+	bash ./hack/lab-collect-cluster-state.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	bash ./hack/lab-strip-bf-kubelet-config.sh

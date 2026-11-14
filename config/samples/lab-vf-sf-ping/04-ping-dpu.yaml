@@ -1,4 +1,5 @@
-# DPU tenant pod with SF on mybrsfc (br-sfc). Apply with tenant kubeconfig.
+# DPU tenant pod with SF on br-sfc via lab NAD (no nv-ipam).
+# Apply with tenant kubeconfig. Requires 04a-dpu-nad-mybrsfc-lab.yaml first.
 ---
 apiVersion: v1
 kind: Pod
@@ -7,7 +8,7 @@ metadata:
   namespace: default
   annotations:
     k8s.v1.cni.cncf.io/networks: >-
-      [{"name":"mybrsfc","namespace":"dpf-operator-system","interface":"net1"}]
+      [{"name":"mybrsfc-lab","namespace":"default","interface":"net1"}]
 spec:
   containers:
   - name: net

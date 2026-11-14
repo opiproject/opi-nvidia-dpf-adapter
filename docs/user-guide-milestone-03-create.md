@@ -48,14 +48,20 @@ kubectl get dataprocessingunit dh5-bluefield-3 \
 
 ### Step 2 — Host durable prereqs (once per cluster)
 
+Multus belongs in **[M1 Step 0b](user-guide-milestone-01-dpf-bringup.md)** with
+cert-manager / Argo — **before** deploying the adapter or DPF. Doing it here
+(or later for VF↔SF ping) is how we got CNI circus / NotReady.
+
 ```bash
 cd ~/opi-nvidia-dpf-adapter
 
 # Argo must watch dpf-operator-system (comma form, NOT [brackets])
 make lab-fix-argo-app-namespaces
 
-# Host Multus NAD CRD (clears OPI NetworkFunctionNADError)
-kubectl apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
+# If Multus was skipped in M1: install NOW (careful recipe), then continue.
+# Do NOT apply thick multus-daemonset as primary.
+make lab-fix-multus-k3s   # docs/lab-multus-k3s.md
+
 kubectl annotate dpuoperatorconfig dpu-operator-config \
   lifecycle.opi.nvidia.com/reconcile="$(date -u +%Y%m%dT%H%M%SZ)" --overwrite
 
@@ -68,7 +74,8 @@ kubectl annotate dpuoperatorconfig dpu-operator-config \
 | Item | Lab value / note |
 |---|---|
 | Argo namespaces | Must be exactly `argocd,dpf-operator-system` |
-| Multus | Host CRD required for OPI `Ready=True`; tenant Multus comes via DPUService |
+| Multus | Already from M1 0b; CRD + pods Running + node Ready. Tenant Multus still via DPUService |
+| SR-IOV / VF ping | Separate lab path (`lab-vf-sf-ping`); needs Multus already green |
 | Verify | `make lab-verify-operational-prereqs` once flavor exists |
 
 ---
@@ -258,7 +265,9 @@ All Pass criteria rows green. Lab details:
 | Mapping overwrites live patches | Redeploy adapter so ConfigMap `/mappings` has the fixed FieldMapping |
 | Adapter `unknown field "status.conditions"`; no `DPFReady` | Live OPI SFC CRD has empty `status`; `lab-verify-sfc` applies `test/e2e/crds/opi/config.openshift.io_servicefunctionchains.yaml` |
 | Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | Use **careful recipe** `docs/lab-multus-k3s.md` / `make lab-fix-multus-k3s` (`rke2-multus` + k3s CNI paths). Do **not** hand-roll thick `multus-shim` as primary. |
-| Host NAD exists but no `openshift.io/dpu` / no SR-IOV allocatable | NAD CRD alone is not enough — need a working device plugin + Multus (or lab netns move) |
+| Host NAD exists but no `openshift.io/dpu` / no SR-IOV allocatable | NAD CRD alone is not enough — need device plugin + Multus (`PHASE=1` + careful Multus). Do not use netns as the goal. |
+| Tenant `ping-dpu` sandbox: `nv-ipam` / `no pool provided` | Stock `mybrsfc` nests `ipam.type=nv-ipam` with no pool. Use lab NAD `04a-dpu-nad-mybrsfc-lab.yaml` (ovs/dpdk on `br-sfc`, no IPAM — like `mybrhbn`). |
+| Host↔DPU `net1` IPs up but ping Destination Host Unreachable | Both ports on `br-sfc` but empty OF + `fail_mode=secure`. Lab: `fail_mode=standalone` **and** `ovs-ofctl add-flow … actions=NORMAL`. Durable: `DPUServiceChain`. See `config/samples/lab-vf-sf-ping/README.md`. |
 
 Prereqs: `make lab-verify-operational-prereqs`, adapter Running with current mappings, then:
 

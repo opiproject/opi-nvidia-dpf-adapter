@@ -81,8 +81,10 @@ ready="$("$KUBECTL" get dpuoperatorconfig dpu-operator-config \
 "$KUBECTL" get vendorprovider nvidia >/dev/null
 
 log "===== 4) Argo namespaces + Multus ====="
+# Multus belongs with cert-manager/Argo in M1 Step 0b when possible.
+# Careful k3s recipe (rke2-multus) — never thick-as-primary (NotReady on dh5).
 make lab-fix-argo-app-namespaces
-"$KUBECTL" apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
+bash ./hack/lab-fix-multus-k3s.sh
 "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null
 
 log "===== 5) Kamaji + DPUCluster ====="

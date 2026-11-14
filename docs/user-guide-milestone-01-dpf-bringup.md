@@ -31,7 +31,10 @@ What the adapter is / roadmap: [adapter-overview.md](adapter-overview.md).
 
 ### Step 0 — Prerequisites (before `make deploy`)
 
-LCM **checks** cert-manager / Argo / k8s minor; it does **not** install them.
+LCM **checks** cert-manager / Argo / Multus NAD CRD / k8s minor; it does
+**not** install them. Install Multus **here** (with cert-manager / Argo),
+**before** `make deploy` / DPF — not mid-Create. Late Multus on k3s is how
+we ended up in CNI circus (NotReady).
 
 #### 0a — Tools
 
@@ -67,6 +70,15 @@ helm upgrade --install argo-cd argo/argo-cd -n argocd --wait \
 helm repo add nfd https://kubernetes-sigs.github.io/node-feature-discovery/charts
 helm upgrade --install node-feature-discovery nfd/node-feature-discovery \
   -n node-feature-discovery --create-namespace --wait
+
+# Multus on k3s — careful recipe (rke2-multus + k3s CNI paths).
+# Do NOT apply thick multus-daemonset as primary; that caused NotReady.
+# Full write-up: docs/lab-multus-k3s.md
+cd ~/opi-nvidia-dpf-adapter
+make lab-fix-multus-k3s
+# Want: Multus pods Running, node Ready, NAD CRD present
+kubectl get crd network-attachment-definitions.k8s.cni.cncf.io
+kubectl get nodes
 ```
 
 **Manual / customization after this step:**
@@ -75,6 +87,7 @@ helm upgrade --install node-feature-discovery nfd/node-feature-discovery \
 |---|---|
 | Argo namespace | `argocd` only (not `dpf-operator-system`) |
 | `application.namespaces` | Exactly `argocd,dpf-operator-system` |
+| Multus | Healthy **before** adapter/DPF; CRD + Running pods; node stays Ready |
 | Kamaji | Install with `make lab-kamaji` before M3 Kamaji `DPUCluster` (can defer to M3) |
 
 #### 0c — Host / BlueField
@@ -215,7 +228,7 @@ kubectl get dpuoperatorconfig dpu-operator-config \
 | Item | Note |
 |---|---|
 | Do not apply `dpfoperatorconfig-lab.yaml` on happy path | LCM creates it |
-| Ignore Multus/NAD DPUService “not ready” for M1 | Fix host Multus in M3 step 2 if OPI `Ready=False` / `NetworkFunctionNADError` |
+| Multus already from Step 0b | If `NetworkFunctionNADError`, re-run `make lab-fix-multus-k3s` — do not defer to M3 |
 | Pin | `v26.4.0` via annotation; support window `[v26.4.0, v27.0.0)` |
 
 ---
@@ -273,7 +286,9 @@ make lab-fix-argo-app-namespaces
 ### OPI `Ready=False` / `NetworkFunctionNADError`
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
+# Careful k3s Multus — never thick-as-primary mid-flight
+make lab-fix-multus-k3s
+kubectl get crd network-attachment-definitions.k8s.cni.cncf.io
 ```
 
 ### Hostagent `*-dms` stuck Terminating

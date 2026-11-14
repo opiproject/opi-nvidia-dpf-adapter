@@ -5,6 +5,23 @@
 Prove dataplane: host pod `net1` (VF via **Multus + SR-IOV**) ↔ DPU pod
 `net1` (SF). No manual `ip netns` moves when Multus is healthy.
 
+**dh5 status:** PASS (Multus host + SF DPU + lab OVS `NORMAL` on `br-sfc`).
+
+**Topology (one picture + FAQ):** [`docs/lab-network-topology-dh5.md`](../../../docs/lab-network-topology-dh5.md)
+— VF↔representor link type, known MACs, who creates SFs.
+
+## PASS checklist
+
+| Step | Want |
+|---|---|
+| M1 Multus prereq | `make lab-fix-multus-k3s` → PASS; node Ready |
+| Phase 1 | `nvidia.com/mlnx_sriov` allocatable; NAD `host-vf10` |
+| Phase 2 | `ping-host` Ready; `net1` = VF MAC (host VF gone from host netns) |
+| Phase 3 | `04a` NAD + `ping-dpu` Ready; `net1` UP (not stock `mybrsfc`/nv-ipam) |
+| Phase 4 | `pf0vf10-rep` Ready; DPU `ovs-vsctl list-ports br-sfc` has `pf0vf10` + SF (`dpf-id=…/ping-dpu/net1`) |
+| IPs | DPU `10.10.10.1/24`, host `10.10.10.2/24` on `net1` |
+| L2 lab | `fail_mode=standalone` + `priority=0,actions=NORMAL`; ping OK; FDB learns both MACs |
+
 ## Multus on k3s — careful recipe
 
 **Full write-up:** [`docs/lab-multus-k3s.md`](../../../docs/lab-multus-k3s.md)
@@ -33,8 +50,31 @@ kubectl exec ping-host -n default -- ip -br link   # want net1
 
 ```bash
 PHASE=1 make lab-vf-sf-ping   # device plugin + sriov CNI + NAD (once)
-make lab-fix-multus-k3s       # careful Multus
+make lab-fix-multus-k3s       # careful Multus (M1 prereq ideally)
 # ping-host via 03-ping-host.yaml (Multus)
-PHASE=3 make lab-vf-sf-ping   # ping-dpu SF
+PHASE=3 make lab-vf-sf-ping   # mybrsfc-lab NAD (no nv-ipam) + ping-dpu
 PHASE=4 make lab-vf-sf-ping   # pf0vf10 DPUServiceInterface
 ```
+
+### L2 stitch (after both pods have net1 + IPs)
+
+Stock `br-sfc` is `fail_mode=secure` with an empty OF table → drop.
+dh5 PASS used lab bridge mode + NORMAL (not a netns hack):
+
+```bash
+# on DPU
+sudo ovs-vsctl set Bridge br-sfc fail_mode=standalone
+sudo ovs-ofctl add-flow br-sfc 'priority=0,actions=NORMAL'
+# on host
+kubectl exec -it ping-host -n default -- ping -c5 10.10.10.1
+# FDB should show host VF MAC 0e:2b:b7:… and ping-dpu 1e:5c:a0:…
+```
+
+**Durable:** `DPUServiceChain` ports `vf: pf0vf10` ↔ SF, then
+`fail_mode=secure` again. Do **not** leave NORMAL forever.
+
+### Phase 3 NAD note
+
+Stock `mybrsfc` has nested `ipam.type=nv-ipam` with **no pool** →
+sandbox fail. Lab uses `04a-dpu-nad-mybrsfc-lab.yaml` (ovs/dpdk on
+`br-sfc`, no IPAM — same shape as `mybrhbn`).

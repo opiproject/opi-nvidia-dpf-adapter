@@ -76,6 +76,9 @@ phase2() {
 phase3() {
   ensure_tenant_kubeconfig
   echo "=== Phase 3: ping-dpu (tenant) ==="
+  # Stock mybrsfc uses nv-ipam with no pool → sandbox fail. Lab NAD = mybrhbn
+  # shape (ovs/dpdk, no IPAM) on br-sfc; assign 10.10.10.x manually.
+  "$KUBECTL" --kubeconfig="${TENANT_KUBECONFIG}" apply -f "${DIR}/04a-dpu-nad-mybrsfc-lab.yaml"
   "$KUBECTL" --kubeconfig="${TENANT_KUBECONFIG}" apply -f "${DIR}/04-ping-dpu.yaml"
   "$KUBECTL" --kubeconfig="${TENANT_KUBECONFIG}" wait --for=condition=Ready pod/ping-dpu -n default --timeout=180s
   ok "ping-dpu Ready"
@@ -111,11 +114,14 @@ kubectl exec -it ping-host -n default -- bash -lc '
   ping -c3 10.10.10.1
 '
 
-If ping fails: VF representor and SF may not be L2-stitched yet
-(br-sfc is fail_mode=secure). Next options:
-  1) Add a DPUServiceChain port pair (vf label ↔ SF), or
-  2) Lab-only: on DPU `sudo ovs-vsctl set Bridge br-sfc fail_mode=standalone`
-     then retry ping (revert after: fail_mode=secure).
+If ping fails (Destination Host Unreachable): L2 not stitched.
+br-sfc is fail_mode=secure with an empty OF table → drop.
+Lab-only (dh5 PASS):
+  sudo ovs-vsctl set Bridge br-sfc fail_mode=standalone
+  sudo ovs-ofctl add-flow br-sfc 'priority=0,actions=NORMAL'   # required; standalone alone may leave empty flows
+  # FDB: sudo ovs-appctl fdb/show br-sfc  (want host VF MAC + ping-dpu MAC)
+Revert / durable path:
+  DPUServiceChain (vf: pf0vf10 ↔ SF), then fail_mode=secure (do not leave NORMAL forever).
 
 EOF
 }

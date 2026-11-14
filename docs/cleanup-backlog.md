@@ -24,7 +24,7 @@ Done in that pass (do not re-open without cause):
 | dh2-heavy normative docs | Pins and contracts still cite dh2 paste logs | Trim [api-versions.md](api-versions.md), [lcm-helm-client.md](lcm-helm-client.md), [lcm-preflight-deps.md](lcm-preflight-deps.md), [hybrid-integration-design.md](hybrid-integration-design.md), `config/versions.yaml` comments; archive pastes under `working-directory/` |
 | `go.mod` vs `versions.yaml` k8s module pins | Mixed `v0.36.0` / `v0.36.5` vs single `goModule` claim | List modules separately or align versions |
 | SFC lab gate | Mapping/tests done; GOAL-03 row still PENDING | Run `make lab-verify-sfc` on dh5; record PASS |
-| Host k3s Multus + SR-IOV for VF↔SF ping | Thick hand-roll NotReady; **recipe:** `docs/lab-multus-k3s.md` + `make lab-fix-multus-k3s` (`rke2-multus`) | Prove smoke `net1` on dh5; then Phase 3–4 ping |
+| Host k3s Multus + SR-IOV + VF↔SF ping | **dh5 PASS** (Multus not netns): M1 0b `rke2-multus`; `mybrsfc-lab` (no nv-ipam); lab L2=`standalone`+`NORMAL` | Durable: `DPUServiceChain` vf↔SF; revert `fail_mode=secure`; optional commit of lab samples/docs |
 | `.dockerignore` vs `/mappings` | Hit twice on dh5 — Dockerfile COPY needs mappings | Fixed `!config/mappings/**` + `make check-docker-context` gate before `docker-build` |
 | k3s missing `control-plane=true` | Known; caught again before Kamaji | `hack/lab-install-kamaji.sh` now labels nodes |
 

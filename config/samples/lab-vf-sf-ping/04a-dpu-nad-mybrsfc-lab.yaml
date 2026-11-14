@@ -1,0 +1,21 @@
+# Lab NAD: br-sfc SF attach without nv-ipam (manual IPs for ping).
+# Stock mybrsfc has ipam.type=nv-ipam with no pool → sandbox fail.
+# Shape matches mybrhbn (ovs + dpdk, no IPAM) but bridge=br-sfc.
+---
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: mybrsfc-lab
+  namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/resourceName: nvidia.com/bf_sf
+spec:
+  config: |
+    {
+      "cniVersion": "0.4.0",
+      "name": "mybrsfc-lab",
+      "type": "ovs",
+      "mtu": 1500,
+      "bridge": "br-sfc",
+      "interface_type": "dpdk"
+    }

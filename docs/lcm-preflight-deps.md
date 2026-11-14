@@ -57,7 +57,7 @@ not change lab host packages to force `Supported`.
 |---|---|---|
 | Missing Argo CD | `False/Blocked` `missing argo-cd` | Install Argo CD so `applications.argoproj.io` exists (DPF Helm prerequisites). Then the LCM reclassifies. |
 | Bad Argo namespaces | `False/Blocked` `missing argo-application-namespaces` | `make lab-fix-argo-app-namespaces` so the ConfigMap is `argocd,dpf-operator-system` (no brackets). Restart the Argo application-controller. |
-| Missing Multus NAD CRD | `False/Blocked` `missing multus` | Install Multus on the host so `networkattachmentdefinitions.k8s.cni.cncf.io` exists. Required for DPF network-function NADs → OPERATIONAL. |
+| Missing Multus NAD CRD | `False/Blocked` `missing multus` | Install Multus **before** DPF (`make lab-fix-multus-k3s` / [lab-multus-k3s.md](lab-multus-k3s.md)). CRD alone is not enough on k3s — use the careful `rke2-multus` recipe, not thick-as-primary. |
 | Missing cert-manager | `False/Blocked` `missing cert-manager` | Install cert-manager so `certificates.cert-manager.io` exists. |
 | Kubernetes v1.29 (or any non-1.36 minor) | `False/Blocked` names both versions | Upgrade the cluster to Kubernetes 1.36.x. This lab is already `v1.36.4+k3s1`. |
 | Unreachable API | `False/Blocked` `cannot reach the Kubernetes API` | Restore apiserver access / kubeconfig. The adapter does not retry an install while discovery fails. |
