@@ -274,6 +274,11 @@ lab-build-push-dpu-operator: ## Lab: amd64 build+push OPI dpu-operator images (n
 	@chmod +x ./hack/lab-build-push-dpu-operator-amd64.sh
 	./hack/lab-build-push-dpu-operator-amd64.sh
 
+.PHONY: lab-deploy-dpu-operator
+lab-deploy-dpu-operator: ## Lab: deploy OPI dpu-operator (CRD race + webhook + Ready gate; needs REGISTRY, DPU_OPERATOR_DIR).
+	@chmod +x ./hack/lab-deploy-dpu-operator.sh
+	./hack/lab-deploy-dpu-operator.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to
