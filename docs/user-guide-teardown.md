@@ -106,7 +106,8 @@ kubectl delete dataprocessingunit --all --ignore-not-found
 kubectl -n dpf-operator-system delete dpucluster --all --ignore-not-found
 kubectl -n dpf-operator-system delete secret dpu-cluster-1-admin-kubeconfig --ignore-not-found
 
-# 3) DPF Helm release (confirm name first)
+# 3) Stop Argo from recreating DPF in-cluster-* Deployments, then Helm uninstall
+kubectl delete applications.argoproj.io --all -A --ignore-not-found --wait=false 2>/dev/null || true
 helm -n dpf-operator-system list
 helm -n dpf-operator-system uninstall dpf-operator --ignore-not-found 2>/dev/null || true
 # NVIDIA chart keeps CRDs (helm.sh/resource-policy: keep) — expected.
