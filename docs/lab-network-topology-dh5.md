@@ -1,6 +1,7 @@
 # dh5 lab network (plain language)
 
-Companion to the in-chat one-picture diagram (orange = ping, purple = management).
+Companion to the in-chat one-picture diagram (orange = ping, purple = management).  
+Cluster inventory (pods, namespaces, CRs): [lab-cluster-inventory-dh5.md](lab-cluster-inventory-dh5.md).
 
 Only three kinds of things: **Bridge**, **Interface**, **Pod**.
 

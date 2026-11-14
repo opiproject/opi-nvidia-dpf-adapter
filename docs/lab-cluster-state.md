@@ -127,4 +127,13 @@ ip -br link | grep -E 'pf0vf|sf|br-'
 3. Keep the raw `lab-state-*` folder under `working-directory/` (or attach to a GOAL paste) as evidence.
 4. Never commit Secret contents — the script only lists secret **names**.
 
+## “Errors” that are normal in the dump
+
+| Message | Worry? |
+|---|---|
+| Tenant: `doesn't have a resource type "dpuoperatorconfig"` / `dpuservice` / `applications` / `helmchart` | **No** — those APIs exist only on **host** k3s. Script now skips them on tenant. |
+| `version difference … client (1.36) … server (1.34)` | **No** — known lab skew (stripped DPU kubelet vs host kubectl). |
+| `No resources found` on events / not-Running pods | **No** — empty is fine. |
+| Host pods `Completed` (`helm-install-multus`, traefik install jobs) | **No** — finished Jobs, not failures. |
+
 Related: [lab-network-topology-dh5.md](lab-network-topology-dh5.md).

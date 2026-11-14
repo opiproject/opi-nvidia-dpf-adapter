@@ -68,13 +68,21 @@ OPI_DPU:.status.allocatable.openshift\\.io/dpu \
     | tee "${dir}/08-nads.yaml" || true
   "${k[@]}" get crd 2>&1 | tee "${dir}/09-crds.txt" || true
 
-  # Host-only / DPF-heavy (harmless empty on tenant)
-  "${k[@]}" get dpuoperatorconfig,vendorprovider -A 2>&1 | tee "${dir}/10-opi.txt" || true
-  "${k[@]}" get dpfoperatorconfig,dpucluster,dpu,dpuflavor -A 2>&1 | tee "${dir}/11-dpf-core.txt" || true
-  "${k[@]}" get dpuservice,dpuserviceinterface,dpuservicechain,dpuservicetemplate -A 2>&1 \
-    | tee "${dir}/12-dpf-services.txt" || true
-  "${k[@]}" get applications.argoproj.io -A 2>&1 | tee "${dir}/13-argo-apps.txt" || true
-  "${k[@]}" -n kube-system get helmchart,helmchartconfig 2>&1 | tee "${dir}/14-helmcharts.txt" || true
+  # Host-only CRs (skip on tenant — those APIs live on host k3s only)
+  if [[ "${label}" == "host" ]]; then
+    "${k[@]}" get dpuoperatorconfig,vendorprovider -A 2>&1 | tee "${dir}/10-opi.txt" || true
+    "${k[@]}" get dpfoperatorconfig,dpucluster,dpu,dpuflavor -A 2>&1 | tee "${dir}/11-dpf-core.txt" || true
+    "${k[@]}" get dpuservice,dpuserviceinterface,dpuservicechain,dpuservicetemplate -A 2>&1 \
+      | tee "${dir}/12-dpf-services.txt" || true
+    "${k[@]}" get applications.argoproj.io -A 2>&1 | tee "${dir}/13-argo-apps.txt" || true
+    "${k[@]}" -n kube-system get helmchart,helmchartconfig 2>&1 | tee "${dir}/14-helmcharts.txt" || true
+  else
+    echo "skipped (host-only APIs)" | tee "${dir}/10-opi.txt"
+    echo "skipped (host-only APIs)" | tee "${dir}/11-dpf-core.txt"
+    echo "skipped (host-only APIs)" | tee "${dir}/12-dpf-services.txt"
+    echo "skipped (host-only APIs)" | tee "${dir}/13-argo-apps.txt"
+    echo "skipped (host-only APIs)" | tee "${dir}/14-helmcharts.txt"
+  fi
 
   # Events (last hour-ish noise — still useful)
   "${k[@]}" get events -A --sort-by=.lastTimestamp 2>&1 | tail -n 200 \
