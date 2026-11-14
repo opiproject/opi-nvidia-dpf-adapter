@@ -246,55 +246,46 @@ deploy-kind: ## Deploy mock VSP profile for kind/CI.
 undeploy: kustomize ## Undeploy controller (same DEPLOY_PROFILE as deploy).
 	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
 
+# Lab scripts: always `bash ./hack/...` (never chmod +x) so git mode stays clean on dh5.
 .PHONY: lab-k3s-join-surface
 lab-k3s-join-surface: ## One-shot: kubeadm-join surface on lab k3s (cluster-info, token, RBAC, optional Argo).
-	@chmod +x ./hack/lab-k3s-kubeadm-join-surface.sh
-	./hack/lab-k3s-kubeadm-join-surface.sh
+	bash ./hack/lab-k3s-kubeadm-join-surface.sh
 
 .PHONY: lab-kamaji
 lab-kamaji: ## Install Kamaji (DPF 26.4 prereq) for lab Kamaji-backed DPUCluster.
-	@chmod +x ./hack/lab-install-kamaji.sh
-	./hack/lab-install-kamaji.sh
+	bash ./hack/lab-install-kamaji.sh
 
 .PHONY: lab-fix-argo-app-namespaces
 lab-fix-argo-app-namespaces: ## Set Argo application.namespaces=argocd,dpf-operator-system (no brackets).
-	@chmod +x ./hack/lab-fix-argo-app-namespaces.sh
-	./hack/lab-fix-argo-app-namespaces.sh
+	bash ./hack/lab-fix-argo-app-namespaces.sh
 
 .PHONY: lab-verify-operational-prereqs
 lab-verify-operational-prereqs: ## Read-only: Multus + Argo namespaces + lab OVS flavor.
-	@chmod +x ./hack/lab-verify-operational-prereqs.sh
-	./hack/lab-verify-operational-prereqs.sh
+	bash ./hack/lab-verify-operational-prereqs.sh
 
 .PHONY: lab-verify-sfc
 lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
-	@chmod +x ./hack/lab-verify-sfc.sh
-	./hack/lab-verify-sfc.sh
+	bash ./hack/lab-verify-sfc.sh
 
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
-	@chmod +x ./hack/lab-strip-bf-kubelet-config.sh
-	./hack/lab-strip-bf-kubelet-config.sh
+	bash ./hack/lab-strip-bf-kubelet-config.sh
 
 .PHONY: lab-build-push-dpu-operator
 lab-build-push-dpu-operator: ## Lab: amd64 build+push OPI dpu-operator images (needs REGISTRY, DPU_OPERATOR_DIR).
-	@chmod +x ./hack/lab-build-push-dpu-operator-amd64.sh
-	./hack/lab-build-push-dpu-operator-amd64.sh
+	bash ./hack/lab-build-push-dpu-operator-amd64.sh
 
 .PHONY: lab-deploy-dpu-operator
 lab-deploy-dpu-operator: ## Lab: deploy OPI dpu-operator (CRD race + webhook + Ready gate; needs REGISTRY, DPU_OPERATOR_DIR).
-	@chmod +x ./hack/lab-deploy-dpu-operator.sh
-	./hack/lab-deploy-dpu-operator.sh
+	bash ./hack/lab-deploy-dpu-operator.sh
 
 .PHONY: lab-teardown-full
 lab-teardown-full: ## Lab: Levels A–E full reset (stops before Create; keeps cert-manager/Argo/NFD/Multus).
-	@chmod +x ./hack/lab-teardown-full.sh
-	./hack/lab-teardown-full.sh
+	bash ./hack/lab-teardown-full.sh
 
 .PHONY: lab-bringup-pre-create
 lab-bringup-pre-create: ## Lab: clean→flavor (dpu-operator+adapter+LCM+Kamaji+DPUCluster); STOPS before Create/reboot.
-	@chmod +x ./hack/lab-bringup-pre-create.sh
-	./hack/lab-bringup-pre-create.sh
+	bash ./hack/lab-bringup-pre-create.sh
 
 ##@ Dependencies
 
