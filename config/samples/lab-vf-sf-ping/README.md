@@ -2,70 +2,39 @@
 
 ## Goal
 
-Prove dataplane: host pod `net1` (VF) ↔ DPU pod `net1` (SF), not flannel/OOB.
+Prove dataplane: host pod `net1` (VF via **Multus + SR-IOV**) ↔ DPU pod
+`net1` (SF). No manual `ip netns` moves when Multus is healthy.
 
-## What went wrong on dh5 (Multus) — read this first
+## Multus on k3s — careful recipe
 
-Host **k3s does support Multus + SR-IOV**. The failure was **how Multus was wired**, not a k3s limitation.
+**Full write-up:** [`docs/lab-multus-k3s.md`](../../../docs/lab-multus-k3s.md)
 
-### Root causes (in order)
-
-1. **Multus was already broken for days** (`CrashLoopBackOff`) with
-   `too many open files` (inotify) and `clusterNetwork` pointing at
-   **podman** (`87-podman-bridge.conflist`) instead of **flannel**.
-2. **NAD CRD ≠ Multus working.** OPI created `NetworkAttachmentDefinition`
-   objects; that does not mean kubelet invokes Multus for secondary NICs.
-3. **k3s CNI dir ≠ `/etc/cni/net.d`.**  
-   - Thick Multus DS mounts **`/etc/cni/net.d`**.  
-   - k3s kubelet loads CNI from  
-     **`/var/lib/rancher/k3s/agent/etc/cni/net.d/`**.  
-   Editing only `/etc/cni/net.d/00-multus.conf` does not change what k3s uses.
-4. **Putting `00-multus.conflist` into the k3s CNI dir without
-   `multus-shim` in `/var/lib/rancher/k3s/data/cni/`** made the node
-   **NotReady** (`cni plugin not initialized` /
-   `failed to find plugin "multus-shim"`).
-
-### Recovery that worked
+**Summary:** use official k3s **`rke2-multus`** HelmChart with
+`confDir` / `binDir` set to k3s paths — **not** hand-rolled thick
+`multus-shim` under `/etc/cni/net.d` (that caused NotReady on dh5).
 
 ```bash
-# Restore flannel-only primary CNI
-mv /var/lib/rancher/k3s/agent/etc/cni/net.d/00-multus.conflist \
-   /var/lib/rancher/k3s/agent/etc/cni/net.d/00-multus.conflist.bak
-systemctl restart k3s
-# wait until: kubectl get node → Ready
-```
-
-### Correct Multus-on-k3s (automated)
-
-```bash
-# On dh5 as root, after git pull:
-make lab-fix-multus-k3s
-# if node NotReady, script auto-rollbacks; or:
-# make lab-fix-multus-k3s   # then: bash ./hack/lab-fix-multus-k3s.sh rollback
-```
-
-Script order: inotify → flannel for thick Multus → Multus Ready →
-**copy `multus-shim`+`sriov` into k3s `data/cni` FIRST** → write
-`00-multus.conflist` → restart k3s → require node Ready (else rollback).
-
-Then clean `ping-host`:
-
-```bash
-kubectl delete pod ping-host -n default --ignore-not-found
+# node must be Ready / flannel-only
+bash ./hack/lab-fix-multus-k3s.sh rollback   # if unsure
+make lab-fix-multus-k3s                       # rke2-multus + Ready watch + VF smoke
 kubectl apply -f config/samples/lab-vf-sf-ping/03-ping-host.yaml
 kubectl exec ping-host -n default -- ip -br link   # want net1
 ```
 
-## Phases
+## What went wrong before (do not repeat)
+
+1. NAD CRD ≠ working Multus  
+2. Thick Multus configured in `/etc/cni/net.d` while k3s uses  
+   `/var/lib/rancher/k3s/agent/etc/cni/net.d/`  
+3. Enabled Multus primary without binaries in `/var/lib/rancher/k3s/data/cni`  
+4. Thick shim→daemon race → NotReady  
+
+## Phases after Multus is green
 
 ```bash
-PHASE=1 make lab-vf-sf-ping   # host SR-IOV device plugin + sriov CNI + NAD
-# Phase 2: prefer Multus when fixed; else manual netns move (see hack comments)
-PHASE=3 make lab-vf-sf-ping   # ping-dpu on tenant (mybrsfc SF)
-PHASE=4 make lab-vf-sf-ping   # DPUServiceInterface pf0vf10
+PHASE=1 make lab-vf-sf-ping   # device plugin + sriov CNI + NAD (once)
+make lab-fix-multus-k3s       # careful Multus
+# ping-host via 03-ping-host.yaml (Multus)
+PHASE=3 make lab-vf-sf-ping   # ping-dpu SF
+PHASE=4 make lab-vf-sf-ping   # pf0vf10 DPUServiceInterface
 ```
-
-## Related docs
-
-- SFC / HBN gate: `docs/user-guide-milestone-03-create.md` Step 9
-- Script: `hack/lab-vf-sf-ping.sh`

@@ -257,7 +257,7 @@ All Pass criteria rows green. Lab details:
 | Multus `NAD default not found` / `deviceID is not set` | Interface network **`dpf-operator-system/mybrhbn`** + Helm **`values.resources.nvidia.com/bf_sf`** |
 | Mapping overwrites live patches | Redeploy adapter so ConfigMap `/mappings` has the fixed FieldMapping |
 | Adapter `unknown field "status.conditions"`; no `DPFReady` | Live OPI SFC CRD has empty `status`; `lab-verify-sfc` applies `test/e2e/crds/opi/config.openshift.io_servicefunctionchains.yaml` |
-| Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | k3s CNI dir ≠ `/etc/cni/net.d`; need `multus-shim` in `…/data/cni` **before** `00-multus.conflist`. See `config/samples/lab-vf-sf-ping/README.md` |
+| Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | Use **careful recipe** `docs/lab-multus-k3s.md` / `make lab-fix-multus-k3s` (`rke2-multus` + k3s CNI paths). Do **not** hand-roll thick `multus-shim` as primary. |
 | Host NAD exists but no `openshift.io/dpu` / no SR-IOV allocatable | NAD CRD alone is not enough — need a working device plugin + Multus (or lab netns move) |
 
 Prereqs: `make lab-verify-operational-prereqs`, adapter Running with current mappings, then:

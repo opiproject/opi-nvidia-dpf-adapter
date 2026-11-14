@@ -272,7 +272,7 @@ lab-vf-sf-ping: ## Lab: host VF10 + DPU SF ping-pair (PHASE=all|1|2|3|4).
 	bash ./hack/lab-vf-sf-ping.sh
 
 .PHONY: lab-fix-multus-k3s
-lab-fix-multus-k3s: ## Lab: enable Multus as k3s primary CNI (safe order; rollback target).
+lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/lab-multus-k3s.md).
 	bash ./hack/lab-fix-multus-k3s.sh
 
 .PHONY: lab-strip-bf-kubelet-config
