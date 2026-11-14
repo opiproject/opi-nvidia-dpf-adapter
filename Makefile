@@ -286,6 +286,11 @@ lab-deploy-dpu-operator: ## Lab: deploy OPI dpu-operator (CRD race + webhook + R
 	@chmod +x ./hack/lab-deploy-dpu-operator.sh
 	./hack/lab-deploy-dpu-operator.sh
 
+.PHONY: lab-teardown-full
+lab-teardown-full: ## Lab: Levels A–E full reset (stops before Create; keeps cert-manager/Argo/NFD/Multus).
+	@chmod +x ./hack/lab-teardown-full.sh
+	./hack/lab-teardown-full.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to
