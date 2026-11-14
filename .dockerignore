@@ -12,6 +12,12 @@
 !pkg/
 !pkg/**
 
+# FieldMappings baked into the image at /mappings (see Dockerfile).
+# Parent dirs must be un-ignored before nested files.
+!config/
+!config/mappings/
+!config/mappings/**
+
 # Drop tests from the image context
 **/*_test.go
 **/testdata/

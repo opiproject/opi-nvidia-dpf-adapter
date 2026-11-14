@@ -157,12 +157,19 @@ Lab helpers stay out of SFC PR #8.
 
 ```bash
 cd ~/opi-nvidia-dpf-adapter
-export IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
+export IMG=docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e   # change tag as needed
+docker login docker.io   # or: CONTAINER_TOOL=podman podman login docker.io
 make docker-build docker-push IMG=$IMG
+# If build fails: COPY config/mappings — ensure .dockerignore un-ignores
+# config/mappings/** (required for /mappings in the image).
+# Gate before deploy — ImagePullBackOff means push failed:
+docker manifest inspect "$IMG" >/dev/null && echo "OK Hub $IMG" \
+  || skopeo inspect --override-os linux --override-arch amd64 \
+       "docker://${IMG#docker.io/}" >/dev/null && echo "OK Hub $IMG"
 make deploy IMG=$IMG          # DEPLOY_PROFILE=lab (hardware VSP + NFD rule)
 
 kubectl -n opi-nvidia-dpf-adapter-system rollout status \
-  deploy/opi-nvidia-dpf-adapter-controller-manager
+  deploy/opi-nvidia-dpf-adapter-controller-manager --timeout=300s
 kubectl -n opi-nvidia-dpf-adapter-system get pods \
   -l app.kubernetes.io/component=vsp -o wide
 # Want: 1/1, container=vsp only
@@ -170,7 +177,8 @@ kubectl get nodefeaturerule opi-nvidia-bluefield-profile
 ```
 
 **Manual / customization after this step:** Kind/CI uses `make deploy-kind`.
-Image must match `$IMG` on the Deployment.
+Image must match `$IMG` on the Deployment. Do **not** wait on
+`ImagePullBackOff` — fix Hub tag / login / push first.
 
 ---
 

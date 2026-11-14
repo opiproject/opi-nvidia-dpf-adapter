@@ -169,8 +169,15 @@ run: manifests generate fmt vet ## Run a controller from your host.
 # If you wish to build the manager image targeting other platforms you can use the --platform flag.
 # (i.e. docker build --platform linux/arm64). However, you must enable docker buildKit for it.
 # More info: https://docs.docker.com/develop/develop-images/build_enhancements/
+.PHONY: check-docker-context
+check-docker-context: ## Fail fast if .dockerignore drops FieldMappings (image COPY /mappings).
+	@test -f config/mappings/dataprocessingunit.yaml
+	@test -f config/mappings/servicefunctionchain.yaml
+	@grep -E '^!config/mappings/\*\*$$|^!config/mappings/\*$$' .dockerignore >/dev/null \
+		|| { echo "ERROR: .dockerignore must contain '!config/mappings/**' (Dockerfile COPY /mappings)"; exit 1; }
+
 .PHONY: docker-build
-docker-build: ## Build docker image with the manager, VSP, and OPI daemon binaries.
+docker-build: check-docker-context ## Build docker image with the manager, VSP, and OPI daemon binaries.
 	$(CONTAINER_TOOL) build -t ${IMG} .
 
 .PHONY: docker-push
