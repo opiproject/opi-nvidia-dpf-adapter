@@ -279,6 +279,10 @@ lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/la
 lab-collect-cluster-state: ## Lab: dump host k3s + DPU tenant inventory (docs/lab-cluster-state.md).
 	bash ./hack/lab-collect-cluster-state.sh
 
+.PHONY: lab-push-ping-sf-chart
+lab-push-ping-sf-chart: ## Lab: helm package+push ping-sf chart (needs REGISTRY=docker.io/<user>).
+	bash ./hack/lab-push-ping-sf-chart.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	bash ./hack/lab-strip-bf-kubelet-config.sh

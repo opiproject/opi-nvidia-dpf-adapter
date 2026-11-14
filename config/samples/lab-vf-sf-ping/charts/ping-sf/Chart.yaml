@@ -1,0 +1,8 @@
+apiVersion: v2
+name: ping-sf
+description: Lab DPUService — privileged sleep pod with one bf_sf for VF↔SF chain
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+annotations:
+  dpu.nvidia.com/doca-version: ">=2.9.0"

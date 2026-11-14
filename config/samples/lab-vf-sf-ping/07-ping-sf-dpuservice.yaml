@@ -1,0 +1,66 @@
+# Lab DPUService SF side for automatic VF↔SF chain (option B).
+#
+# Prerequisites:
+#   1) Tenant NAD default/mybrsfc-lab (04a) applied on DPU cluster
+#   2) Chart pushed: REGISTRY=docker.io/<user> make lab-push-ping-sf-chart
+#   3) 05-vf-interface.yaml (pf0vf10-rep) on host
+#
+# Host:
+#   export REGISTRY=docker.io/sknrao   # must match pushed chart
+#   # edit helmChart.source.repoURL below if needed, then:
+#   kubectl apply -f config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml
+#   kubectl apply -f config/samples/lab-vf-sf-ping/08-vf-to-ping-sf-chain.yaml
+#
+# Expect: DPUService/ping-sf Ready, interface Ready, chain Ready,
+#         tenant pod with net1, br-sfc flows under fail_mode=secure.
+---
+apiVersion: svc.dpu.nvidia.com/v1alpha1
+kind: DPUServiceInterface
+metadata:
+  name: ping-sf-ifc
+  namespace: default
+spec:
+  template:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: ping-sf
+        spec:
+          interfaceType: service
+          service:
+            serviceID: ping-sf
+            interfaceName: net1
+            network: default/mybrsfc-lab
+---
+apiVersion: svc.dpu.nvidia.com/v1alpha1
+kind: DPUService
+metadata:
+  name: ping-sf
+  namespace: default
+spec:
+  serviceID: ping-sf
+  interfaces:
+    - ping-sf-ifc
+  paused: false
+  security:
+    privileged: true
+  helmChart:
+    source:
+      # OCI chart from: make lab-push-ping-sf-chart
+      # Override REGISTRY before apply if different.
+      repoURL: oci://docker.io/sknrao/opi-lab-charts
+      chart: ping-sf
+      version: 0.1.0
+  serviceDaemonSet:
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+    labels:
+      dpuservice.dpu.nvidia.com/name: ping-sf
+      app: ping-sf
+    annotations:
+      dpuservice.dpu.nvidia.com/name: ping-sf
+    resources:
+      nvidia.com/bf_sf: "1"

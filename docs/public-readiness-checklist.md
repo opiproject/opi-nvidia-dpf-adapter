@@ -5,7 +5,7 @@ Assume **dpu-operator patches are merged**.
 | # | Goal | What to do | Status |
 |---|---|---|---|
 | 1 | OPI HBN/SFC path | `VERIFY_ONLY=1 make lab-verify-sfc` → PASS | **Done** |
-| 2 | Automatic `br-sfc` flows for VF↔… (no manual `NORMAL`) | See below | Pending / optional for v0.1 |
+| 2 | Automatic `br-sfc` flows (no manual `NORMAL`) | **Proven:** `vf10-to-hbn` Ready + flows under `fail_mode=secure`. Optional later: same pattern for a ping **DPUService** (not raw Multus `ping-dpu`) | **Mechanism done**; full ping-via-chain optional |
 | 3 | Lab bridge cleanup | Lab only — not a release task | — |
 | 4 | Images | **Use proper version tags** (e.g. `:v0.1.0`), not lab tags like `:spi-sfc-e2e` | Pending |
 | 5 | OPI docs | How to enable NVIDIA + which image tag | Pending |

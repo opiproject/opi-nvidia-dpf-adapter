@@ -70,8 +70,55 @@ kubectl exec -it ping-host -n default -- ping -c5 10.10.10.1
 # FDB should show host VF MAC 0e:2b:b7:… and ping-dpu 1e:5c:a0:…
 ```
 
-**Durable:** `DPUServiceChain` ports `vf: pf0vf10` ↔ SF, then
-`fail_mode=secure` again. Do **not** leave NORMAL forever.
+**Durable (proven on dh5):** `06-vf-to-hbn-chain.yaml` — chain
+`vf: pf0vf10` ↔ `service: hbn`. sfc-controller programs `br-sfc`; works with
+`fail_mode=secure` (no manual `NORMAL`).
+
+### “DPUService SF side” — what to do
+
+Raw Multus pod `ping-dpu` puts an SF on `br-sfc`, but **sfc-controller
+will not chain it**. A chain only matches **`DPUServiceInterface`** labels.
+For an SF that must be `interfaceType: service` tied to a **`DPUService`**.
+
+| Step | Object | Purpose |
+|---|---|---|
+| 1 | **`DPUService`** (needs a **Helm chart** with one DaemonSet) | Runs the app on the DPU; `serviceDaemonSet.resources` includes `nvidia.com/bf_sf: "1"` |
+| 2 | **`DPUServiceInterface`** `interfaceType: service` | Declares SF: `serviceID` + `interfaceName` + `network` (e.g. `default/mybrsfc-lab`); **labels** e.g. `app: ping-sf` |
+| 3 | Point `DPUService.spec.interfaces` at that interface name | Links service ↔ SF |
+| 4 | **`DPUServiceChain`** | Same as `06-vf-to-hbn-chain.yaml` but second port `matchLabels: {app: ping-sf}` |
+
+DPF requires `spec.helmChart` on every `DPUService` — you cannot attach a
+naked Pod. Options:
+
+1. **Already done:** chain VF → **HBN** (`06-vf-to-hbn-chain.yaml`) — proves automation.  
+2. **Option B (in-tree now):** tiny chart `charts/ping-sf` + `07`/`08` YAMLs — see below.  
+3. **Defer:** keep Multus `ping-dpu` + lab `NORMAL` only as a fallback demo.
+
+#### Option B — run it
+
+```bash
+# 0) Laptop/dh5 with helm + registry login
+export REGISTRY=docker.io/sknrao
+make lab-push-ping-sf-chart
+# edit 07-ping-sf-dpuservice.yaml repoURL if REGISTRY ≠ sknrao
+
+# 1) Tenant NAD (if missing)
+kubectl --kubeconfig=/tmp/dpu-cluster.kubeconfig apply \
+  -f config/samples/lab-vf-sf-ping/04a-dpu-nad-mybrsfc-lab.yaml
+
+# 2) Host
+unset KUBECONFIG
+kubectl apply -f config/samples/lab-vf-sf-ping/05-vf-interface.yaml
+kubectl apply -f config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml
+kubectl apply -f config/samples/lab-vf-sf-ping/08-vf-to-ping-sf-chain.yaml
+
+kubectl get dpuservice,dpuserviceinterface,dpuservicechain -n default
+# want ping-sf / ping-sf-ifc / vf10-to-ping-sf Ready
+
+# 3) DPU: flows under secure; pod has net1
+# kubectl --kubeconfig=/tmp/dpu-cluster.kubeconfig get pods -A | grep ping
+# ssh DPU: sudo ovs-ofctl dump-flows br-sfc | head
+```
 
 ### Phase 3 NAD note
 

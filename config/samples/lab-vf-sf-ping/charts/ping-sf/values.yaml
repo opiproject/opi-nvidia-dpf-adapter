@@ -1,0 +1,24 @@
+image:
+  repository: nicolaka/netshoot
+  tag: latest
+  pullPolicy: IfNotPresent
+
+podSecurityContext: {}
+
+securityContext:
+  privileged: true
+
+serviceDaemonSet:
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  labels: {}
+  annotations: {}
+  nodeSelector: {}
+  # DPF injects / overrides; default one SF for the chain
+  resources:
+    nvidia.com/bf_sf: "1"
+
+tolerations: []
+imagePullSecrets: []

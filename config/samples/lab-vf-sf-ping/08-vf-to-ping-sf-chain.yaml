@@ -1,0 +1,21 @@
+# Chain host VF10 ↔ ping-sf DPUService SF (automatic br-sfc flows).
+# Apply after 05-vf-interface.yaml + 07-ping-sf-dpuservice.yaml are Ready.
+---
+apiVersion: svc.dpu.nvidia.com/v1alpha1
+kind: DPUServiceChain
+metadata:
+  name: vf10-to-ping-sf
+  namespace: default
+spec:
+  template:
+    spec:
+      template:
+        spec:
+          switches:
+            - ports:
+                - serviceInterface:
+                    matchLabels:
+                      vf: pf0vf10
+                - serviceInterface:
+                    matchLabels:
+                      app: ping-sf
