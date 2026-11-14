@@ -21,6 +21,7 @@
 | [lab-network-topology-dh5.md](lab-network-topology-dh5.md) | dh5 OOB vs dataplane + VF↔SF ping path |
 | [lab-cluster-state.md](lab-cluster-state.md) | What to keep for host + DPU k8s inventory; `make`/script collect |
 | [lab-cluster-inventory-dh5.md](lab-cluster-inventory-dh5.md) | **Clean summary** of dh5 host + tenant state (from lab-state dump) |
+| [public-readiness-checklist.md](public-readiness-checklist.md) | Before public NVIDIA claim — plain “what to do” list |
 | [cleanup-backlog.md](cleanup-backlog.md) | Remaining hygiene after NVIDIA-only cleanup |
 
 Lab samples: `config/samples/lab-vf-sf-ping/` (host VF ↔ DPU SF ping; Multus + L2 stitch).  
