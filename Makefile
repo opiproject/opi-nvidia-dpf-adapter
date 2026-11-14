@@ -291,6 +291,11 @@ lab-teardown-full: ## Lab: Levels A–E full reset (stops before Create; keeps c
 	@chmod +x ./hack/lab-teardown-full.sh
 	./hack/lab-teardown-full.sh
 
+.PHONY: lab-bringup-pre-create
+lab-bringup-pre-create: ## Lab: clean→flavor (dpu-operator+adapter+LCM+Kamaji+DPUCluster); STOPS before Create/reboot.
+	@chmod +x ./hack/lab-bringup-pre-create.sh
+	./hack/lab-bringup-pre-create.sh
+
 ##@ Dependencies
 
 ## Location to install dependencies to
