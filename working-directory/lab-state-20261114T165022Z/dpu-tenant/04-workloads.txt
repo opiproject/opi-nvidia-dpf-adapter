@@ -1,0 +1,14 @@
+NAMESPACE     NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+kube-system   deployment.apps/coredns   2/2     2            2           7h53m
+
+NAMESPACE             NAME                                                        DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR                                     AGE
+default               daemonset.apps/dpu-cluster-1-hbn-ds                         1         1         1       1            1           <none>                                            4h40m
+dpf-operator-system   daemonset.apps/dpu-cluster-1-cni-installer                  1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/dpu-cluster-1-node-problem-detector          1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/dpu-cluster-1-nvidia-k8s-ipam-node-node-ds   1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/dpu-cluster-1-ovs-cni-arm64                  1         1         1       1            1           kubernetes.io/arch=arm64,kubernetes.io/os=linux   7h53m
+dpf-operator-system   daemonset.apps/dpu-cluster-1-sfc-controller-node-ds         1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/kube-flannel-ds                              1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/kube-multus-ds                               1         1         1       1            1           <none>                                            7h53m
+dpf-operator-system   daemonset.apps/kube-sriov-device-plugin                     1         1         1       1            1           <none>                                            7h53m
+kube-system           daemonset.apps/kube-proxy                                   1         1         1       1            1           kubernetes.io/os=linux                            7h53m

@@ -1,0 +1,11 @@
+NAMESPACE             NAME                                                          READY   PHASE     AGE
+dpf-operator-system   dpfoperatorconfig.operator.dpu.nvidia.com/dpfoperatorconfig   True    Success   7h54m
+
+NAMESPACE             NAME                                                   READY   PHASE   TYPE     MAXNODES   VERSION   NODESCOUNT   AGE
+dpf-operator-system   dpucluster.provisioning.dpu.nvidia.com/dpu-cluster-1   True    Ready   kamaji   10         v1.34.0   1            7h53m
+
+NAMESPACE             NAME                                              READY   OPERATIONAL   PHASE   AGE
+dpf-operator-system   dpu.provisioning.dpu.nvidia.com/dh5-bluefield-3   True    True          Ready   6h31m
+
+NAMESPACE             NAME                                                       AGE
+dpf-operator-system   dpuflavor.provisioning.dpu.nvidia.com/dpf-lab-ovs-flavor   7h53m

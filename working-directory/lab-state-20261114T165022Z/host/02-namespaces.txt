@@ -1,0 +1,13 @@
+NAME                            STATUS   AGE
+argocd                          Active   2d10h
+cert-manager                    Active   2d10h
+default                         Active   2d10h
+dpf-operator-system             Active   2d9h
+kamaji-system                   Active   2d10h
+kube-node-lease                 Active   2d10h
+kube-public                     Active   2d10h
+kube-system                     Active   2d10h
+node-feature-discovery          Active   2d10h
+openshift-dpu-operator          Active   8h
+opi-nvidia-dpf-adapter-system   Active   7h55m
+sriov-device-plugin             Active   3h31m

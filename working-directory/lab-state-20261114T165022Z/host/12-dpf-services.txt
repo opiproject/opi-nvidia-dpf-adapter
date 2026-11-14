@@ -1,0 +1,22 @@
+NAMESPACE             NAME                                                                  READY   PHASE     AGE
+default               dpuservice.svc.dpu.nvidia.com/hbn                                     True    Success   4h40m
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/cni-installer                           True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/flannel                                 True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/kube-state-metrics-52111ffde9           True    Success   7h53m
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/kube-state-metrics-rbac                 True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/multus                                  True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/node-problem-detector                   True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/nvidia-k8s-ipam-52111ffde9              True    Success   7h53m
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/nvidia-k8s-ipam-node                    True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/ovs-cni                                 True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/servicechainset-controller-52111ffde9   True    Success   7h53m
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/servicechainset-rbac-and-crds           True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/sfc-controller                          True    Success   2d9h
+dpf-operator-system   dpuservice.svc.dpu.nvidia.com/sriov-device-plugin                     True    Success   2d9h
+
+NAMESPACE   NAME                                                 IFTYPE    IFNAME   READY   REASON    AGE
+default     dpuserviceinterface.svc.dpu.nvidia.com/hbn-ifc       service   net0     True    Success   4h40m
+default     dpuserviceinterface.svc.dpu.nvidia.com/pf0vf10-rep   vf                 True    Success   160m
+
+NAMESPACE   NAME                                               READY   REASON    AGE
+default     dpuservicechain.svc.dpu.nvidia.com/hbn-lab-chain   True    Success   4h40m

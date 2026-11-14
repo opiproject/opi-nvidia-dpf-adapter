@@ -1,0 +1,5 @@
+NAME                                                        STATUS
+dpuoperatorconfig.config.openshift.io/dpu-operator-config   ComponentsReady
+
+NAME                                        VENDOR   AVAILABLE
+vendorprovider.config.openshift.io/nvidia   nvidia   True

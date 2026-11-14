@@ -1,0 +1,4 @@
+NAME                                   REPO                             CHART                                                                      VERSION   TARGETNAMESPACE   BOOTSTRAP   FAILED
+helmchart.helm.cattle.io/multus        https://rke2-charts.rancher.io   rke2-multus                                                                          kube-system                   False
+helmchart.helm.cattle.io/traefik                                        https://%{KUBERNETES_API}%/static/charts/traefik-40.1.4+up40.1.0.tgz                                               False
+helmchart.helm.cattle.io/traefik-crd                                    https://%{KUBERNETES_API}%/static/charts/traefik-crd-40.1.4+up40.1.0.tgz                                           False

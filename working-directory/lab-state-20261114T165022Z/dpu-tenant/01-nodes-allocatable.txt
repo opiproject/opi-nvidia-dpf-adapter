@@ -1,0 +1,2 @@
+NAME              CPU   MEM          MLNX_SRIOV   BF_SF   OPI_DPU
+dh5-bluefield-3   16    25847836Ki   <none>       19      <none>

@@ -1,0 +1,6 @@
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAMESPACE             NAME                                  ENDPOINTS                                               AGE
+default               dpu-cluster-1-hbn                     10.244.0.69:8765                                        4h40m
+default               kubernetes                            172.22.1.200:32649                                      7h53m
+dpf-operator-system   dpu-cluster-1-node-problem-detector   172.22.222.8:20257                                      7h53m
+kube-system           kube-dns                              10.244.0.3:53,10.244.0.4:53,10.244.0.3:53 + 3 more...   7h53m

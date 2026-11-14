@@ -1,0 +1,14 @@
+NAMESPACE             NAME                                               READY   STATUS    RESTARTS   AGE     IP             NODE              NOMINATED NODE   READINESS GATES
+default               dpu-cluster-1-hbn-ds-vsmcg                         2/2     Running   0          4h40m   10.244.0.69    dh5-bluefield-3   <none>           <none>
+default               ping-dpu                                           1/1     Running   0          156m    10.244.0.105   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   dpu-cluster-1-cni-installer-t7529                  1/1     Running   0          5h50m   10.244.0.5     dh5-bluefield-3   <none>           <none>
+dpf-operator-system   dpu-cluster-1-node-problem-detector-njhmv          1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   dpu-cluster-1-nvidia-k8s-ipam-node-node-ds-mpm4b   1/1     Running   0          5h50m   10.244.0.2     dh5-bluefield-3   <none>           <none>
+dpf-operator-system   dpu-cluster-1-ovs-cni-arm64-9w45k                  1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   dpu-cluster-1-sfc-controller-node-ds-5bmvd         1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   kube-flannel-ds-zbqbh                              1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   kube-multus-ds-pw9qk                               1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+dpf-operator-system   kube-sriov-device-plugin-5m6th                     1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>
+kube-system           coredns-7bbb8c9cdb-scxc5                           1/1     Running   0          7h53m   10.244.0.4     dh5-bluefield-3   <none>           <none>
+kube-system           coredns-7bbb8c9cdb-vrd5l                           1/1     Running   0          7h53m   10.244.0.3     dh5-bluefield-3   <none>           <none>
+kube-system           kube-proxy-58srj                                   1/1     Running   0          5h50m   172.22.222.8   dh5-bluefield-3   <none>           <none>

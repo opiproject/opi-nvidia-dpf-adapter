@@ -1,0 +1,203 @@
+ubuntu@dh5-bluefield-3:~$ sudo ovs-vsctl list-br
+  sudo ovs-vsctl list-ports br-sfc
+  sudo ovs-vsctl list-ports br-hbn
+  sudo ovs-vsctl show
+  ip -br link
+sudo: unable to resolve host dh5-bluefield-3: Temporary failure in name resolution
+br-hbn
+br-sfc
+sudo: unable to resolve host dh5-bluefield-3: Temporary failure in name resolution
+en3f0pf0sf16
+p0
+pen3f0pf0sf17brsfc
+pf0vf10
+sudo: unable to resolve host dh5-bluefield-3: Temporary failure in name resolution
+en3f0pf0sf17
+pen3f0pf0sf17brhbn
+vxlan0
+sudo: unable to resolve host dh5-bluefield-3: Temporary failure in name resolution
+f3f1cd24-db70-4966-b8c8-139f327eb68a
+    Bridge br-sfc
+        fail_mode: standalone
+        datapath_type: netdev
+        Port en3f0pf0sf16
+            Interface en3f0pf0sf16
+                type: dpdk
+        Port pen3f0pf0sf17brsfc
+            Interface pen3f0pf0sf17brsfc
+                type: patch
+                options: {peer=pen3f0pf0sf17brhbn}
+        Port p0
+            Interface p0
+                type: dpdk
+        Port br-sfc
+            Interface br-sfc
+                type: internal
+        Port pf0vf10
+            Interface pf0vf10
+                type: dpdk
+    Bridge br-hbn
+        fail_mode: secure
+        datapath_type: netdev
+        Port vxlan0
+            Interface vxlan0
+                type: vxlan
+                options: {explicit="true", remote_ip=flow, tos=inherit}
+        Port en3f0pf0sf17
+            Interface en3f0pf0sf17
+                type: dpdk
+        Port pen3f0pf0sf17brhbn
+            Interface pen3f0pf0sf17brhbn
+                type: patch
+                options: {peer=pen3f0pf0sf17brsfc}
+    ovs_version: "3.4.0040"
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+oob_net0         UP             9c:63:c0:e4:b7:f4 <BROADCAST,MULTICAST,UP,LOWER_UP>
+tmfifo_net0      UP             00:1a:ca:ff:ff:01 <BROADCAST,MULTICAST,UP,LOWER_UP>
+p0               UP             9c:63:c0:e4:b7:e0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+p1               UP             9c:63:c0:e4:b7:e1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+br-comm-ch       UP             ce:a6:c4:00:d1:71 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0hpf           UP             de:84:f5:1e:97:a8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1hpf           UP             de:5e:db:85:c0:7d <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf0      UP             12:6d:67:1f:43:5d <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf1      UP             c6:53:26:62:3b:00 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf2      UP             5a:c7:7a:87:2f:ae <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethc837647c@if2 UP             be:40:33:89:5e:23 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf3      UP             7e:47:c4:bf:f2:8d <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf4      UP             72:c3:68:0f:27:f8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf5      UP             9e:dc:f7:f3:6b:33 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf6      UP             b6:98:fd:24:2f:0e <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf7      UP             42:1a:40:ec:74:60 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf8      UP             f2:f3:50:46:b7:c4 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf9      UP             ce:ee:b9:0a:7d:2a <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf10     UP             0e:51:f0:ed:22:7e <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf11     UP             26:6d:aa:7c:f3:13 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf12     UP             c6:c8:c6:f4:3a:24 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf13     UP             8e:54:c6:96:37:95 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf14     UP             8e:89:a1:c4:ed:07 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf15     UP             ee:c6:99:61:57:9c <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf16     UP             1e:f5:c2:39:78:69 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf17     UP             56:07:8f:b6:8a:9e <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf18     UP             06:3e:47:e7:7c:a0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+en3f0pf0sf19     UP             56:d7:b1:d6:62:1d <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf0           UP             6a:79:cc:ac:3d:35 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf1           UP             0a:96:ee:a0:e7:6a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf2           UP             72:e5:a8:ca:49:f1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf3           UP             12:a5:3d:a1:fb:f1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf4           UP             ba:f3:e2:9c:00:10 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf5           UP             ca:da:cf:21:47:d8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf6           UP             66:58:ce:96:bf:75 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf7           UP             7a:6b:a5:b0:df:6a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf8           UP             7e:7c:ad:5d:1d:cc <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf9           UP             9e:ea:dd:3e:42:0c <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf10          UP             aa:1d:f2:38:f6:a7 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf11          UP             fa:15:59:81:b0:c6 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf12          UP             2a:04:b6:a3:01:45 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf13          UP             96:2d:4c:1e:60:17 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf14          UP             d2:4d:12:06:ee:54 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf15          UP             2e:26:51:1f:9b:e5 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf16          UP             ce:4d:85:55:9f:3f <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf17          UP             d6:86:5a:58:2d:4f <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf18          UP             ce:ae:5b:0e:1d:ad <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf19          UP             52:3d:7b:d7:fc:b7 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf20          UP             ea:44:65:c7:35:da <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf21          UP             02:97:eb:87:dc:b8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf22          UP             d6:d2:cc:00:2a:46 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf23          UP             0e:0f:1f:6d:25:f9 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf24          UP             5e:f8:c0:54:cc:57 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf25          UP             62:08:5c:83:a9:65 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf26          UP             92:0d:0c:f4:ef:ac <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf27          UP             a2:b2:2d:07:10:7b <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf28          UP             fe:02:34:66:fe:ae <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf29          UP             0e:e3:90:bd:be:41 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf30          UP             9a:13:ba:26:94:42 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf31          UP             76:a5:7c:80:06:e6 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf32          UP             fe:e6:51:cc:8c:b5 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf33          UP             a6:c8:d2:67:a9:1c <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf34          UP             d2:24:6b:39:2b:88 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf35          UP             9a:0f:cc:d8:4a:d9 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf36          UP             7e:e8:0e:9b:6f:99 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf37          UP             ba:9d:de:97:f6:e0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf38          UP             8e:9c:2d:c1:01:13 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf39          UP             9a:37:bf:18:06:30 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf40          UP             96:7d:1c:20:94:c8 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf41          UP             ce:b7:b7:99:54:1b <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf42          UP             6a:b5:1f:e9:c3:e2 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf43          UP             4e:d4:b1:fb:d2:89 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf44          UP             0e:c5:b8:cb:98:f1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf0vf45          UP             9a:cf:e6:3c:80:3c <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp3s0f0s11      DOWN           96:f4:aa:88:e6:f5 <BROADCAST,MULTICAST>
+enp3s0f0s18      DOWN           f6:4d:b4:9c:c5:ed <BROADCAST,MULTICAST>
+enp3s0f0s1       DOWN           46:04:0f:d5:47:77 <BROADCAST,MULTICAST>
+enp3s0f0s2       DOWN           12:05:c7:b9:93:7b <BROADCAST,MULTICAST>
+enp3s0f0s6       DOWN           be:7e:60:e5:58:73 <BROADCAST,MULTICAST>
+enp3s0f0s9       DOWN           6e:75:3a:16:ae:61 <BROADCAST,MULTICAST>
+enp3s0f0s10      DOWN           32:45:0f:29:76:1e <BROADCAST,MULTICAST>
+enp3s0f0s12      DOWN           a6:88:de:22:03:5c <BROADCAST,MULTICAST>
+enp3s0f0s19      DOWN           9a:e2:ad:4e:a3:69 <BROADCAST,MULTICAST>
+enp3s0f0s0       UP             72:52:b4:fa:7c:71 <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp3s0f0s5       DOWN           2e:3a:65:af:e5:11 <BROADCAST,MULTICAST>
+enp3s0f0s13      DOWN           a6:ba:43:5e:66:c5 <BROADCAST,MULTICAST>
+pf1vf0           UP             2a:77:b6:b0:09:0a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf1           UP             16:53:74:6d:9f:2d <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf2           UP             d2:8a:c6:12:a5:dc <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf3           UP             f2:44:6b:c0:a1:23 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf4           UP             b2:7d:58:45:55:c9 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf5           UP             3a:61:33:48:6f:82 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf6           UP             fa:70:31:07:df:70 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf7           UP             8a:24:54:0d:5b:1c <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf8           UP             aa:53:65:dd:9e:6c <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf9           UP             66:34:eb:1f:94:e4 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf10          UP             d6:11:5b:d1:95:34 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf11          UP             96:ff:cd:0d:73:62 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf12          UP             de:1e:ea:ef:de:f1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf13          UP             8a:e8:e4:71:33:1f <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf14          UP             66:4c:3d:a2:70:fa <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf15          UP             6a:5f:52:78:5e:ef <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp3s0f0s4       DOWN           12:57:9e:55:62:fc <BROADCAST,MULTICAST>
+pf1vf16          UP             9e:22:9d:3a:9e:fc <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf17          UP             be:8e:26:f5:53:0a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf18          UP             82:3d:2b:a0:7b:ed <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf19          UP             0a:50:6e:5c:d1:fa <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf20          UP             8e:65:ba:39:c7:a0 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf21          UP             e2:09:85:8c:7f:3e <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf22          UP             fa:5d:15:49:a1:bf <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf23          UP             ce:d7:c2:e9:01:21 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf24          UP             ea:53:bb:4e:f6:1b <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf25          UP             6a:b6:be:21:ad:bf <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf26          UP             26:36:6f:d9:57:85 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf27          UP             a2:00:89:8a:37:ff <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf28          UP             1a:60:f6:83:13:9f <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf29          UP             7a:12:c8:5e:ee:10 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf30          UP             ba:5e:da:5f:b8:47 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf31          UP             ee:0d:74:d3:33:35 <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp3s0f0s7       DOWN           2a:cd:8e:20:92:3b <BROADCAST,MULTICAST>
+pf1vf32          UP             de:43:07:94:2f:0a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf33          UP             f6:c9:81:9f:a1:03 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf34          UP             0e:f9:9a:71:cc:a3 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf35          UP             a6:45:22:ba:4f:c7 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf36          UP             0e:9e:01:2b:10:2b <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf37          UP             f2:08:f2:ed:c9:20 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf38          UP             5e:a5:01:06:1c:21 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf39          UP             c6:f5:7b:5d:1b:4f <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf40          UP             be:b1:8e:6c:20:5a <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf41          UP             0e:bb:e7:59:36:22 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf42          UP             e6:d0:36:f4:f7:a4 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf43          UP             86:45:7b:28:ca:c1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf44          UP             7a:b6:5c:9c:a1:d1 <BROADCAST,MULTICAST,UP,LOWER_UP>
+pf1vf45          UP             fa:10:2c:c3:a1:5f <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp3s0f0s14      DOWN           82:ae:a4:4c:a6:db <BROADCAST,MULTICAST>
+enp3s0f0s15      DOWN           b2:85:78:c4:35:62 <BROADCAST,MULTICAST>
+enp3s0f0s3       DOWN           76:f1:2c:8e:c0:e5 <BROADCAST,MULTICAST>
+enp3s0f0s8       DOWN           22:af:61:29:62:3d <BROADCAST,MULTICAST>
+ovs-doca         DOWN           3a:25:ab:28:80:59 <BROADCAST,MULTICAST,PROMISC>
+br-sfc           UNKNOWN        9c:63:c0:e4:b7:e0 <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP>
+flannel.1        UNKNOWN        42:5c:96:19:e0:1f <BROADCAST,MULTICAST,UP,LOWER_UP>
+cni0             UP             62:91:b8:e6:97:ed <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethe11f889f@if2 UP             96:5b:8a:86:6f:18 <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth377320bd@if2 UP             fa:dc:41:cc:a0:1c <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth53b504b6@if2 UP             b6:e9:c1:a8:a1:be <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth9a7b20f8@if2 UP             da:3d:ae:57:4e:2c <BROADCAST,MULTICAST,UP,LOWER_UP>
+vethbb1c5545@if2 UP             32:97:71:6e:f3:12 <BROADCAST,MULTICAST,UP,LOWER_UP>
+ubuntu@dh5-bluefield-3:~$
+

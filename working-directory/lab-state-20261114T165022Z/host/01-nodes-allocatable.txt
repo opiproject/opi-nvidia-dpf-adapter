@@ -1,0 +1,2 @@
+NAME   CPU   MEM           MLNX_SRIOV   BF_SF    OPI_DPU
+dh5    64    131486788Ki   1            <none>   <none>

@@ -1,0 +1,5 @@
+=== host collected 20261114T165022Z ===
+kubectl: kubectl
+Client Version: v1.36.4+k3s1
+Kustomize Version: v5.8.1
+Server Version: v1.36.4+k3s1

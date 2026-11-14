@@ -1,0 +1,15 @@
+NAMESPACE             NAME                                               SYNC STATUS   HEALTH STATUS
+dpf-operator-system   dpu-cluster-1-cni-installer                        Synced        Healthy
+dpf-operator-system   dpu-cluster-1-flannel                              Synced        Healthy
+dpf-operator-system   dpu-cluster-1-hbn                                  Synced        Healthy
+dpf-operator-system   dpu-cluster-1-kube-state-metrics-rbac              Synced        Healthy
+dpf-operator-system   dpu-cluster-1-multus                               Synced        Healthy
+dpf-operator-system   dpu-cluster-1-node-problem-detector                Synced        Healthy
+dpf-operator-system   dpu-cluster-1-nvidia-k8s-ipam-node                 Synced        Healthy
+dpf-operator-system   dpu-cluster-1-ovs-cni                              Synced        Healthy
+dpf-operator-system   dpu-cluster-1-servicechainset-rbac-and-crds        Synced        Healthy
+dpf-operator-system   dpu-cluster-1-sfc-controller                       Synced        Healthy
+dpf-operator-system   dpu-cluster-1-sriov-device-plugin                  Synced        Healthy
+dpf-operator-system   in-cluster-kube-state-metrics-52111ffde9           Synced        Healthy
+dpf-operator-system   in-cluster-nvidia-k8s-ipam-52111ffde9              Synced        Healthy
+dpf-operator-system   in-cluster-servicechainset-controller-52111ffde9   Synced        Healthy
