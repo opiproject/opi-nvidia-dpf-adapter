@@ -48,8 +48,8 @@ spec:
   helmChart:
     source:
       # OCI chart from: make lab-push-ping-sf-chart
-      # Override REGISTRY before apply if different.
-      repoURL: oci://docker.io/sknrao/opi-lab-charts
+      # Docker Hub: oci://registry-1.docker.io/<user>  →  <user>/ping-sf:0.1.0
+      repoURL: oci://registry-1.docker.io/sknrao
       chart: ping-sf
       version: 0.1.0
   serviceDaemonSet:

@@ -97,10 +97,12 @@ naked Pod. Options:
 #### Option B — run it
 
 ```bash
-# 0) Laptop/dh5 with helm + registry login
+# 0) Chart to Docker Hub (user/ping-sf — no nested path)
+docker login -u sknrao
+helm registry login registry-1.docker.io -u sknrao   # required; docker login alone is not enough
 export REGISTRY=docker.io/sknrao
 make lab-push-ping-sf-chart
-# edit 07-ping-sf-dpuservice.yaml repoURL if REGISTRY ≠ sknrao
+# 07 YAML repoURL: oci://registry-1.docker.io/sknrao
 
 # 1) Tenant NAD (if missing)
 kubectl --kubeconfig=/tmp/dpu-cluster.kubeconfig apply \
