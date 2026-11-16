@@ -268,8 +268,24 @@ lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
 	bash ./hack/lab-verify-sfc.sh
 
 .PHONY: lab-vf-sf-ping
-lab-vf-sf-ping: ## Lab: host VF10 + DPU SF ping-pair (PHASE=all|1|2|3|4).
+lab-vf-sf-ping: ## LEGACY phased ping. Use lab-milestone-02-ping.
 	bash ./hack/lab-vf-sf-ping.sh
+
+.PHONY: lab-prepare-cluster
+lab-prepare-cluster: ## Root on dh5: cert-manager, Argo, NFD, br-dpu, Multus. Not DPF or the DPU.
+	bash ./hack/lab-prepare-cluster.sh
+
+.PHONY: lab-milestone-01-cluster
+lab-milestone-01-cluster: ## One-shot: DPF + Kamaji + DPU cluster Ready. Reflash only with ALLOW_OS_INSTALL=1.
+	bash ./hack/lab-milestone-01-cluster.sh
+
+.PHONY: lab-milestone-02-ping
+lab-milestone-02-ping: ## One-shot: host pod and DPU-cluster pod ping each other. Requires milestone 1.
+	bash ./hack/lab-milestone-02-ping.sh
+
+.PHONY: lab-verify-parity
+lab-verify-parity: ## Later OPI SFC check. Not milestone 1 or 2. Does not reflash.
+	bash ./hack/lab-verify-parity.sh
 
 .PHONY: lab-fix-multus-k3s
 lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/lab-multus-k3s.md).

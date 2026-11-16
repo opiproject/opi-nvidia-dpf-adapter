@@ -247,6 +247,14 @@ All Pass criteria rows green. Lab details:
 
 ### Step 9 — SFC PASS: ServiceFunctionChain → DPUService graph
 
+The lab run order is [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+Milestone 1 brings up DPF, Kamaji, and the DPU cluster. Milestone 2 is the
+host-pod ↔ DPU-pod ping (`make lab-milestone-02-ping`). This step is not that
+ping. The HBN / `mybrhbn` / `bf_sf: "4"` notes below describe an older sample.
+The current service-chain mapping emits `<nf>-in` and `<nf>-out` on
+`dpf-operator-system/mybrsfc` (override with annotation `dpu.nvidia.com/sfc-nad`)
+and sets `nvidia.com/bf_sf: "2"`.
+
 **Pass criteria (after M3 Create / `OPERATIONAL=True`):**
 
 | Check | Want |

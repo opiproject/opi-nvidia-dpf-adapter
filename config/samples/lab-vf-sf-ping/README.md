@@ -1,3 +1,9 @@
+# LEGACY sample notes
+
+The one-shot for this ping is `make lab-milestone-02-ping`.
+Steps and pass checks: `docs/user-guide-lab-milestones.md`.
+Do not run `make lab-vf-sf-ping` as the lab entry point.
+
 # Lab: host VF ↔ DPU SF ping pair
 
 ## Goal

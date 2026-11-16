@@ -1,11 +1,17 @@
 # Docs
 
-**Run in order:** Milestone 1 → 2 → 3. Do not start Create before Observe PASS.
+**Lab entry point:** [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+
+1. `make lab-milestone-01-cluster` — DPF, Kamaji, and a Ready cluster on the DPU.
+2. `make lab-milestone-02-ping` — host pod and DPU pod ping.
+
+The older milestone 1–3 guides are the long reference. `make lab-vf-sf-ping` is the old phased ping.
 
 | Doc | What it covers |
 |---|---|
+| [user-guide-lab-milestones.md](user-guide-lab-milestones.md) | **Run this.** Two one-shot lab commands |
 | [adapter-overview.md](adapter-overview.md) | **What the adapter is**, lifecycle, OPI integration, roadmap (TSC) |
-| [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | **M1:** bring up `dpf-operator` via OPI LCM |
+| [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | Reference: bring up `dpf-operator` via OPI LCM |
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | **M2:** Observe VSP + inventory (**before** Create) |
 | [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | **M3:** Create → DPF Ready + OPERATIONAL (Kamaji) |
 | [user-guide-teardown.md](user-guide-teardown.md) | **Teardown:** OPI workload / adapter undeploy / lab reset levels |

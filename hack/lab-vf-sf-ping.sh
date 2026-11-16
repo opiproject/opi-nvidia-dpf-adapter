@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# LEGACY phased script. The one-shot replacement is:
+#   make lab-milestone-02-ping
+# See docs/user-guide-lab-milestones.md
+#
 # Lab: host VF (vf10) + DPU SF ping-pair bring-up (path A).
 #
 # Phases:

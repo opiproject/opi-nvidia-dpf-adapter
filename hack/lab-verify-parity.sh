@@ -116,6 +116,8 @@ kind: Pod
 metadata:
   name: parity-a
   namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/networks: default-sriov-net
 spec:
   containers:
   - name: a
@@ -139,6 +141,8 @@ kind: Pod
 metadata:
   name: parity-b
   namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/networks: default-sriov-net
 spec:
   containers:
   - name: b
