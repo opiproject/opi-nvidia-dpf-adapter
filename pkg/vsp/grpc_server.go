@@ -33,13 +33,17 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/go-logr/logr"
 	pb "github.com/openshift/dpu-operator/dpu-api/gen"
+	evpn "github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go"
 	opi "github.com/opiproject/opi-api/v1/gen/go/lifecycle/v1alpha1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
+	"google.golang.org/grpc/status"
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
@@ -72,7 +76,27 @@ type Server struct {
 	// must not return success before a DPUService is accepted.
 	Handoff NetworkFunctionHandoff
 
+	// ServeDataPlane is set on a hardware node. Init then waits for the
+	// DPF DPU, listens on localhost for BridgePort and Ping, and
+	// GetDevices/SetNumVfs use the VF pool.
+	ServeDataPlane bool
+	// Gate reports whether the DPF DPU for this card is Ready.
+	// Nil means ready. The host daemon treats a Ping error as unhealthy,
+	// so a false gate returns Unavailable.
+	Gate func(ctx context.Context) (bool, error)
+	// PoolFunc reads the host VF pool. It must not write sriov_numvfs.
+	PoolFunc func() (VFPool, error)
+	Bridges  VFBridge
+	DPU      DPULocator
+	// ListenPort is the localhost port for the data-plane server.
+	// Zero chooses an ephemeral port.
+	ListenPort int32
+
 	grpcServer *grpc.Server
+	life       context.Context
+	tcpMu      sync.Mutex
+	tcpLn      net.Listener
+	boundPort  int32
 }
 
 // NewServer returns a VSP gRPC server. SocketPath defaults to DefaultSocket.
@@ -88,13 +112,52 @@ func NewServer(enum discovery.Enumerator, socket string) *Server {
 }
 
 // Init answers the daemon's health handshake.
-func (s *Server) Init(_ context.Context, req *pb.InitRequest) (*pb.IpPort, error) {
+// On the data-plane path it returns Unavailable until the DPF DPU is Ready,
+// then returns the localhost address the daemon dials for BridgePort and Ping.
+func (s *Server) Init(ctx context.Context, req *pb.InitRequest) (*pb.IpPort, error) {
 	s.Log.Info("Init", "dpuMode", req.GetDpuMode(), "dpuIdentifier", req.GetDpuIdentifier())
-	return &pb.IpPort{Ip: defaultIP, Port: defaultPort}, nil
+	if err := s.notReady(ctx); err != nil {
+		return nil, err
+	}
+	if !s.ServeDataPlane {
+		return &pb.IpPort{Ip: defaultIP, Port: defaultPort}, nil
+	}
+	ip, port, err := s.ensureTCP()
+	if err != nil {
+		return nil, err
+	}
+	return &pb.IpPort{Ip: ip, Port: port}, nil
+}
+
+func (s *Server) notReady(ctx context.Context) error {
+	if s.Gate == nil {
+		return nil
+	}
+	ok, err := s.Gate(ctx)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return status.Error(codes.Unavailable, "DPF DPU is not Ready")
+	}
+	return nil
 }
 
 // GetDevices reports BlueField functions found by the enumerator.
+// On the data-plane path the IDs are the pool VF PCI addresses.
 func (s *Server) GetDevices(_ context.Context, _ *pb.Empty) (*pb.DeviceListResponse, error) {
+	if s.PoolFunc != nil {
+		pool, err := s.PoolFunc()
+		if err != nil {
+			return nil, fmt.Errorf("vf pool: %w", err)
+		}
+		devices := make(map[string]*pb.Device, pool.Size())
+		for pci := range pool.DeviceIDs() {
+			devices[pci] = &pb.Device{ID: pci, Health: healthOK}
+		}
+		s.Log.Info("GetDevices", "pool", pool.Size())
+		return &pb.DeviceListResponse{Devices: devices}, nil
+	}
 	if s.Enumerator == nil {
 		return nil, fmt.Errorf("no hardware enumerator configured")
 	}
@@ -114,10 +177,22 @@ func (s *Server) GetDevices(_ context.Context, _ *pb.Empty) (*pb.DeviceListRespo
 	return &pb.DeviceListResponse{Devices: devices}, nil
 }
 
-// SetNumVfs is a no-op echo until SR-IOV is required.
+// SetNumVfs checks the pool DPF already created. It never writes sriov_numvfs.
+// The returned count is the usable pool size.
 func (s *Server) SetNumVfs(_ context.Context, req *pb.VfCount) (*pb.VfCount, error) {
 	s.Log.Info("SetNumVfs", "vfCnt", req.GetVfCnt())
-	return &pb.VfCount{VfCnt: req.GetVfCnt()}, nil
+	if s.PoolFunc == nil {
+		return &pb.VfCount{VfCnt: req.GetVfCnt()}, nil
+	}
+	pool, err := s.PoolFunc()
+	if err != nil {
+		return nil, fmt.Errorf("vf pool: %w", err)
+	}
+	n, err := pool.checkCount(int(req.GetVfCnt()))
+	if err != nil {
+		return nil, status.Error(codes.FailedPrecondition, err.Error())
+	}
+	return &pb.VfCount{VfCnt: int32(n)}, nil
 }
 
 // CreateNetworkFunction is the daemon CNI-add handoff. It does not
@@ -125,33 +200,28 @@ func (s *Server) SetNumVfs(_ context.Context, req *pb.VfCount) (*pb.VfCount, err
 // DPUService; this adapter's translator is what applies that object.
 // Success is returned only after Handoff says that DPUService intent
 // was accepted. NFRequest has no name; input/output are the CNI identity.
-func (s *Server) CreateNetworkFunction(ctx context.Context, req *pb.NFRequest) (*pb.Empty, error) {
-	if err := handoffOrReject(s.Handoff).CreateIntentAccepted(ctx, req); err != nil {
-		s.Log.Info("CreateNetworkFunction refused; DPF intent not accepted",
-			"input", req.GetInput(), "output", req.GetOutput(), "err", err)
-		return nil, err
-	}
-	s.Log.Info("CreateNetworkFunction handed off; DPF DPUService already accepted",
-		"input", req.GetInput(), "output", req.GetOutput())
-	return &pb.Empty{}, nil
+func (s *Server) CreateNetworkFunction(_ context.Context, req *pb.NFRequest) (*pb.Empty, error) {
+	// The host daemon inserts network functions through ServiceFunctionChain.
+	// Only a daemon on the DPU calls this RPC, and BlueField does not run one.
+	s.Log.Info("CreateNetworkFunction unimplemented", "input", req.GetInput(), "output", req.GetOutput())
+	return nil, status.Error(codes.Unimplemented, "network functions are realized by ServiceFunctionChain, not this RPC")
 }
 
 // DeleteNetworkFunction is the daemon CNI-del handoff. It does not
 // uninstall Helm or delete a DPUService. Those stay with DPF / the
 // translator. Success means DPF was observable, not that a workload died.
-func (s *Server) DeleteNetworkFunction(ctx context.Context, req *pb.NFRequest) (*pb.Empty, error) {
-	if err := handoffOrReject(s.Handoff).DeleteIntentAccepted(ctx, req); err != nil {
-		s.Log.Info("DeleteNetworkFunction refused; DPF intent not observed",
-			"input", req.GetInput(), "output", req.GetOutput(), "err", err)
-		return nil, err
-	}
-	s.Log.Info("DeleteNetworkFunction detach handed off; DPF still owns Helm",
-		"input", req.GetInput(), "output", req.GetOutput())
-	return &pb.Empty{}, nil
+func (s *Server) DeleteNetworkFunction(_ context.Context, req *pb.NFRequest) (*pb.Empty, error) {
+	s.Log.Info("DeleteNetworkFunction unimplemented", "input", req.GetInput(), "output", req.GetOutput())
+	return nil, status.Error(codes.Unimplemented, "network functions are realized by ServiceFunctionChain, not this RPC")
 }
 
-// Ping reports the VSP process as healthy.
-func (s *Server) Ping(_ context.Context, _ *pb.PingRequest) (*pb.PingResponse, error) {
+// Ping reports the VSP process as healthy when the DPF DPU is Ready.
+// A not-ready card returns Unavailable. The host daemon treats any RPC
+// error as an unhealthy ping and leaves Ready false.
+func (s *Server) Ping(ctx context.Context, _ *pb.PingRequest) (*pb.PingResponse, error) {
+	if err := s.notReady(ctx); err != nil {
+		return nil, err
+	}
 	return &pb.PingResponse{
 		Timestamp:   time.Now().Unix(),
 		ResponderId: "opi-nvidia-vsp",
@@ -162,6 +232,7 @@ func (s *Server) Ping(_ context.Context, _ *pb.PingRequest) (*pb.PingResponse, e
 // Start serves gRPC on the unix socket until ctx is cancelled.
 // It implements manager.Runnable so cmd/vsp can mgr.Add it.
 func (s *Server) Start(ctx context.Context) error {
+	s.life = ctx
 	if err := os.MkdirAll(filepath.Dir(s.SocketPath), SocketDirPerm); err != nil {
 		return fmt.Errorf("create vendor plugin socket dir: %w", err)
 	}
@@ -178,9 +249,11 @@ func (s *Server) Start(ctx context.Context) error {
 	pb.RegisterDeviceServiceServer(s.grpcServer, s)
 	pb.RegisterNetworkFunctionServiceServer(s.grpcServer, s)
 	pb.RegisterHeartbeatServiceServer(s.grpcServer, s)
+	evpn.RegisterBridgePortServiceServer(s.grpcServer, &bridgeServer{s: s})
 	hs := &opiHandshake{s: s}
 	opi.RegisterLifeCycleServiceServer(s.grpcServer, hs)
 	opi.RegisterDeviceServiceServer(s.grpcServer, hs)
+	opi.RegisterHeartbeatServiceServer(s.grpcServer, hs)
 	reflection.Register(s.grpcServer)
 
 	s.Log.Info("serving vendor plugin", "socket", s.SocketPath)
@@ -201,4 +274,34 @@ func (s *Server) Start(ctx context.Context) error {
 // not only the elected leader.
 func (s *Server) NeedLeaderElection() bool {
 	return false
+}
+
+// ensureTCP serves BridgePort and the OPI heartbeat on localhost.
+// The host daemon dials the address Init returns; that dial is TCP.
+func (s *Server) ensureTCP() (string, int32, error) {
+	s.tcpMu.Lock()
+	defer s.tcpMu.Unlock()
+	if s.tcpLn != nil {
+		return defaultIP, s.boundPort, nil
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", defaultIP, s.ListenPort))
+	if err != nil {
+		return "", 0, fmt.Errorf("listen data plane: %w", err)
+	}
+	gs := grpc.NewServer()
+	evpn.RegisterBridgePortServiceServer(gs, &bridgeServer{s: s})
+	opi.RegisterHeartbeatServiceServer(gs, &opiHandshake{s: s})
+	s.tcpLn = ln
+	s.boundPort = int32(ln.Addr().(*net.TCPAddr).Port)
+	go func() { _ = gs.Serve(ln) }()
+	go func() {
+		if s.life == nil {
+			return
+		}
+		<-s.life.Done()
+		gs.Stop()
+		_ = ln.Close()
+	}()
+	s.Log.Info("serving data plane", "addr", defaultIP, "port", s.boundPort)
+	return defaultIP, s.boundPort, nil
 }

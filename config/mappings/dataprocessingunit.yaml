@@ -15,7 +15,13 @@ source:
   kind: DataProcessingUnit
 # Preserve provisioned hardware while inventory is missing or ineligible.
 # Explicit source deletion still runs finalizer cleanup.
-pruneWhen: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+pruneWhen: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+# Provisioning objects outlive the DataProcessingUnit. The daemon deletes
+# that CR on shutdown; an owner reference would garbage-collect the DPF DPU
+# and reflash the card. Track them by annotation and delete only after
+# deleteGrace, so a recreate with the same name re-adopts them.
+ownership: annotation
+deleteGrace: 5m
 # Emitted children land in the source namespace, or dpf-operator-system when
 # the source is cluster-scoped. Declared once here instead of on every emit.
 defaults:
@@ -29,7 +35,7 @@ emit:
     # DPF 26.4 profile: require matching requested and observed BF3 generation.
     # BF2 remains discoverable but cannot enter this provisioning profile.
     # Missing inventory fails closed rather than defaulting to BlueField.
-    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     # DPF hostagent names DPUDevice as lower(serial). A different name
     # (source-name + '-device') creates a second object that the webhook
     # rejects as a duplicate serial, and DPUNode never appears.
@@ -44,7 +50,7 @@ emit:
       group: provisioning.dpu.nvidia.com
       version: v1alpha1
       kind: DPUFlavor
-    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     name:
       # Lab Create must use annotation dpu.nvidia.com/flavor=dpf-lab-ovs-flavor
       # (config/samples/dataprocessingunit-bf3-lab.yaml). Default name still
@@ -150,7 +156,7 @@ emit:
       group: provisioning.dpu.nvidia.com
       version: v1alpha1
       kind: BFB
-    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     name:
       cel: "source.metadata.?annotations['dpu.nvidia.com/bfb'].orValue('bf-bundle')"
     fields:
@@ -162,7 +168,7 @@ emit:
       group: provisioning.dpu.nvidia.com
       version: v1alpha1
       kind: DPU
-    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+    when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     name:
       from: metadata.name
     fields:
@@ -222,11 +228,11 @@ status:
   schema: conditions
   conditions:
     - type: DPFReady
-      status: "(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') && (children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor'))"
-      reason: "!(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? (source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == '' ? 'HardwareIdentityMissing' : (source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') != 'BlueField-3' ? 'UnsupportedHardware' : (source.spec.?dpuProductName.orValue('') != 'BlueField-3' ? 'HardwareIdentityMismatch' : 'SupportedGeneration'))) : (children.exists(c, c.?status.?phase.orValue('') == 'Rebooting') ? 'Rebooting' : ((children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor')) ? 'AllChildrenReady' : 'ChildrenNotReady'))"
-      message: "!(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? ((source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? 'BlueField-3 generation is eligible for the DPF 26.4 profile; verify exact SKU, firmware, host OS and physical dataplane separately' : ('DPF 26.4 profile requires matching declared and observed BlueField-3 hardware; observed=' + source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue(''))) : (children.exists(c, c.?status.?phase.orValue('') == 'Rebooting') ? 'NVIDIA DPU child is Rebooting; the required reset is managed by DPF' : ((children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor')) ? 'All emitted DPF objects report Ready' : 'One or more emitted DPF resources are not Ready'))"
+      status: "(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') && (children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor'))"
+      reason: "!(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? (source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == '' ? 'HardwareIdentityMissing' : (source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') != 'BlueField-3' ? 'UnsupportedHardware' : (source.spec.?dpuProductName.orValue('') != 'BlueField-3' ? 'HardwareIdentityMismatch' : 'SupportedGeneration'))) : (children.exists(c, c.?status.?phase.orValue('') == 'Rebooting') ? 'Rebooting' : ((children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor')) ? 'AllChildrenReady' : 'ChildrenNotReady'))"
+      message: "!(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? ((source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? 'BlueField-3 generation is eligible for the DPF 26.4 profile; verify exact SKU, firmware, host OS and physical dataplane separately' : ('DPF 26.4 profile requires matching declared and observed BlueField-3 hardware; observed=' + source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue(''))) : (children.exists(c, c.?status.?phase.orValue('') == 'Rebooting') ? 'NVIDIA DPU child is Rebooting; the required reset is managed by DPF' : ((children.size() > 0 && children.all(c, c.?status.?conditions.orValue([]).exists(cond, cond.type == 'Ready' && cond.status == 'True') || c.?status.?phase.orValue('') == 'Ready' || c.?kind.orValue('') == 'DPUFlavor')) ? 'All emitted DPF objects report Ready' : 'One or more emitted DPF resources are not Ready'))"
     # Generation eligibility is separate from inventory and runtime readiness.
     - type: DPFHardwareCompatible
-      status: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
+      status: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
       reason: "source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == '' ? 'HardwareIdentityMissing' : (source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') != 'BlueField-3' ? 'UnsupportedHardware' : (source.spec.?dpuProductName.orValue('') != 'BlueField-3' ? 'HardwareIdentityMismatch' : 'SupportedGeneration'))"
-      message: "(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? 'BlueField-3 generation is eligible for the DPF 26.4 profile; verify exact SKU, firmware, host OS and physical dataplane separately' : ('DPF 26.4 profile requires matching declared and observed BlueField-3 hardware; observed=' + source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue(''))"
+      message: "(source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3') ? 'BlueField-3 generation is eligible for the DPF 26.4 profile; verify exact SKU, firmware, host OS and physical dataplane separately' : ('DPF 26.4 profile requires matching declared and observed BlueField-3 hardware; observed=' + source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue(''))"

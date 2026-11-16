@@ -21,6 +21,7 @@ limitations under the License.
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -36,6 +37,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
+	"sigs.k8s.io/controller-runtime/pkg/manager"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/discovery"
@@ -162,6 +164,9 @@ func main() {
 
 	registerUnstructured(scheme, discovery.DataProcessingUnitGVK)
 	registerUnstructured(scheme, vsp.DPUServiceGVK)
+	registerUnstructured(scheme, vsp.DPUGVK)
+	registerUnstructured(scheme, vsp.DPUServiceInterfaceGVK)
+	registerUnstructured(scheme, vsp.DPUServiceChainGVK)
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
 		Scheme:                 scheme,
@@ -191,6 +196,39 @@ func main() {
 
 	srv := vsp.NewServer(enumerator, grpcSocket)
 	srv.Handoff = vsp.NewClusterHandoff(mgr.GetClient())
+	if usePCI {
+		card := vsp.ClusterCard{Client: mgr.GetClient()}
+		srv.ServeDataPlane = true
+		srv.ListenPort = 50051
+		srv.Gate = func(ctx context.Context) (bool, error) {
+			ok, err := card.Ready(ctx)
+			if err != nil || !ok {
+				return false, err
+			}
+			name, _, err := card.Locate(ctx)
+			if err != nil {
+				return false, err
+			}
+			return vsp.NodeReady(ctx, mgr.GetClient(), name)
+		}
+		srv.DPU = card
+		srv.PoolFunc = func() (vsp.VFPool, error) { return vsp.LoadPool("/sys", "") }
+		srv.Bridges = vsp.KubeBridges{Client: mgr.GetClient()}
+		if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
+			pool, err := vsp.LoadPool("/sys", "")
+			if err != nil {
+				setupLog.Error(err, "vf pool unavailable; orphan reconcile skipped")
+				return nil
+			}
+			if err := vsp.ReconcileOrphanVFs(ctx, mgr.GetClient(), "/sys", pool); err != nil {
+				setupLog.Error(err, "orphan vf reconcile")
+			}
+			return nil
+		})); err != nil {
+			setupLog.Error(err, "unable to add orphan vf reconcile")
+			os.Exit(1)
+		}
+	}
 	if err := mgr.Add(srv); err != nil {
 		setupLog.Error(err, "unable to add vendor plugin gRPC server")
 		os.Exit(1)

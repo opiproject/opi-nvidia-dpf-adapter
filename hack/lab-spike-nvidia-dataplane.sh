@@ -22,15 +22,21 @@
 # Everything ACTIVE creates is removed on exit, including on failure or Ctrl-C.
 # It never writes sriov_numvfs and never uses VF0.
 #
-# Usage (on the lab host, as root, with the DPU provisioned and OPERATIONAL):
+# Run this on the x86 machine the BlueField is plugged into, as root, with the
+# DPU provisioned and OPERATIONAL:
 #   bash ./hack/lab-spike-nvidia-dataplane.sh
 #   ACTIVE=1 bash ./hack/lab-spike-nvidia-dataplane.sh
-#   ACTIVE=1 DPU_HOST=<bf-oob-ip> DPU_USER=ubuntu DPU_PASS=<pw> \
+#   ACTIVE=1 DPU_IP=<bluefield-ssh-ip> DPU_USER=ubuntu DPU_PASS=<pw> \
 #     bash ./hack/lab-spike-nvidia-dataplane.sh
 #   make lab-spike-nvidia-dataplane ACTIVE=1
 #
-# DPU_HOST is optional. Without it the OVS bridge (ports, flows, timings to
-# OVS) is not captured; everything else still runs.
+# DPU_IP is the BlueField address to SSH to (its OOB or internal IP).
+# DPU_USER and DPU_PASS are that SSH login, and DPU_PASS is also the sudo
+# password for ovs-vsctl on the BlueField. They are not the x86 machine's
+# credentials. Leave DPU_IP unset and they are ignored: br-sfc ports, flows,
+# and OVS timings are skipped, and everything else still runs. DPU_USER
+# defaults to ubuntu. With key-based SSH and passwordless sudo, DPU_PASS
+# can stay unset.
 #
 # Output: OUT_DIR (default /tmp/spike-nvidia-dataplane-<stamp>) and OUT_DIR.tgz.
 # It contains serials and addresses. Share it privately; do not commit it.
@@ -94,14 +100,14 @@ else
 fi
 
 dpu_sh() {
-  [[ -n "${DPU_HOST:-}" ]] || return 99
+  [[ -n "${DPU_IP:-}" ]] || return 99
   local opts=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
     -o ConnectTimeout=10 -o LogLevel=ERROR)
   if [[ -n "${DPU_PASS:-}" ]]; then
     command -v sshpass >/dev/null 2>&1 || { echo "sshpass missing"; return 98; }
-    sshpass -p "${DPU_PASS}" ssh "${opts[@]}" "${DPU_USER}@${DPU_HOST}" "$*"
+    sshpass -p "${DPU_PASS}" ssh "${opts[@]}" "${DPU_USER}@${DPU_IP}" "$*"
   else
-    ssh "${opts[@]}" "${DPU_USER}@${DPU_HOST}" "$*"
+    ssh "${opts[@]}" "${DPU_USER}@${DPU_IP}" "$*"
   fi
 }
 
@@ -112,7 +118,7 @@ ovs_snap() {
         echo '--- ports'; ${SUDO} ovs-vsctl list-ports br-sfc; \
         echo '--- flows'; ${SUDO} ovs-ofctl -O OpenFlow13 dump-flows br-sfc 2>/dev/null \
           || ${SUDO} ovs-ofctl dump-flows br-sfc"; then
-      echo "(no DPU access: set DPU_HOST / DPU_USER [/ DPU_PASS] to capture OVS)"
+      echo "(no DPU access: set DPU_IP / DPU_USER [/ DPU_PASS] to capture OVS)"
     fi
   } >> "${OUT_DIR}/ovs-snapshots.txt" 2>&1
 }
@@ -635,7 +641,7 @@ if [[ ! -s "${TENANT_KC}" ]]; then
     -o jsonpath='{.data.admin\.conf}' 2>/dev/null | base64 -d > "${TENANT_KC}" 2>/dev/null || true
 fi
 
-note "spike ${STAMP} host=${HOST_NODE} active=${ACTIVE} dpu-access=$([[ -n "${DPU_HOST:-}" ]] && echo yes || echo no)"
+note "spike ${STAMP} x86-node=${HOST_NODE} active=${ACTIVE} dpu-ssh=$([[ -n "${DPU_IP:-}" ]] && echo yes || echo no)"
 echo "writing to ${OUT_DIR}" >&3
 
 s1

@@ -93,7 +93,7 @@ emit:
         cel: "item.chart.version"
         required: true
       - to: spec.interfaces
-        cel: "[item.name + '-ifc']"
+        cel: "[item.name + '-in', item.name + '-out']"
       - to: spec.paused
         value: false
       # DPF CEL on the v26.4 fixture: security.privileged must be set when
@@ -107,8 +107,7 @@ emit:
       - to: spec.helmChart.values
         value:
           resources:
-            memory: 6Gi
-            nvidia.com/bf_sf: "4"
+            nvidia.com/bf_sf: "2"
 
   - target:
       group: svc.dpu.nvidia.com
@@ -118,22 +117,41 @@ emit:
       in: spec.networkFunctions
     when: "'chart' in item"
     name:
-      cel: "item.name + '-ifc'"
+      cel: "item.name + '-in'"
     fields:
       - to: spec.template.spec.template.metadata.labels
-        cel: "{'service': item.name}"
+        cel: "{'service': item.name, 'opi.nvidia.com/end': 'in'}"
       - to: spec.template.spec.template.spec.interfaceType
         value: service
       - to: spec.template.spec.template.spec.service.serviceID
         from: item.name
         required: true
-      # DPF requires interfaceName (1..15) and a NAD name. OPI SFC has
-      # neither. Use the NAD DPF installs for HBN (not a synthetic
-      # "default" — that has no bf_sf deviceID / resource injection).
       - to: spec.template.spec.template.spec.service.interfaceName
         value: net0
       - to: spec.template.spec.template.spec.service.network
-        value: dpf-operator-system/mybrhbn
+        cel: "source.metadata.?annotations['dpu.nvidia.com/sfc-nad'].orValue('dpf-operator-system/mybrsfc')"
+
+  - target:
+      group: svc.dpu.nvidia.com
+      version: v1alpha1
+      kind: DPUServiceInterface
+    forEach:
+      in: spec.networkFunctions
+    when: "'chart' in item"
+    name:
+      cel: "item.name + '-out'"
+    fields:
+      - to: spec.template.spec.template.metadata.labels
+        cel: "{'service': item.name, 'opi.nvidia.com/end': 'out'}"
+      - to: spec.template.spec.template.spec.interfaceType
+        value: service
+      - to: spec.template.spec.template.spec.service.serviceID
+        from: item.name
+        required: true
+      - to: spec.template.spec.template.spec.service.interfaceName
+        value: net1
+      - to: spec.template.spec.template.spec.service.network
+        cel: "source.metadata.?annotations['dpu.nvidia.com/sfc-nad'].orValue('dpf-operator-system/mybrsfc')"
 
   - target:
       group: svc.dpu.nvidia.com
@@ -146,7 +164,7 @@ emit:
       # One switch, one port per chart NF, in source list order. OPI has
       # no port graph; this is the chain implied by networkFunctions[].
       - to: spec.template.spec.template.spec.switches
-        cel: "[{'ports': source.spec.networkFunctions.filter(nf, 'chart' in nf).map(nf, {'serviceInterface': {'matchLabels': {'service': nf.name}}})}]"
+        cel: "source.spec.networkFunctions.filter(nf, 'chart' in nf).map(nf, {'ports': [{'serviceInterface': {'matchLabels': {'service': nf.name, 'opi.nvidia.com/end': 'in'}}}, {'serviceInterface': {'matchLabels': {'service': nf.name, 'opi.nvidia.com/end': 'out'}}}]})"
 
 # Mirror child readiness back onto the ServiceFunctionChain.
 #

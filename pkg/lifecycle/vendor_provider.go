@@ -94,6 +94,7 @@ func EnsureVendorProviderNVIDIA(ctx context.Context, c client.Client) error {
 	_ = unstructured.SetNestedStringSlice(obj.Object, []string{"lifecycle", "translate"}, "spec", "capabilities")
 	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, "spec", "vendor")
 	_ = unstructured.SetNestedField(obj.Object, "", "spec", "endpoint")
+	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), "spec", "detection")
 	if err := c.Update(ctx, obj); err != nil {
 		if vendorProviderAPIUnavailable(err) {
 			return nil
@@ -117,7 +118,21 @@ func newVendorProviderNVIDIASpec() *unstructured.Unstructured {
 	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, "spec", "vendor")
 	_ = unstructured.SetNestedStringSlice(obj.Object, []string{"lifecycle", "translate"}, "spec", "capabilities")
 	_ = unstructured.SetNestedField(obj.Object, "", "spec", "endpoint")
+	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), "spec", "detection")
 	return obj
+}
+
+// nvidiaDetection is the host-side BlueField-3 PCI identity the daemon
+// reads from VendorProvider.spec.detection. productName stays BlueField-3
+// so the existing FieldMapping when-clause matches the CR the daemon creates.
+func nvidiaDetection() map[string]any {
+	return map[string]any{
+		"pciVendorID":         "15b3",
+		"pciDeviceIDs":        []any{"a2dc", "a2dd"},
+		"excludePCIDeviceIDs": []any{"c2d3"},
+		"productName":         "BlueField-3",
+		"platformName":        "nvidia-bluefield",
+	}
 }
 
 func setVendorProviderAvailable(obj *unstructured.Unstructured, available bool, reason, message string) {

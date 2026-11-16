@@ -46,7 +46,10 @@ const (
 
 // annSource records provenance when Kubernetes GC cannot follow an owner
 // reference (namespaced owner of a cluster-scoped or cross-namespace child).
-const annSource = "translation.opi.nvidia.com/source"
+const (
+	annSource      = "translation.opi.nvidia.com/source"
+	annAbsentSince = "translation.opi.nvidia.com/absent-since"
+)
 
 // conditionsKey is the status field holding metav1 conditions.
 const conditionsKey = "conditions"
@@ -93,6 +96,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	src.SetGroupVersionKind(r.Spec.Source.GVK())
 	if err := r.Get(ctx, req.NamespacedName, src); err != nil {
 		if errors.IsNotFound(err) {
+			if r.Spec.Ownership == mapping.OwnershipAnnotation {
+				return r.reapAbsent(ctx, req.NamespacedName.Name, req.NamespacedName.Namespace)
+			}
 			return ctrl.Result{}, nil
 		}
 		return ctrl.Result{}, err
@@ -117,6 +123,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		log.Error(err, "mapping apply failed")
 		return ctrl.Result{}, err
 	}
+	r.overlayChain(ctx, src, emitted)
 	pruneAllowed, err := mapping.ShouldPrune(r.Spec, src.Object)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -146,11 +153,20 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		}
 	}
 
+	appliedChain := false
 	for _, obj := range emitted {
 		if err := r.applyOne(ctx, src, obj); err != nil {
 			return ctrl.Result{}, fmt.Errorf("apply %s/%s: %w", obj.GetKind(), obj.GetName(), err)
 		}
+		if obj.GetKind() == "DPUServiceChain" {
+			appliedChain = true
+		}
 		log.Info("applied translated object", "kind", obj.GetKind(), "name", obj.GetName(), "namespace", obj.GetNamespace())
+	}
+	if appliedChain {
+		if err := r.yieldDefaultChain(ctx, src); err != nil {
+			return ctrl.Result{}, fmt.Errorf("yield default chain: %w", err)
+		}
 	}
 
 	// Children the desired set no longer names must not outlive the change:
@@ -229,8 +245,20 @@ func childKey(kind, namespace, name string) string {
 
 // reconcileDelete deletes annotation-tracked children (owner-ref children are
 // left to Kubernetes GC) and then drops the finalizer so the source can go.
+// Annotation-owned provisioning objects are marked absent and kept until
+// DeleteGrace elapses, so a daemon restart does not reflash the card.
 func (r *Reconciler) reconcileDelete(ctx context.Context, src *unstructured.Unstructured) (ctrl.Result, error) {
 	if !controllerutil.ContainsFinalizer(src, cleanupFinalizer) {
+		return ctrl.Result{}, nil
+	}
+	if r.Spec.Ownership == mapping.OwnershipAnnotation {
+		if err := r.markAbsent(ctx, src); err != nil {
+			return ctrl.Result{}, err
+		}
+		controllerutil.RemoveFinalizer(src, cleanupFinalizer)
+		if err := r.Update(ctx, src); err != nil {
+			return ctrl.Result{}, err
+		}
 		return ctrl.Result{}, nil
 	}
 	if err := r.cleanupAnnotatedChildren(ctx, src); err != nil {
@@ -269,7 +297,7 @@ func (r *Reconciler) cleanupAnnotatedChildren(ctx context.Context, src *unstruct
 }
 
 func (r *Reconciler) applyOne(ctx context.Context, src, obj *unstructured.Unstructured) error {
-	stampOwner(src, obj, r.Scheme)
+	r.stampChild(src, obj)
 	log := logf.FromContext(ctx)
 
 	if crdSchema, err := r.liveCRDSchema(ctx, obj.GroupVersionKind()); err == nil && crdSchema != nil {
@@ -476,6 +504,109 @@ func mergeConditions(existing, desired []any) ([]any, bool) {
 		out = append(out, byType[t])
 	}
 	return out, changed
+}
+
+// stampChild records provenance. Annotation ownership never sets an owner
+// reference, and it clears a pending deletion when the source is back.
+func (r *Reconciler) stampChild(src, obj *unstructured.Unstructured) {
+	if r.Spec != nil && r.Spec.Ownership == mapping.OwnershipAnnotation {
+		obj.SetOwnerReferences(nil)
+		ann := obj.GetAnnotations()
+		if ann == nil {
+			ann = map[string]string{}
+		}
+		ann[annSource] = annSourceValue(src)
+		delete(ann, annAbsentSince)
+		obj.SetAnnotations(ann)
+		return
+	}
+	stampOwner(src, obj, r.Scheme)
+}
+
+func (r *Reconciler) grace() time.Duration {
+	if r.Spec != nil && r.Spec.DeleteGrace != "" {
+		d, err := time.ParseDuration(r.Spec.DeleteGrace)
+		if err == nil {
+			return d
+		}
+	}
+	return 5 * time.Minute
+}
+
+func (r *Reconciler) markAbsent(ctx context.Context, src *unstructured.Unstructured) error {
+	objs, err := r.listChildObjects(ctx, src)
+	if err != nil {
+		return err
+	}
+	want := annSourceValue(src)
+	now := time.Now().UTC().Format(time.RFC3339)
+	for i := range objs {
+		child := &objs[i]
+		ann := child.GetAnnotations()
+		if ann[annSource] != want {
+			continue
+		}
+		if ann[annAbsentSince] != "" {
+			continue
+		}
+		ann[annAbsentSince] = now
+		child.SetAnnotations(ann)
+		if err := r.Update(ctx, child); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Reconciler) reapAbsent(ctx context.Context, name, namespace string) (ctrl.Result, error) {
+	src := &unstructured.Unstructured{}
+	src.SetGroupVersionKind(r.Spec.Source.GVK())
+	src.SetName(name)
+	src.SetNamespace(namespace)
+	objs, err := r.listChildObjects(ctx, src)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	want := annSourceValue(src)
+	grace := r.grace()
+	var wait time.Duration
+	for i := range objs {
+		child := &objs[i]
+		ann := child.GetAnnotations()
+		if ann[annSource] != want {
+			continue
+		}
+		since := ann[annAbsentSince]
+		if since == "" {
+			ann[annAbsentSince] = time.Now().UTC().Format(time.RFC3339)
+			child.SetAnnotations(ann)
+			if err := r.Update(ctx, child); err != nil {
+				return ctrl.Result{}, err
+			}
+			if wait == 0 || grace < wait {
+				wait = grace
+			}
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, since)
+		if err != nil {
+			at = time.Now()
+		}
+		if time.Since(at) < grace {
+			left := grace - time.Since(at)
+			if wait == 0 || left < wait {
+				wait = left
+			}
+			continue
+		}
+		if err := r.Delete(ctx, child); err != nil && !errors.IsNotFound(err) {
+			return ctrl.Result{}, err
+		}
+	}
+	if wait > 0 {
+		return ctrl.Result{RequeueAfter: wait}, nil
+	}
+	return ctrl.Result{}, nil
 }
 
 // stampOwner injects a controller OwnerReference from the OPI source onto

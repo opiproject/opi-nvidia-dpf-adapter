@@ -42,11 +42,11 @@ const SupportedKubernetesVersion = "v1.36.4"
 // namespaces). They are required for NVIDIA so EnsureInstalled cannot look
 // Supported while Create→OPERATIONAL will fail.
 const (
-	DepCertManager         = "cert-manager"
-	DepArgoCD              = "argo-cd"
-	DepArgoAppNamespaces   = "argo-application-namespaces"
-	DepMultus              = "multus"
-	DepKamaji              = "kamaji"
+	DepCertManager       = "cert-manager"
+	DepArgoCD            = "argo-cd"
+	DepArgoAppNamespaces = "argo-application-namespaces"
+	DepMultus            = "multus"
+	DepKamaji            = "kamaji"
 	// DepCluster is reported when discovery or the probe is missing.
 	DepCluster = "cluster"
 )

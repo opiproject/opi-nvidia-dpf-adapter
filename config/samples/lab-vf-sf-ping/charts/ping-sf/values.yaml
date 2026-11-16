@@ -18,7 +18,7 @@ serviceDaemonSet:
   nodeSelector: {}
   # DPF injects / overrides; default one SF for the chain
   resources:
-    nvidia.com/bf_sf: "1"
+    nvidia.com/bf_sf: "2"
 
 tolerations: []
 imagePullSecrets: []

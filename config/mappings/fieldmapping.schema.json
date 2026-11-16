@@ -24,6 +24,16 @@
       "minLength": 1,
       "description": "Optional CEL bool gating stale-child deletion. Omitted means prune; false preserves existing resources for recovery. Invalid expressions fail reconciliation before child writes or deletion."
     },
+    "ownership": {
+      "type": "string",
+      "enum": ["annotation"],
+      "description": "Empty uses a controller owner reference. annotation tracks children without an owner reference so deleting the source does not garbage-collect them."
+    },
+    "deleteGrace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How long annotation-owned children survive after the source is gone. A Go duration, for example 5m. A recreate with the same name inside the grace clears the pending deletion."
+    },
     "emit": {
       "type": "array",
       "minItems": 1,

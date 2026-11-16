@@ -132,6 +132,14 @@ to temporary inventory loss. Explicit source deletion still uses the cleanup
 finalizer. Service-chain mappings retain the default pruning policy for
 removed and renamed functions.
 
+`ownership: annotation` stamps `translation.opi.nvidia.com/source` and does not
+set a controller owner reference. `deleteGrace` (a Go duration, default `5m`
+when omitted) is how long those children survive after the source is gone. A
+recreate with the same name inside the grace clears `absent-since`. Empty
+`ownership` keeps the controller owner reference. The DataProcessingUnit
+mapping uses annotation ownership so a daemon restart cannot garbage-collect
+the DPF `DPU` and reflash the card. ServiceFunctionChain keeps owner references.
+
 `status:` is the reverse direction of `emit:` — it rolls the status of the
 emitted DPF children back onto the OPI source's `.status`. It keeps status
 roll-up as data, not Go. Rules evaluate with two CEL variables:

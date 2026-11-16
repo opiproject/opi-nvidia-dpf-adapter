@@ -11,6 +11,7 @@ spec:
   - name: opi.nvidia.bluefield
     labels:
       hardware.opiproject.org/profile: nvidia-bluefield
+      dpu: "true"
     matchFeatures:
     - feature: pci.device
       matchExpressions:

@@ -49,7 +49,16 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["sleep", "infinity"]
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ip link set net0 up || true
+              ip link set net1 up || true
+              ip link add name br-sf type bridge 2>/dev/null || true
+              ip link set net0 master br-sf || true
+              ip link set net1 master br-sf || true
+              ip link set br-sf up || true
+              exec sleep infinity
           {{- with .Values.serviceDaemonSet.resources }}
           resources:
             limits:

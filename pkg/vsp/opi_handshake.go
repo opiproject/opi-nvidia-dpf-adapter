@@ -30,6 +30,7 @@ import (
 type opiHandshake struct {
 	opi.UnimplementedLifeCycleServiceServer
 	opi.UnimplementedDeviceServiceServer
+	opi.UnimplementedHeartbeatServiceServer
 	s *Server
 }
 
@@ -56,6 +57,18 @@ func (o *opiHandshake) GetDevices(ctx context.Context, _ *emptypb.Empty) (*opi.D
 		devices[k] = &opi.Device{ID: d.GetID(), Health: d.GetHealth()}
 	}
 	return &opi.DeviceListResponse{Devices: devices}, nil
+}
+
+// Ping is the heartbeat the host daemon dials on the localhost port.
+func (o *opiHandshake) Ping(ctx context.Context, req *opi.PingRequest) (*opi.PingResponse, error) {
+	if _, err := o.s.Ping(ctx, nil); err != nil {
+		return nil, err
+	}
+	return &opi.PingResponse{
+		Timestamp:   req.GetTimestamp(),
+		ResponderId: "opi-nvidia-vsp",
+		Healthy:     true,
+	}, nil
 }
 
 // SetNumVfs is a no-op echo until SR-IOV is required.

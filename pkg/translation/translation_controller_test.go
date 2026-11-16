@@ -174,7 +174,8 @@ var _ = Describe("Reconciler owner references", func() {
 				name string
 			}{
 				{svcGVK, "hbn"},
-				{ifcGVK, "hbn-ifc"},
+				{ifcGVK, "hbn-in"},
+				{ifcGVK, "hbn-out"},
 				{chainGVK, "chain-1"},
 			} {
 				got := &unstructured.Unstructured{}
@@ -227,7 +228,8 @@ var _ = Describe("Reconciler owner references", func() {
 				got.SetGroupVersionKind(nameKind.gvk)
 				key := types.NamespacedName{Name: nameKind.name, Namespace: "dpf-operator-system"}
 				Expect(cl.Get(ctx, key, got)).To(Succeed(), nameKind.name)
-				ownerOf(got, "DataProcessingUnit", "bf3-worker", "dpu-uid-1")
+				Expect(got.GetOwnerReferences()).To(BeEmpty(), nameKind.name)
+				Expect(got.GetAnnotations()).To(HaveKeyWithValue(annSource, "DataProcessingUnit:bf3-worker"))
 			}
 		})
 	})

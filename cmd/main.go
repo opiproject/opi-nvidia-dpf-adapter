@@ -44,6 +44,7 @@ import (
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/dataplane"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/translation"
@@ -248,6 +249,14 @@ func main() {
 		os.Exit(1)
 	}
 	setupLog.Info("Registered Lifecycle Manager", "watches", lifecycle.DpuOperatorConfigGVK.Kind)
+	ensureGVK(scheme, schema.GroupVersionKind{Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPU"})
+	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface"})
+	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceChain"})
+	ensureGVK(scheme, schema.GroupVersionKind{Group: "config.openshift.io", Version: "v1", Kind: "ServiceFunctionChain"})
+	if err := (&dataplane.DefaultChainReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "default-chain")
+		os.Exit(1)
+	}
 	// Register VendorProvider/nvidia as soon as the manager is elected so
 	// dpu-operator can see Available without waiting for a config reconcile.
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
@@ -301,6 +310,13 @@ func webhookCertificatesPresent(certDir, certName, certKey string) bool {
 	_, crtErr := os.Stat(filepath.Join(certDir, certName))
 	_, keyErr := os.Stat(filepath.Join(certDir, certKey))
 	return crtErr == nil && keyErr == nil
+}
+
+func ensureGVK(s *runtime.Scheme, gvk schema.GroupVersionKind) {
+	if s.Recognizes(gvk) {
+		return
+	}
+	registerUnstructured(s, gvk)
 }
 
 func registerUnstructured(s *runtime.Scheme, gvk schema.GroupVersionKind) {

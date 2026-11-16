@@ -122,19 +122,27 @@ spec:
 					"spec.security.privileged":      true,
 					"spec.helmChart.values": map[string]any{
 						"resources": map[string]any{
-							"memory":            "6Gi",
-							"nvidia.com/bf_sf": "4",
+							"nvidia.com/bf_sf": "2",
 						},
 					},
 				},
 			},
 			{
-				gvk: ifcGVK, name: "hbn-ifc", ns: "default", setReady: true,
+				gvk: ifcGVK, name: "hbn-in", ns: "default", setReady: true,
 				wantFields: map[string]any{
 					"spec.template.spec.template.spec.interfaceType":         "service",
 					"spec.template.spec.template.spec.service.serviceID":     "hbn",
 					"spec.template.spec.template.spec.service.interfaceName": "net0",
-					"spec.template.spec.template.spec.service.network":       "dpf-operator-system/mybrhbn",
+					"spec.template.spec.template.spec.service.network":       "dpf-operator-system/mybrsfc",
+				},
+			},
+			{
+				gvk: ifcGVK, name: "hbn-out", ns: "default", setReady: true,
+				wantFields: map[string]any{
+					"spec.template.spec.template.spec.interfaceType":         "service",
+					"spec.template.spec.template.spec.service.serviceID":     "hbn",
+					"spec.template.spec.template.spec.service.interfaceName": "net1",
+					"spec.template.spec.template.spec.service.network":       "dpf-operator-system/mybrsfc",
 				},
 			},
 			{

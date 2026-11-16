@@ -27,6 +27,8 @@ import (
 
 	pb "github.com/openshift/dpu-operator/dpu-api/gen"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -41,23 +43,23 @@ import (
 func TestCreateNetworkFunctionRefusesBeforeDPFIntent(t *testing.T) {
 	ctx, conn, errc, cancel := startTestServer(t)
 	_, err := pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, validNF())
-	if err == nil || !strings.Contains(err.Error(), "DPUService") {
-		t.Fatalf("create before intent = %v", err)
+	if status.Code(err) != codes.Unimplemented {
+		t.Fatalf("create = %v, want Unimplemented", err)
 	}
 	_, err = pb.NewNetworkFunctionServiceClient(conn).DeleteNetworkFunction(ctx, validNF())
-	if err == nil || !strings.Contains(err.Error(), "DPF") {
-		t.Fatalf("delete before observe = %v", err)
+	if status.Code(err) != codes.Unimplemented {
+		t.Fatalf("delete = %v, want Unimplemented", err)
 	}
 	waitStop(t, cancel, errc)
 }
 
 func TestNetworkFunctionHandoffAfterAcceptedIntent(t *testing.T) {
 	ctx, conn, errc, cancel := startServerWithHandoff(t, StaticHandoff{})
-	if _, err := pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, validNF()); err != nil {
-		t.Fatalf("create after accepted intent: %v", err)
+	if _, err := pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, validNF()); status.Code(err) != codes.Unimplemented {
+		t.Fatalf("create = %v, want Unimplemented", err)
 	}
-	if _, err := pb.NewNetworkFunctionServiceClient(conn).DeleteNetworkFunction(ctx, validNF()); err != nil {
-		t.Fatalf("detach after DPF observe: %v", err)
+	if _, err := pb.NewNetworkFunctionServiceClient(conn).DeleteNetworkFunction(ctx, validNF()); status.Code(err) != codes.Unimplemented {
+		t.Fatalf("delete = %v, want Unimplemented", err)
 	}
 	waitStop(t, cancel, errc)
 }
@@ -106,18 +108,25 @@ func TestClusterHandoffCreateRequiresAcceptedDPUService(t *testing.T) {
 
 func TestVSPRBACCanObserveDPUServiceIntent(t *testing.T) {
 	b := readRepoFile(t, "config", "vsp", "rbac.yaml")
-	doc := string(b)
+	doc := strings.ReplaceAll(string(b), "\r\n", "\n")
 	if !strings.Contains(doc, "svc.dpu.nvidia.com") || !strings.Contains(doc, "dpuservices") {
 		t.Fatal("VSP RBAC must list DPUServices or Create always looks like no intent")
 	}
-	if strings.Contains(doc, "create") && strings.Contains(doc, "dpuservices") {
-		// The DPU block uses patch/update; the DPUService block must stay observe-only.
-		svcBlock := doc[strings.Index(doc, "svc.dpu.nvidia.com"):]
-		for _, verb := range []string{"create", "update", "patch", "delete"} {
-			if strings.Contains(svcBlock, "\n  - "+verb) {
-				t.Fatalf("DPUService RBAC must not %s; VSP does not own Helm", verb)
-			}
+	start := strings.Index(doc, "\n  - dpuservices\n")
+	if start < 0 {
+		t.Fatal("VSP RBAC must list dpuservices")
+	}
+	section := doc[start:]
+	if end := strings.Index(section[1:], "\n- apiGroups:"); end >= 0 {
+		section = section[:end+1]
+	}
+	for _, verb := range []string{"create", "update", "patch", "delete"} {
+		if strings.Contains(section, "\n  - "+verb) {
+			t.Fatalf("DPUService RBAC must not %s; VSP does not own Helm", verb)
 		}
+	}
+	if !strings.Contains(doc, "dpuserviceinterfaces") || !strings.Contains(doc, "\n  - delete") {
+		t.Fatal("VSP RBAC must create and delete DPUServiceInterface for host VFs")
 	}
 }
 

@@ -120,13 +120,14 @@ func TestSFCApplyEmitsOwnedGraph(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(objs) != 3 {
-		t.Fatalf("got %d objects, want 3 (DPUService + Interface + Chain; image NF skipped)", len(objs))
+	if len(objs) != 4 {
+		t.Fatalf("got %d objects, want 4 (DPUService + two interfaces + Chain; image NF skipped)", len(objs))
 	}
 
 	want := map[string]struct{ kind, ns string }{
 		testNFName:          {kind: "DPUService", ns: "default"},
-		testNFName + "-ifc": {kind: "DPUServiceInterface", ns: "default"},
+		testNFName + "-in":  {kind: "DPUServiceInterface", ns: "default"},
+		testNFName + "-out": {kind: "DPUServiceInterface", ns: "default"},
 		"hbn-chain":         {kind: "DPUServiceChain", ns: "default"},
 	}
 	for _, o := range objs {

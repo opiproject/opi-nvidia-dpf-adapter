@@ -15,6 +15,8 @@ require (
 	github.com/onsi/ginkgo/v2 v2.33.1
 	github.com/onsi/gomega v1.44.0
 	github.com/openshift/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
+	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go v0.0.0
+	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go v0.0.0
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.37.0-rc.1
@@ -168,4 +170,6 @@ replace (
 	// Nested lifecycle module still declares the opiproject path; the
 	// generated stubs the daemon imports live on bn222 at this commit.
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle => github.com/bn222/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
+	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go => ./third_party/opi-evpn-gw
+	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go => ./third_party/opi-netcommon
 )

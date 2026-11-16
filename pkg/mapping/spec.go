@@ -19,6 +19,7 @@ package mapping
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
@@ -59,7 +60,20 @@ type Spec struct {
 	// PruneWhen gates stale-child deletion independently of emission. Empty
 	// keeps the default cleanup policy; false retains resources for recovery.
 	PruneWhen string `json:"pruneWhen,omitempty" yaml:"pruneWhen,omitempty"`
+	// Ownership is "" (controller owner reference) or "annotation".
+	// Annotation ownership does not garbage-collect children when the source
+	// is deleted. The controller deletes them after DeleteGrace.
+	Ownership string `json:"ownership,omitempty" yaml:"ownership,omitempty"`
+	// DeleteGrace is how long annotation-owned children survive after the
+	// source is deleted. A recreate with the same name inside the grace
+	// clears the pending deletion.
+	DeleteGrace string `json:"deleteGrace,omitempty" yaml:"deleteGrace,omitempty"`
 }
+
+const (
+	// OwnershipAnnotation tracks children by annotation instead of an owner reference.
+	OwnershipAnnotation = "annotation"
+)
 
 // Metadata names a mapping document.
 type Metadata struct {
@@ -211,6 +225,16 @@ func (s *Spec) Validate() error {
 	if s.Defaults != nil && !s.Defaults.Namespace.empty() {
 		if err := valueSourcesOK("defaults.namespace", s.Defaults.Namespace); err != nil {
 			return err
+		}
+	}
+	switch s.Ownership {
+	case "", OwnershipAnnotation:
+	default:
+		return fmt.Errorf("ownership %q is not %q", s.Ownership, OwnershipAnnotation)
+	}
+	if s.DeleteGrace != "" {
+		if _, err := time.ParseDuration(s.DeleteGrace); err != nil {
+			return fmt.Errorf("deleteGrace: %w", err)
 		}
 	}
 	if len(s.Emit) == 0 {

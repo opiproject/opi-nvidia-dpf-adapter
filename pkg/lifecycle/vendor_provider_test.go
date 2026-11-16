@@ -40,6 +40,18 @@ func TestNewVendorProviderNVIDIASpec(t *testing.T) {
 	if len(caps) != 2 || caps[0] != "lifecycle" || caps[1] != "translate" {
 		t.Fatalf("capabilities=%v", caps)
 	}
+	det, _, _ := unstructured.NestedMap(obj.Object, "spec", "detection")
+	if det["pciVendorID"] != "15b3" || det["productName"] != "BlueField-3" || det["platformName"] != "nvidia-bluefield" {
+		t.Fatalf("detection=%v", det)
+	}
+	ids, _ := det["pciDeviceIDs"].([]any)
+	if len(ids) != 2 || ids[0] != "a2dc" || ids[1] != "a2dd" {
+		t.Fatalf("pciDeviceIDs=%v", ids)
+	}
+	ex, _ := det["excludePCIDeviceIDs"].([]any)
+	if len(ex) != 1 || ex[0] != "c2d3" {
+		t.Fatalf("exclude=%v", ex)
+	}
 }
 
 func TestSetVendorProviderAvailable(t *testing.T) {

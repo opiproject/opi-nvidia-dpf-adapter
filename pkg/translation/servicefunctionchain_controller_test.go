@@ -112,9 +112,11 @@ var _ = Describe("ServiceFunctionChain translation", func() {
 			ifc.SetGroupVersionKind(schema.GroupVersionKind{
 				Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface",
 			})
-			Expect(fakeClient.Get(context.Background(), types.NamespacedName{
-				Name: chartNFName + "-ifc", Namespace: sfcNamespace,
-			}, ifc)).To(Succeed())
+			for _, end := range []string{"-in", "-out"} {
+				Expect(fakeClient.Get(context.Background(), types.NamespacedName{
+					Name: chartNFName + end, Namespace: sfcNamespace,
+				}, ifc)).To(Succeed())
+			}
 
 			chain := &unstructured.Unstructured{}
 			chain.SetGroupVersionKind(schema.GroupVersionKind{
