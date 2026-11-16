@@ -279,6 +279,10 @@ lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/la
 lab-collect-cluster-state: ## Lab: dump host k3s + DPU tenant inventory (docs/lab-cluster-state.md).
 	bash ./hack/lab-collect-cluster-state.sh
 
+.PHONY: lab-spike-nvidia-dataplane
+lab-spike-nvidia-dataplane: ## Lab: S1-S6 data-plane spike evidence (ACTIVE=1 adds temporary VF/chain tests).
+	ACTIVE=$(ACTIVE) bash ./hack/lab-spike-nvidia-dataplane.sh
+
 .PHONY: lab-push-ping-sf-chart
 lab-push-ping-sf-chart: ## Lab: helm package+push ping-sf chart (needs REGISTRY=docker.io/<user>).
 	bash ./hack/lab-push-ping-sf-chart.sh
