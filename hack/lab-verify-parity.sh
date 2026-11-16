@@ -55,7 +55,7 @@ if [ "$phase" = "True" ]; then ok "VendorProvider/nvidia Available"; else bad "V
 if $KUBECTL get nodes -l dpu=true --no-headers 2>/dev/null | grep -q .; then
   ok "a node has dpu=true"
 else
-  bad "a node has dpu=true (label the BlueField host if NFD is absent)"
+  bad "a node has dpu=true (apply config/samples/nodefeaturerule-bluefield-dpu.yaml, or label the host if NFD is absent)"
 fi
 
 if $KUBECTL get pods -A -l app=dpu-daemon --no-headers 2>/dev/null | grep -q Running; then
@@ -64,8 +64,19 @@ else
   bad "dpu-daemon is Running"
 fi
 
-dpu_name=$($KUBECTL get dataprocessingunit -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
-if [ -n "$dpu_name" ]; then ok "host DataProcessingUnit $dpu_name"; else bad "host DataProcessingUnit"; fi
+host_crs=$($KUBECTL get dataprocessingunit -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.isDpuSide}{"\n"}{end}' 2>/dev/null | awk 'NF && $2 != "true" {print $1}' || true)
+host_cr_count=$(printf '%s' "$host_crs" | grep -c . || true)
+dpu_name=$(printf '%s\n' "$host_crs" | grep '^nvidia-bluefield-' | head -n1 || true)
+[ -n "$dpu_name" ] || dpu_name=$(printf '%s\n' "$host_crs" | head -n1)
+if [ "$host_cr_count" = "1" ] && [ -n "$dpu_name" ]; then
+  ok "exactly one host DataProcessingUnit: $dpu_name"
+else
+  bad "exactly one host DataProcessingUnit (found $host_cr_count: $(printf '%s' "$host_crs" | tr '\n' ' ')) — delete the extra before anything else"
+fi
+case "$dpu_name" in
+  nvidia-bluefield-*) ok "host DataProcessingUnit was created by dpu-daemon" ;;
+  *) bad "host DataProcessingUnit $dpu_name was hand-applied, not created by dpu-daemon" ;;
+esac
 
 ready=$($KUBECTL get dataprocessingunit "$dpu_name" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
 dpfready=$($KUBECTL get dataprocessingunit "$dpu_name" -o jsonpath='{.status.conditions[?(@.type=="DPFReady")].status}' 2>/dev/null || true)
@@ -106,10 +117,10 @@ fi
 if [ -x /opt/cni/bin/dpu-cni ] || [ -x /var/lib/cni/bin/dpu-cni ]; then
   ok "dpu-cni is installed"
 else
-  bad "dpu-cni is installed — copy it to /opt/cni/bin before expecting pods to attach"
+  bad "dpu-cni is installed — dpu-daemon copies it into the host CNI dir when it starts; check its logs (kubectl -n openshift-dpu-operator logs -l app=dpu-daemon) and that Multus reads that dir"
 fi
 
-echo "== pod attach (install dpu-cni on this host first if ADD fails) =="
+echo "== pod attach (dpu-daemon installs dpu-cni; the check above must pass first) =="
 cat <<EOF | $KUBECTL apply -f - >/dev/null
 apiVersion: v1
 kind: Pod

@@ -4,6 +4,26 @@ Run this on dh5, as root, from `~/opi-nvidia-dpf-adapter`.
 Images go to `docker.io/sknrao`. Operator images are tagged `:dev`.
 The adapter image is `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e`.
 
+## What this run covers
+
+- Milestone 1 (steps 5 and 6) brings up DPF, Kamaji and the DPU cluster
+  through the new operator and adapter images. `dpu-daemon` creates the
+  host `DataProcessingUnit`; nothing applies one by hand.
+- `make lab-verify-parity` (step 7) is the check of the new flow: daemon
+  Ready, default chain, pod attach through the OPI CNI, SFC.
+- Milestone 2 (step 8) is the older, proven workload path (Multus,
+  `nvidia.com/mlnx_sriov`, hand-applied interfaces and chain). It is a smoke
+  test and is optional. It has not been run next to the new default chain,
+  so run step 7 first.
+
+Not exercised: `dpu-operator` starting the adapter itself. The adapter is
+installed from this tree with `make deploy`, and it registers
+`VendorProvider/nvidia` before the `DpuOperatorConfig` is applied, so the
+operator skips its own companion Deployment. `spec.vendor: nvidia` is set,
+so the operator does wait on `VendorProvider/nvidia` being Available. Loading
+the companion needs a separate run with the adapter image set on the
+operator and no `make deploy`.
+
 ## 1. Clear the operators, leave k3s
 
 ```bash
@@ -12,14 +32,16 @@ make lab-teardown-full
 kubectl get nodes
 ```
 
-The node must be Ready. This deletes the DPU. The create in step 5
-installs an OS and reboots the host.
+The node must be Ready. This deletes the DPU and the flash trigger rule
+`opi-nvidia-bluefield-dpu`. The create in step 5 installs an OS and
+reboots the host.
 
 ## 2. Put this tree and the operator tree on dh5
 
-`~/opi-nvidia-dpf-adapter` must be this tree. It contains
-`lab-prepare-cluster`, `lab-milestone-01-cluster`, and
-`lab-milestone-02-ping`.
+`~/opi-nvidia-dpf-adapter` must be this tree, copied or pulled again after
+the latest changes. It contains `lab-prepare-cluster`,
+`lab-milestone-01-cluster`, `lab-milestone-02-ping`, and a working
+`hack/lab-u4-ready-only.patch`. A copy from before the fix is corrupt.
 
 `~/dpu-operator` must contain both open pull requests plus the lab-only
 Ready-status patch. The pull requests diverged, so check out neither one
@@ -30,10 +52,13 @@ cd ~/dpu-operator
 git fetch origin
 git checkout -B lab/spi-sfc-e2e origin/feat/vendor-provider-spi
 git merge origin/feat/sfc-helm-chart
+git apply --check ~/opi-nvidia-dpf-adapter/hack/lab-u4-ready-only.patch
 git apply ~/opi-nvidia-dpf-adapter/hack/lab-u4-ready-only.patch
+git diff --stat
 ```
 
-Do not push that patch onto either pull request.
+`git diff --stat` must show only `internal/daemon/daemon.go`. Do not push
+that patch onto either pull request.
 
 ## 3. Build and push the operator images
 
@@ -64,9 +89,20 @@ ALLOW_OS_INSTALL=1 REGISTRY=docker.io/sknrao \
 ```
 
 This deploys `dpu-operator`, builds and pushes the adapter image if Hub
-does not already have it, installs DPF through the adapter, installs
-Kamaji, creates the `DPUCluster`, and applies the BlueField-3
-`DataProcessingUnit`. The host reboots while the BFB installs.
+does not already have it, applies the `DpuOperatorConfig` with
+`spec.vendor: nvidia`, installs DPF, installs Kamaji, creates the
+`DPUCluster`, and applies the `dpf-lab-ovs-flavor` flavor. Up to that point
+nothing is flashed.
+
+The script then applies `config/samples/nodefeaturerule-bluefield-dpu.yaml`.
+That labels the host `dpu=true`, so `dpu-daemon` starts and creates
+`nvidia-bluefield-<serial>-host`. The adapter VSP annotates it, DPF creates
+the `DPU`, and the host reboots while the BFB installs.
+
+Do not apply `config/samples/dataprocessingunit-bf3-lab.yaml`. The daemon
+deletes a host CR for its node that it did not create, and DPF would see
+two DPUs for one card. The script refuses to start the flash if a
+hand-applied host CR exists, and stops if two host CRs appear.
 
 ## 6. After you set the new password
 
@@ -87,11 +123,50 @@ DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \
   make lab-milestone-01-cluster
 ```
 
-Stop when it prints `OK milestone 1`. `kubectl get dpu -n dpf-operator-system`
-is `Ready`, and `kubectl --kubeconfig=/tmp/dpu-cluster.kubeconfig get nodes`
-shows the DPU node Ready.
+Stop when it prints `OK milestone 1`. These must hold:
 
-## 7. Push the ping chart, then milestone 2
+```bash
+kubectl get dataprocessingunit -A     # exactly one, nvidia-bluefield-<serial>-host
+kubectl get dpu -n dpf-operator-system   # Ready
+kubectl --kubeconfig=/tmp/dpu-cluster.kubeconfig get nodes   # DPU node Ready
+```
+
+If `dataprocessingunit` lists two, delete the one that is not the
+daemon-created name before going on.
+
+## 7. Check the new flow
+
+```bash
+make lab-verify-parity
+```
+
+This does not delete a DPU, change a BFB, or reboot the host. It checks
+that the daemon-created CR is Ready and DPFReady, that a daemon restart
+keeps the DPF DPU and `DPFReady`, that the default chain and `p0`
+interface exist, that `dpu-cni` is on the host, that a pod with
+`default-sriov-net` attaches, and that a `ServiceFunctionChain` works.
+
+- `dpu-cni` is copied to the host by `dpu-daemon` when it starts. If the
+  check fails, read the daemon logs.
+- The SFC section needs a reachable chart. Set `CHART_REPO`, `CHART_NAME`
+  and `CHART_VERSION`; the default repo is a placeholder. The stock
+  `mybrsfc` NAD has no IPAM pool on dh5; see the script header for
+  `SFC_NAD`.
+
+Record the `PASSED` and `FAILED` counts and any `FAIL` lines.
+
+## 8. Milestone 2 — optional workload smoke test
+
+Run this only after step 7. It applies a hand-written chain and interfaces
+that use `p0`, next to the default chain the adapter now builds. If DPF
+rejects them, that is a finding to record, not a failed install.
+
+Delete the step 7 pods and `ServiceFunctionChain` first:
+
+```bash
+kubectl delete pod parity-a parity-b --ignore-not-found
+kubectl delete servicefunctionchain parity-sfc --ignore-not-found
+```
 
 ```bash
 docker login -u sknrao
@@ -103,7 +178,7 @@ make lab-milestone-02-ping
 `07-ping-sf-dpuservice.yaml` already points at
 `oci://registry-1.docker.io/sknrao`.
 
-## 8. After milestone 2
+## 9. After milestone 2
 
 `OK milestone 2` and three ping replies is the end of this test.
 `ping-host` on the host is `10.10.10.2/24`. The DPU pod is `10.10.10.1/24`.

@@ -13,6 +13,9 @@
   value:
     - --pci
     - --pci-vendor=nvidia
+    # Lab only: stamp the OVS-DOCA flavor (config/samples/dpuflavor-bf3-lab.yaml)
+    # on the host DataProcessingUnit that dpu-daemon creates.
+    - --flavor=dpf-lab-ovs-flavor
     - --metrics-bind-address=0
     - --health-probe-bind-address=:8082
 - op: replace

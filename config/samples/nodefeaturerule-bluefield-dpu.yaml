@@ -1,0 +1,25 @@
+# Lab flash trigger. Labels BlueField hosts dpu=true so dpu-daemon runs, creates
+# the host DataProcessingUnit (nvidia-bluefield-<serial>-host), the VSP
+# annotates it, and the adapter emits the DPF DPU. That flashes the card and
+# reboots the host.
+#
+# Apply only when Kamaji, the DPUCluster and the flavor are ready:
+#   kubectl apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
+#
+# Undo before another run: make lab-teardown-full deletes this rule.
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: opi-nvidia-bluefield-dpu
+spec:
+  rules:
+  - name: opi.nvidia.bluefield.dpu
+    labels:
+      dpu: "true"
+    matchFeatures:
+    - feature: pci.device
+      matchExpressions:
+        vendor:
+          op: In
+          value:
+          - "15b3"

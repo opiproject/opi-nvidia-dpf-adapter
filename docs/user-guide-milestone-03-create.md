@@ -126,6 +126,13 @@ onto newly created default flavors.
 
 ### Step 5 — Create (OPI sample)
 
+> **Hand-applied CR only when `dpu-daemon` is not running.** With the
+> PR 7 operator and `dpu=true` on the node, `dpu-daemon` creates the host
+> `DataProcessingUnit` and deletes any other host CR for the node. Applying
+> the sample as well gives DPF two DPUs for one card. For that flow use
+> [user-guide-lab-milestones.md](user-guide-lab-milestones.md); the flash
+> trigger is `config/samples/nodefeaturerule-bluefield-dpu.yaml`.
+
 ```bash
 kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml
 # annotation: dpu.nvidia.com/flavor=dpf-lab-ovs-flavor

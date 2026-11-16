@@ -41,6 +41,48 @@ dpu_is_ready() {
   dpu_phase | grep -q ' Ready$'
 }
 
+# Host-side DataProcessingUnit names (isDpuSide is omitted when false).
+host_cr_names() {
+  "$KUBECTL" get dataprocessingunit -A \
+    -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.isDpuSide}{"\n"}{end}' 2>/dev/null \
+    | awk 'NF && $2 != "true" {print $1}' || true
+}
+
+# Wait for exactly one daemon-created host CR carrying the identity annotations
+# the DPF mapping requires. Two host CRs for one card stops the run before DPF
+# can see both.
+wait_for_host_cr() {
+  local deadline=$((SECONDS + 900)) names count name missing key val
+  while (( SECONDS < deadline )); do
+    names="$(host_cr_names)"
+    count="$(printf '%s' "$names" | grep -c . || true)"
+    if (( count > 1 )); then
+      "$KUBECTL" get dataprocessingunit -A >&2 || true
+      die "more than one host DataProcessingUnit (${count}). Keep the daemon-created nvidia-bluefield-<serial>-host and delete the other(s), then rerun."
+    fi
+    if (( count == 1 )); then
+      name="$names"
+      missing=""
+      for key in 'provisioning\.dpu\.nvidia\.com/serial-number' \
+                 'provisioning\.dpu\.nvidia\.com/pci-address' \
+                 'discovery\.opiproject\.org/product-name' \
+                 'dpu\.nvidia\.com/bfb-url'; do
+        val="$("$KUBECTL" get dataprocessingunit "$name" -o "jsonpath={.metadata.annotations.${key}}" 2>/dev/null || true)"
+        [[ -n "$val" ]] || missing="${missing} ${key//\\/}"
+      done
+      if [[ -z "$missing" ]]; then
+        log "host DataProcessingUnit ${name} has its identity annotations"
+        return 0
+      fi
+      log "host DataProcessingUnit ${name} is waiting on annotations:${missing}"
+    else
+      log "waiting for dpu-daemon to create the host DataProcessingUnit"
+    fi
+    sleep 10
+  done
+  die "no annotated host DataProcessingUnit after 900s. Check: kubectl -n openshift-dpu-operator get pods; kubectl -n opi-nvidia-dpf-adapter-system logs -l app.kubernetes.io/name=opi-nvidia-dpf-adapter --all-containers --tail=50"
+}
+
 tenant_node_ready() {
   [[ -s "$TENANT_KUBECONFIG" ]] || return 1
   "$KUBECTL" --kubeconfig="$TENANT_KUBECONFIG" get nodes --no-headers 2>/dev/null | grep -q ' Ready'
@@ -89,11 +131,17 @@ EOF
     fi
     [[ -n "$REGISTRY" ]] || die "set REGISTRY (example: docker.io/sknrao)"
     export REGISTRY DPU_OPERATOR_DIR IMG
-    log "bring-up through Kamaji and DPUCluster (stops inside that script before Create)"
+    log "bring-up through Kamaji, DPUCluster and flavor (stops inside that script before Create)"
     bash ./hack/lab-bringup-pre-create.sh
-    log "applying DataProcessingUnit — this can flash the card and reboot"
-    "$KUBECTL" apply -f config/samples/dpuflavor-bf3-lab.yaml
-    "$KUBECTL" apply -f config/samples/dataprocessingunit-bf3-lab.yaml
+    # dpu-daemon creates the host DataProcessingUnit. Do not apply
+    # config/samples/dataprocessingunit-bf3-lab.yaml as well: the daemon
+    # deletes host CRs for this node that it did not create, and DPF would see
+    # two DPUs for one card.
+    stale="$(host_cr_names | grep -v '^nvidia-bluefield-' || true)"
+    [[ -z "$stale" ]] || die "found a hand-applied host DataProcessingUnit: ${stale}. Delete it first (kubectl delete dataprocessingunit ${stale}), then rerun."
+    log "labelling the BlueField host dpu=true — dpu-daemon starts, creates the CR, and DPF flashes the card"
+    "$KUBECTL" apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
+    wait_for_host_cr
   else
     log "DPU exists and is not Ready — waiting, not reapplying the BFB"
     log "$(dpu_phase)"
@@ -134,6 +182,11 @@ fi
 
 echo
 echo "OK milestone 1"
+[[ "$(host_cr_names | grep -c . || true)" == "1" ]] || {
+  "$KUBECTL" get dataprocessingunit -A >&2 || true
+  die "expected exactly one host DataProcessingUnit"
+}
+"$KUBECTL" get dataprocessingunit -A
 "$KUBECTL" get dpu -n "$DPF_NS"
 "$KUBECTL" -n "$DPF_NS" get dpucluster dpu-cluster-1
 "$KUBECTL" --kubeconfig="$TENANT_KUBECONFIG" get nodes -o wide

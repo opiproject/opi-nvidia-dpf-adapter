@@ -53,6 +53,19 @@ make deploy IMG="${IMG}"
 "$KUBECTL" get nodefeaturerule opi-nvidia-bluefield-profile >/dev/null
 
 log "===== 3) DpuOperatorConfig (LCM → DPF) ====="
+# spec.vendor=nvidia makes dpu-operator require VendorProvider/nvidia. The
+# adapter registers it (Available=True) when it starts, so wait for that first;
+# otherwise the operator could also start its own in-namespace companion and
+# two managers would reconcile. The annotations stay for adapters that read
+# the lifecycle intent from them.
+log "wait VendorProvider/nvidia Available (registered by the side-installed adapter)"
+for i in $(seq 1 60); do
+  vp="$("$KUBECTL" get vendorprovider nvidia \
+    -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null || true)"
+  [[ "${vp}" == "True" ]] && break
+  sleep 5
+done
+[[ "${vp:-}" == "True" ]] || { echo "BAD VendorProvider/nvidia is not Available" >&2; exit 1; }
 "$KUBECTL" apply -f - <<EOF
 apiVersion: config.openshift.io/v1
 kind: DpuOperatorConfig
@@ -61,7 +74,9 @@ metadata:
   annotations:
     lifecycle.opi.nvidia.com/vendor: nvidia
     lifecycle.opi.nvidia.com/vendor-operator-version: v26.4.0
-spec: {}
+spec:
+  logLevel: 2
+  vendor: nvidia
 EOF
 
 log "wait VendorOperatorReady"
@@ -112,5 +127,8 @@ log "===== 6) OVS-DOCA flavor (stop before Create/reboot) ====="
 echo
 echo "OK lab-bringup-pre-create"
 echo "STOP — Create/reboot not started."
-echo "When ready: kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml"
+echo "dpu-daemon is not scheduled yet: no node has dpu=true, so no host DataProcessingUnit exists."
+echo "To start the flash: kubectl apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml"
+echo "(make lab-milestone-01-cluster does this when ALLOW_OS_INSTALL=1.)"
+echo "Do NOT also apply config/samples/dataprocessingunit-bf3-lab.yaml; dpu-daemon creates the host CR."
 echo "Then M3 Step 6 post-reboot ops before SFC."
