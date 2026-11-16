@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Prepare a basic k3s node for milestone 1.
 # Installs cert-manager, Argo CD, and Node Feature Discovery if they are
-# missing. Creates br-dpu. Installs Multus with the k3s recipe.
+# missing. Creates br-dpu. Ensures Multus (skips if already healthy).
 # Does not install Kamaji, DPF, or the DPU. Milestone 1 does that.
 #
 # Run as root on dh5, after the node is Ready:
 #   make lab-prepare-cluster
+#
+# Multus: if the NAD CRD exists and a Multus pod is Running, this does not
+# reinstall Multus or restart k3s. To force a Multus reinstall:
+#   FORCE_MULTUS_REINSTALL=1 make lab-prepare-cluster
 set -euo pipefail
 
 KUBECTL="${KUBECTL:-kubectl}"
@@ -14,6 +18,12 @@ ADAPTER_DIR="${ADAPTER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 
 log() { printf '+ %s\n' "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+multus_healthy() {
+  "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null 2>&1 || return 1
+  "$KUBECTL" -n kube-system get pods 2>/dev/null | grep -qiE 'multus.*Running' || return 1
+  return 0
+}
 
 [[ "$(id -u)" -eq 0 ]] || die "run as root on the k3s node"
 command -v "$KUBECTL" >/dev/null || die "missing kubectl"
@@ -49,7 +59,18 @@ ip link show br-dpu
 
 log "Multus"
 cd "$ADAPTER_DIR"
-bash ./hack/lab-fix-multus-k3s.sh
+export FORCE_MULTUS_REINSTALL="${FORCE_MULTUS_REINSTALL:-0}"
+if [[ "${FORCE_MULTUS_REINSTALL}" != "1" ]] && multus_healthy; then
+  log "Multus already healthy (NAD CRD + Running pod) — not reinstalling, not restarting k3s"
+  "$KUBECTL" -n kube-system get pods | grep -i multus || true
+else
+  if [[ "${FORCE_MULTUS_REINSTALL}" == "1" ]]; then
+    log "FORCE_MULTUS_REINSTALL=1 — running Multus recipe (still no auto-rollback)"
+  else
+    log "Multus missing or not Running — installing (no auto-rollback, no k3s restart by default)"
+  fi
+  bash ./hack/lab-fix-multus-k3s.sh
+fi
 "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null
 
 echo
@@ -58,4 +79,4 @@ echo "OK lab-prepare-cluster"
 "$KUBECTL" get pods -n cert-manager
 "$KUBECTL" get pods -n argocd
 "$KUBECTL" get pods -n node-feature-discovery
-echo "Next: build images, then ALLOW_OS_INSTALL=1 make lab-milestone-01-cluster"
+echo "Next: ALLOW_OS_INSTALL=1 REGISTRY=docker.io/sknrao DPU_OPERATOR_DIR=~/dpu-operator make lab-milestone-01-cluster"

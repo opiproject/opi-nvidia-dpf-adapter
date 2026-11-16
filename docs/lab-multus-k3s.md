@@ -40,16 +40,22 @@ On **dh5** as root (node must already be Ready / flannel-only):
 
 ```bash
 cd ~/opi-nvidia-dpf-adapter
-# optional: ensure clean flannel-only first
-bash ./hack/lab-fix-multus-k3s.sh rollback
-
-make lab-fix-multus-k3s          # installs rke2-multus + verifies Ready + smoke test
-# then:
-kubectl apply -f config/samples/lab-vf-sf-ping/03-ping-host.yaml
-kubectl exec ping-host -n default -- ip -br link   # want net1
+make lab-fix-multus-k3s          # no-op if Multus already healthy
 ```
 
-Rollback:
+If Multus is already Running, the script exits without restarting k3s.
+That matters: reinstall + auto-rollback + repeated `systemctl restart k3s`
+wedged containerd on dh5 (`Kubelet stopped posting node status`).
+
+First-time install only (or after a real Multus failure):
+
+```bash
+FORCE_MULTUS_REINSTALL=1 bash ./hack/lab-fix-multus-k3s.sh
+# only if kubelet did not pick up 00-multus.conflist:
+RESTART_K3S=1 FORCE_MULTUS_REINSTALL=1 bash ./hack/lab-fix-multus-k3s.sh
+```
+
+Manual rollback (never automatic):
 
 ```bash
 bash ./hack/lab-fix-multus-k3s.sh rollback

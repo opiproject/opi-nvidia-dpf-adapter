@@ -78,8 +78,13 @@ make lab-prepare-cluster
 ```
 
 This installs cert-manager, Argo CD, and Node Feature Discovery, creates
-`br-dpu`, and installs Multus. It does not install Kamaji or DPF.
+`br-dpu`, and ensures Multus. If Multus is already healthy it is left alone
+(no k3s restart). It does not install Kamaji or DPF.
 Want `OK lab-prepare-cluster` and the node still Ready.
+
+Do **not** force a Multus reinstall unless Multus is broken. A reinstall that
+restarts k3s repeatedly can wedge containerd (`NodeStatusUnknown`). Manual
+Multus rollback only: `bash ./hack/lab-fix-multus-k3s.sh rollback`.
 
 ## 5. Milestone 1 — install the DPU cluster
 
