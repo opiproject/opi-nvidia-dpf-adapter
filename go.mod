@@ -12,11 +12,10 @@ require (
 	github.com/evanphx/json-patch/v5 v5.9.11
 	github.com/go-logr/logr v1.4.4
 	github.com/google/cel-go v0.30.0
-	github.com/onsi/ginkgo/v2 v2.33.1
+	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.44.0
 	github.com/openshift/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
 	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go v0.0.0
-	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go v0.0.0
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.37.0-rc.1
@@ -101,6 +100,7 @@ require (
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
+	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go v0.0.0 // indirect
 	github.com/peterbourgon/diskv v2.0.1+incompatible // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
@@ -167,9 +167,9 @@ require (
 
 replace (
 	github.com/openshift/dpu-operator/dpu-api => github.com/opiproject/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
+	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go => ./third_party/opi-evpn-gw
+	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go => ./third_party/opi-netcommon
 	// Nested lifecycle module still declares the opiproject path; the
 	// generated stubs the daemon imports live on bn222 at this commit.
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle => github.com/bn222/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
-	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go => ./third_party/opi-evpn-gw
-	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go => ./third_party/opi-netcommon
 )
