@@ -26,6 +26,11 @@ KUBECTL="${KUBECTL:-kubectl}"
 TENANT_KUBECONFIG="${TENANT_KUBECONFIG:-/tmp/dpu-cluster.kubeconfig}"
 HOST_IP="${HOST_IP:-10.10.10.2}"
 DPU_IP="${DPU_IP:-10.10.10.1}"
+# The Multus chart (multus-k3s-helmchart.yaml) sets binDir to K3S_CNI_BIN, but
+# 01-sriov-cni.yaml installs sriov into OPT_CNI_BIN. Multus looks for the
+# delegate in binDir, so the sriov binary must be copied there.
+OPT_CNI_BIN="${OPT_CNI_BIN:-/opt/cni/bin}"
+K3S_CNI_BIN="${K3S_CNI_BIN:-/var/lib/rancher/k3s/data/cni}"
 
 log() { printf '+ %s\n' "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -45,6 +50,17 @@ log "host SR-IOV plugin, CNI, and NAD (idempotent)"
 "$KUBECTL" apply -f "${DIR}/01-sriov-cni.yaml"
 "$KUBECTL" -n sriov-device-plugin rollout status ds/kube-sriov-device-plugin --timeout=180s
 "$KUBECTL" -n sriov-device-plugin rollout status ds/kube-sriov-cni --timeout=180s
+
+# The init container has copied sriov into OPT_CNI_BIN. Multus runs delegates
+# from K3S_CNI_BIN, so copy it there too. Needs root on the host (run this on
+# dh5). Without it the ping-host pod fails with "failed to find plugin sriov".
+[[ -x "${OPT_CNI_BIN}/sriov" ]] || die "no ${OPT_CNI_BIN}/sriov after kube-sriov-cni rollout"
+log "copy sriov CNI to ${K3S_CNI_BIN} for Multus"
+cp -f "${OPT_CNI_BIN}/sriov" "${K3S_CNI_BIN}/sriov" \
+  || die "could not copy sriov to ${K3S_CNI_BIN} (run as root on the host)"
+chmod +x "${K3S_CNI_BIN}/sriov"
+[[ -x "${K3S_CNI_BIN}/sriov" ]] || die "${K3S_CNI_BIN}/sriov is not executable"
+
 "$KUBECTL" apply -f "${DIR}/02-host-nad.yaml"
 
 log "host dummy pod ping-host"
