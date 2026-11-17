@@ -48,6 +48,31 @@ host_cr_names() {
     | awk 'NF && $2 != "true" {print $1}' || true
 }
 
+# Dockerfile.daemon is USER 65532. On k3s the daemon writes dpu-cni into
+# host /opt/cni/bin (root-owned, mode 755). privileged does not change the
+# uid, so the container CrashLoops. The operator does not update a DaemonSet
+# that already exists, so this patch holds until that DaemonSet is deleted.
+ensure_daemon_runs_as_root() {
+  local ns="${DPU_OPERATOR_NS:-openshift-dpu-operator}" deadline=$((SECONDS + 180)) uid
+  log "waiting for DaemonSet ${ns}/dpu-daemon"
+  while (( SECONDS < deadline )); do
+    "$KUBECTL" -n "$ns" get ds dpu-daemon >/dev/null 2>&1 && break
+    sleep 5
+  done
+  "$KUBECTL" -n "$ns" get ds dpu-daemon >/dev/null 2>&1 \
+    || die "DaemonSet ${ns}/dpu-daemon not found"
+  "$KUBECTL" -n "$ns" patch ds dpu-daemon --type=strategic -p '{
+    "spec": {"template": {"spec": {"containers": [{
+      "name": "dpu-daemon",
+      "securityContext": {"runAsUser": 0, "runAsNonRoot": false}
+    }]}}}
+  }'
+  uid="$("$KUBECTL" -n "$ns" get ds dpu-daemon \
+    -o jsonpath='{.spec.template.spec.containers[0].securityContext.runAsUser}')"
+  [[ "$uid" == "0" ]] || die "dpu-daemon runAsUser is ${uid:-unset}, want 0"
+  log "dpu-daemon runs as uid 0 so it can install dpu-cni"
+}
+
 # NFD turns labels.dpu into feature.node.kubernetes.io/dpu; dpu-daemon wants dpu=true.
 label_host_dpu_true() {
   local node deadline=$((SECONDS + 180))
@@ -184,6 +209,9 @@ EOF
     [[ -z "$stale" ]] || die "found a hand-applied host DataProcessingUnit: ${stale}. Delete it first (kubectl delete dataprocessingunit ${stale}), then rerun."
     log "labelling the BlueField host dpu=true — dpu-daemon starts, creates the CR, and DPF flashes the card"
     "$KUBECTL" apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
+    # Patch before the label so the first pod is uid 0. Labelling first
+    # starts a 65532 pod that CrashLoops on /opt/cni/bin.
+    ensure_daemon_runs_as_root
     # NFD prefixes bare keys as feature.node.kubernetes.io/dpu; the daemon
     # selects the bare label dpu=true (same as Intel/Marvell). Copy it.
     label_host_dpu_true
