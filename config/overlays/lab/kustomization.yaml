@@ -17,3 +17,7 @@ patches:
   target:
     kind: DaemonSet
     name: opi-nvidia-dpf-adapter-nvidia-vsp
+- path: manager-pull-always-patch.yaml
+  target:
+    kind: Deployment
+    name: opi-nvidia-dpf-adapter-controller-manager

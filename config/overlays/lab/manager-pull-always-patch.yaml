@@ -1,0 +1,5 @@
+# Lab Hub tags (:spi-sfc-e2e) are reused. Without Always the manager can stay
+# on a stale digest while VSP pulls newer — default-chain / p0 then never appear.
+- op: add
+  path: /spec/template/spec/containers/0/imagePullPolicy
+  value: Always

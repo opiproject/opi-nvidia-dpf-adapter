@@ -29,6 +29,7 @@ EXTERNAL_IP=${EXTERNAL_IP:-1.1.1.1}
 CHART_REPO=${CHART_REPO:-https://example.invalid/charts}
 CHART_NAME=${CHART_NAME:-parity-fw}
 CHART_VERSION=${CHART_VERSION:-0.1.0}
+ADAPTER_DIR=${ADAPTER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 PASS=0
 FAIL=0
 
@@ -40,6 +41,21 @@ need() {
 }
 
 echo "== parity session (no BFB change, no DPU delete) =="
+
+# Durable step-7 host deps (idempotent). Skip with SKIP_LAB_HOST_FIXES=1.
+if [ "${SKIP_LAB_HOST_FIXES:-0}" != "1" ] && [ "$(id -u)" -eq 0 ]; then
+  echo "== lab host fixes (whereabouts + dpu-daemon mounts) =="
+  bash "${ADAPTER_DIR}/hack/lab-install-whereabouts.sh" || bad "lab-install-whereabouts"
+  bash "${ADAPTER_DIR}/hack/lab-patch-dpu-daemon.sh" || bad "lab-patch-dpu-daemon"
+  # After VSP bounce from a prior run, Ready may be PingFailed until daemon redials.
+  ready_now=$($KUBECTL get dataprocessingunit -o jsonpath='{.items[?(@.spec.isDpuSide!="true")].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | awk '{print $1; exit}' || true)
+  if [ "$ready_now" != "True" ]; then
+    echo "+ DataProcessingUnit Ready!=True ($ready_now) — bouncing VSP + dpu-daemon for Ping"
+    $KUBECTL -n opi-nvidia-dpf-adapter-system delete pod -l app.kubernetes.io/component=vsp --wait=true >/dev/null 2>&1 || true
+    $KUBECTL -n openshift-dpu-operator delete pod -l app=dpu-daemon --wait=true >/dev/null 2>&1 || true
+    sleep 15
+  fi
+fi
 
 if $KUBECTL get dpu -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.phase}{"\n"}{end}' | grep -q Ready; then
   ok "a DPF DPU is Ready"

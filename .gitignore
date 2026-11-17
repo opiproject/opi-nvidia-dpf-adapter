@@ -47,3 +47,7 @@ AGENTS.md
 
 # Evidence logs (generated locally)
 evidence/*.log
+
+# Live-state wipe insurance (~40MB binaries) — keep off-box, do not commit
+lab-live-state-*.tgz
+lab-live-state-*/

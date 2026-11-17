@@ -276,8 +276,16 @@ lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
 lab-vf-sf-ping: ## LEGACY phased ping. Use lab-milestone-02-ping.
 	bash ./hack/lab-vf-sf-ping.sh
 
+.PHONY: lab-install-whereabouts
+lab-install-whereabouts: ## Root on dh5: whereabouts binary + CRDs/DS for default-sriov-net.
+	bash ./hack/lab-install-whereabouts.sh
+
+.PHONY: lab-patch-dpu-daemon
+lab-patch-dpu-daemon: ## Patch dpu-daemon runAsUser=0 + CNI hostPaths for whereabouts IPAM.
+	bash ./hack/lab-patch-dpu-daemon.sh
+
 .PHONY: lab-prepare-cluster
-lab-prepare-cluster: ## Root on dh5: cert-manager, Argo, NFD, br-dpu, Multus. Not DPF or the DPU.
+lab-prepare-cluster: ## Root on dh5: cert-manager, Argo, NFD, br-dpu, Multus, whereabouts. Not DPF or the DPU.
 	bash ./hack/lab-prepare-cluster.sh
 
 .PHONY: lab-milestone-01-cluster

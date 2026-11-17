@@ -152,12 +152,23 @@ keeps the DPF DPU and `DPFReady`, that the default chain and `p0`
 interface exist, that `dpu-cni` is on the host, that a pod with
 `default-sriov-net` attaches, and that a `ServiceFunctionChain` works.
 
+- As root, the script first runs `lab-install-whereabouts` and
+  `lab-patch-dpu-daemon` (idempotent). Those are also part of
+  `lab-prepare-cluster` / milestone 1. `default-sriov-net` needs the
+  whereabouts binary in `/opt/cni/bin` **and**
+  `/var/lib/rancher/k3s/data/cni`, plus the DaemonSet; the daemon needs
+  hostPath mounts so `CNI_PATH=/opt/cni/bin` sees that binary inside the
+  pod. Manifests live under `config/samples/lab-whereabouts/` (pinned
+  v0.9.4). Optional offline binary: `WHEREABOUTS_BIN=/path/to/whereabouts`.
 - `dpu-cni` is copied to the host by `dpu-daemon` when it starts. If the
   check fails, read the daemon logs.
 - The SFC section needs a reachable chart. Set `CHART_REPO`, `CHART_NAME`
   and `CHART_VERSION`; the default repo is a placeholder. The stock
   `mybrsfc` NAD has no IPAM pool on dh5; see the script header for
   `SFC_NAD`.
+- Lab overlay sets `imagePullPolicy: Always` on the VSP **and** the
+  controller manager so a reused `:spi-sfc-e2e` tag does not leave the
+  manager on a stale digest (missing `opi-default` / `p0`).
 
 Record the `PASSED` and `FAILED` counts and any `FAIL` lines.
 
