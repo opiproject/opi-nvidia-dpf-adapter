@@ -108,7 +108,8 @@ func main() {
 	flag.StringVar(&vspNamespace, "vsp-namespace", os.Getenv("POD_NAMESPACE"),
 		"Namespace for the VSP DaemonSet. Defaults to the manager's namespace.")
 	flag.StringVar(&vspFlavor, "vsp-flavor", "", "Provisioning flavor stamped on the host DataProcessingUnit.")
-	flag.StringVar(&vspBFBURL, "vsp-bfb-url", "", "Firmware bundle URL for the VSP.")
+	flag.StringVar(&vspBFBURL, "vsp-bfb-url", "",
+		"Firmware bundle URL for the VSP. Empty uses the bundle pinned for the DPF release.")
 	flag.StringVar(&vspPCIVendor, "vsp-pci-vendor", "nvidia", "PCI vendor the VSP inventories on mixed hosts.")
 	flag.IntVar(&vspHealthPort, "vsp-health-port", 18082,
 		"VSP health probe port. Must not collide with dpu-daemon's :8082 under hostNetwork.")
@@ -284,6 +285,9 @@ func main() {
 		ns := vspNamespace
 		if ns == "" {
 			ns = "opi-nvidia-dpf-adapter-system"
+		}
+		if vspBFBURL == "" {
+			vspBFBURL = lifecycle.DefaultBFBURL
 		}
 		vspParams = &lifecycle.VSPDaemonSetParams{
 			Namespace:       ns,

@@ -39,7 +39,7 @@ dh5 is the value this tree ships with.
 | Image registry | `docker.io/sknrao` | `REGISTRY` on `make lab-build-push-dpu-operator`, `make lab-milestone-01-cluster`, and `make lab-push-ping-sf-chart` |
 | Operator image tag | `:dev` | The build-push target |
 | Adapter image | `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e` | `IMG` |
-| BFB URL | Ubuntu 24.04 bundle `bf-bundle-3.4.0-92_26.04` on `content.mellanox.com` | `--vsp-bfb-url` in `config/overlays/lab/manager-pull-always-patch.yaml`. Keep the same URL in `pci-patch.yaml`; the render test compares the two |
+| BFB URL | Ubuntu 24.04 bundle `bf-bundle-3.4.0-92_26.04` on `content.mellanox.com` | `dpf.bfbURL` in `config/versions.yaml`. The lab overlay does not pass it. `--vsp-bfb-url` overrides the pin |
 | DPU flavor | `dpf-lab-ovs-flavor` | `config/samples/dpuflavor-bf3-lab.yaml` and `--vsp-flavor` in the manager patch. nvconfig must match the card's running firmware |
 | OOB bridge | `br-dpu`, created by netplan on dh5 so it survives reboot | `DPUCLUSTER_BRIDGE`. DPF does not create this bridge |
 | API VIP | `172.22.1.200` on that bridge | `config/samples/dpucluster-kamaji-lab.yaml` and `DPUCLUSTER_VIP`. Must be free on the OOB L2. Not the BlueField OOB address |

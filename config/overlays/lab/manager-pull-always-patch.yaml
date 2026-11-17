@@ -4,18 +4,16 @@
   path: /spec/template/spec/containers/0/imagePullPolicy
   value: Always
 # A3: the manager renders the hardware VSP DaemonSet. The lab overlay no
-# longer applies one, so these args are what create it. Flavor and the BFB
-# URL stay lab values; hostNetwork, health port 18082, and the BlueField
-# node selector are the flag defaults.
+# longer applies one, so these args are what create it. The flavor stays a
+# lab value. The BFB URL is the pin in config/versions.yaml (H2); pass
+# --vsp-bfb-url only to override it. hostNetwork, health port 18082, and the
+# BlueField node selector are the flag defaults.
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --manage-vsp-daemonset
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --vsp-flavor=dpf-lab-ovs-flavor
-- op: add
-  path: /spec/template/spec/containers/0/args/-
-  value: --vsp-bfb-url=https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --vsp-image-pull-policy=Always

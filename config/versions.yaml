@@ -40,6 +40,9 @@ dpf:
   supportWindow:
     minInclusive: v26.4.0
     maxExclusive: v27.0.0
+  # Firmware bundle for this release. The manager stamps it on the VSP when
+  # --vsp-bfb-url is empty. Override the flag for another bundle.
+  bfbURL: https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
   mappedKinds:
     - DPUDevice
     - DPUFlavor

@@ -155,6 +155,7 @@ func TestInstallConfigMatchesVersionsYAML(t *testing.T) {
 				Namespace string `json:"namespace"`
 				Owner     string `json:"owner"`
 			} `json:"helm"`
+			BFBURL string `json:"bfbURL"`
 		} `json:"dpf"`
 	}
 	if err := yaml.Unmarshal(b, &pin); err != nil {
@@ -167,6 +168,9 @@ func TestInstallConfigMatchesVersionsYAML(t *testing.T) {
 	}
 	if pin.DPF.Release != NVIDIAChartVersion {
 		t.Fatalf("helm.version %s != dpf.release %s", pin.DPF.Helm.Version, pin.DPF.Release)
+	}
+	if pin.DPF.BFBURL != DefaultBFBURL {
+		t.Fatalf("config/versions.yaml bfbURL = %q, want %q", pin.DPF.BFBURL, DefaultBFBURL)
 	}
 }
 

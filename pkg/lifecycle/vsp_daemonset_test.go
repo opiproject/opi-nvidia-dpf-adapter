@@ -103,14 +103,18 @@ func TestHardwareVSPDaemonSetMatchesLabOverlay(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The image is pinned per deploy, and the BFB URL is a lab value. Take the
-	// BFB URL from the overlay so the test does not hard-code it.
+	// The image is pinned per deploy. The BFB URL is the release pin.
 	p := labParams()
 	p.Image = "example.com/vsp:test"
+	p.BFBURL = DefaultBFBURL
+	gotURL := ""
 	for _, e := range want.Spec.Template.Spec.Containers[0].Env {
 		if e.Name == "DPU_BFB_URL" {
-			p.BFBURL = e.Value
+			gotURL = e.Value
 		}
+	}
+	if gotURL != DefaultBFBURL {
+		t.Fatalf("lab pci-patch DPU_BFB_URL = %q, want the pinned bundle", gotURL)
 	}
 	want.Spec.Template.Spec.Containers[0].Image = p.Image
 	// kustomize namePrefix rewrites the SA; the manager embeds the prefixed name.
@@ -259,6 +263,9 @@ func TestLabOverlayLeavesVSPToTheManager(t *testing.T) {
 		if !strings.Contains(patch, want) {
 			t.Errorf("manager patch missing %s", want)
 		}
+	}
+	if strings.Contains(patch, "value: --vsp-bfb-url") {
+		t.Fatal("lab overlay sets --vsp-bfb-url; the pinned bundle is the default")
 	}
 	if !strings.Contains(kust, "env.[name=VSP_IMAGE].value") {
 		t.Fatal("lab overlay must copy the manager image into VSP_IMAGE")
