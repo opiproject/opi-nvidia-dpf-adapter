@@ -62,10 +62,15 @@ generate-rbac: ## Generate the translation controller's RBAC markers from config
 verify-rbac: ## Fail if the generated RBAC markers are stale.
 	go run ./hack/gen-rbac -check
 
+# Exclude ./third_party/... — those are replace-module stubs with their own
+# go.mod; scanning them makes controller-gen require nested go.sum entries and
+# broke make deploy on dh5 (missing grpc-gateway sum).
+CONTROLLER_GEN_PATHS ?= ./cmd/... ./pkg/... ./test/...
+
 .PHONY: verify-manifests
 verify-manifests: generate-rbac controller-gen ## Fail if config/rbac/role.yaml is stale.
 	tmpdir="$$(mktemp -d)" ; \
-	"$(CONTROLLER_GEN)" rbac:roleName=manager-role paths="./..." output:rbac:dir="$$tmpdir" ; \
+	"$(CONTROLLER_GEN)" rbac:roleName=manager-role paths="$(CONTROLLER_GEN_PATHS)" output:rbac:dir="$$tmpdir" ; \
 	diff -u config/rbac/role.yaml "$$tmpdir/role.yaml" ; \
 	rm -rf "$$tmpdir"
 
@@ -75,11 +80,11 @@ verify-api: ## Fail if mappings write fields the pinned CRDs do not have, or a B
 
 .PHONY: manifests
 manifests: generate-rbac controller-gen ## Generate WebhookConfiguration, ClusterRole and CustomResourceDefinition objects.
-	"$(CONTROLLER_GEN)" rbac:roleName=manager-role crd webhook paths="./..." output:crd:artifacts:config=config/crd/bases
+	"$(CONTROLLER_GEN)" rbac:roleName=manager-role crd webhook paths="$(CONTROLLER_GEN_PATHS)" output:crd:artifacts:config=config/crd/bases
 
 .PHONY: generate
 generate: controller-gen ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.
-	"$(CONTROLLER_GEN)" object:headerFile="hack/boilerplate.go.txt",year=$(YEAR) paths="./..."
+	"$(CONTROLLER_GEN)" object:headerFile="hack/boilerplate.go.txt",year=$(YEAR) paths="$(CONTROLLER_GEN_PATHS)"
 
 .PHONY: fmt
 fmt: ## Run go fmt against code.
