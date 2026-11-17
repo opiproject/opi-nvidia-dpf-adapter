@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Install Kamaji for lab Kamaji-backed DPUCluster (DPF 26.4 prereq).
+# Break-glass / offline mirror of the LCM Kamaji pin (H1).
+#
+# Prefer LCM: lab overlay --ensure-dpu-cluster installs/adopts the same chart
+# (config/versions.yaml kamaji.helm + pkg/lifecycle EnsureKamaji). Use this
+# script only when bringing Kamaji up without the adapter, or recovering a
+# cluster where Helm must be run by hand.
 #
 # Usage (on lab host with helm + kubectl admin):
 #   ./hack/lab-install-kamaji.sh

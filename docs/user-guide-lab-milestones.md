@@ -95,10 +95,13 @@ ALLOW_OS_INSTALL=1 REGISTRY=docker.io/sknrao \
 
 This deploys `dpu-operator`, builds and pushes the adapter image if Hub
 does not already have it, applies the `DpuOperatorConfig` with
-`spec.vendor: nvidia`, installs DPF, installs Kamaji, and creates the
-`DPUCluster`. The lab overlay already includes the BlueField-3
-NodeFeatureRule. The flavor is not applied yet, so the labeler does not set
-`dpu=true` and nothing is flashed.
+`spec.vendor: nvidia`, installs DPF, then (H1) LCM installs/adopts Kamaji
+and creates the Kamaji `DPUCluster` from lab overlay flags
+(`--ensure-dpu-cluster`, VIP `172.22.1.200`, bridge `br-dpu`). No separate
+`make lab-kamaji` or hand-applied `dpucluster-kamaji-lab.yaml` on the
+happy path. Watch `VendorDPUClusterReady` on the config. The lab overlay
+already includes the BlueField-3 NodeFeatureRule. The flavor is not
+applied yet, so the labeler does not set `dpu=true` and nothing is flashed.
 
 The script then patches `dpu-daemon` (uid 0 and the CNI hostPaths) and
 applies `dpf-lab-ovs-flavor`. That opens the labeler's gate. The labeler

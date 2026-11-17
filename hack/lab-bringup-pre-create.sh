@@ -107,22 +107,35 @@ make lab-fix-argo-app-namespaces
 bash ./hack/lab-fix-multus-k3s.sh
 "$KUBECTL" get crd network-attachment-definitions.k8s.cni.cncf.io >/dev/null
 
-log "===== 5) Kamaji + DPUCluster ====="
-make lab-kamaji
+log "===== 5) Kamaji + DPUCluster (LCM H1) ====="
+# Lab overlay sets --ensure-dpu-cluster with VIP/bridge. LCM installs/adopts
+# Kamaji then creates dpu-cluster-1. Prefer that over make lab-kamaji / hand apply.
+# Break-glass: make lab-kamaji + config/samples/dpucluster-kamaji-lab.yaml.
 "$KUBECTL" -n "${DPF_NS}" patch dpfoperatorconfig dpfoperatorconfig --type merge \
-  -p '{"spec":{"kamajiClusterManager":{"disable":false},"staticClusterManager":{"disable":true}}}'
-"$KUBECTL" apply -f config/samples/dpucluster-kamaji-lab.yaml
+  -p '{"spec":{"kamajiClusterManager":{"disable":false},"staticClusterManager":{"disable":true}}}' \
+  2>/dev/null || true
 
-log "wait DPUCluster Ready + VIP ${VIP} on ${BR}"
-for i in $(seq 1 60); do
+log "wait VendorDPUClusterReady / DPUCluster Ready + VIP ${VIP} on ${BR}"
+for i in $(seq 1 90); do
   phase="$("$KUBECTL" -n "${DPF_NS}" get dpucluster dpu-cluster-1 \
     -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+  cond="$("$KUBECTL" get dpuoperatorconfig dpu-operator-config \
+    -o jsonpath='{.status.conditions[?(@.type=="VendorDPUClusterReady")].status}' 2>/dev/null || true)"
   if [[ "${phase}" == "Ready" ]] && ip -4 addr show "${BR}" 2>/dev/null | grep -q "${VIP}"; then
     break
   fi
+  if [[ $((i % 6)) -eq 0 ]]; then
+    log "waiting… phase=${phase:-?} VendorDPUClusterReady=${cond:-?} (${i}/90)"
+  fi
   sleep 5
 done
+"$KUBECTL" get dpuoperatorconfig dpu-operator-config \
+  -o jsonpath='{range .status.conditions[?(@.type=="VendorDPUClusterReady")]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\t"}{.message}{"\n"}{end}' \
+  || true
 "$KUBECTL" -n "${DPF_NS}" get dpucluster dpu-cluster-1
+phase="$("$KUBECTL" -n "${DPF_NS}" get dpucluster dpu-cluster-1 \
+  -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+[[ "${phase}" == "Ready" ]] || { echo "BAD DPUCluster phase=${phase:-missing} (LCM should create it)" >&2; exit 1; }
 ip -4 addr show "${BR}" | grep "${VIP}" || { echo "BAD VIP ${VIP} not on ${BR}" >&2; exit 1; }
 
 echo

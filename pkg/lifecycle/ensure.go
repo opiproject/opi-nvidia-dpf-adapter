@@ -34,6 +34,7 @@ type Result struct {
 	Policy       PolicyResult
 	Operator     OperatorStatus
 	DPU          DPUReport
+	DPUCluster   DPUClusterReport
 	Readiness    Readiness
 }
 
@@ -180,6 +181,22 @@ func (r *LifecycleManager) EnsureInstalled(ctx context.Context, cfg *unstructure
 			out.Operator = OperatorStatus{Phase: OperatorDegraded, Message: fail}
 			out.Readiness = AssessReadiness(in, inst, out.Policy, out.Operator)
 			return out, err
+		}
+		if r.DPUCluster != nil && r.DPUCluster.Enabled {
+			kamajiRep, kamajiErr := r.EnsureKamaji(ctx, *r.DPUCluster)
+			out.DPUCluster = kamajiRep
+			if kamajiErr != nil {
+				out.Operator = OperatorStatus{Phase: OperatorDegraded, Message: kamajiErr.Error()}
+				out.Readiness = AssessReadiness(in, inst, out.Policy, out.Operator)
+				return out, kamajiErr
+			}
+			if err := r.EnsureDPUCluster(ctx, cfg, *r.DPUCluster); err != nil {
+				out.DPUCluster = DPUClusterReport{Phase: kamajiPhaseWaitingCluster, Message: err.Error()}
+				out.Operator = OperatorStatus{Phase: OperatorDegraded, Message: err.Error()}
+				out.Readiness = AssessReadiness(in, inst, out.Policy, out.Operator)
+				return out, err
+			}
+			out.DPUCluster = r.ObserveDPUCluster(ctx, *r.DPUCluster)
 		}
 		out.DPU = ObserveNVIDIADPUs(ctx, r.Client)
 	}

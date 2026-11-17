@@ -124,6 +124,25 @@ func main() {
 		"Namespace of the DPUCluster and the flavor for the dpu=true gate.")
 	flag.StringVar(&dpuGateFlavor, "dpu-gate-flavor", "",
 		"DPUFlavor that must exist before the labeler sets dpu=true. Empty skips the check.")
+	// H1: LCM installs/adopts Kamaji then ensures a Kamaji DPUCluster.
+	var ensureDPUCluster bool
+	var dpuClusterName, dpuClusterNamespace, dpuClusterVIP, dpuClusterBridge string
+	var dpuClusterStorageClass string
+	var dpuClusterVRRPID int
+	flag.BoolVar(&ensureDPUCluster, "ensure-dpu-cluster", false,
+		"Install/adopt pinned Kamaji and create the default Kamaji DPUCluster. Requires --dpu-cluster-vip and --dpu-cluster-bridge.")
+	flag.StringVar(&dpuClusterName, "dpu-cluster-name", "dpu-cluster-1",
+		"Name of the DPUCluster created when --ensure-dpu-cluster is set.")
+	flag.StringVar(&dpuClusterNamespace, "dpu-cluster-namespace", "dpf-operator-system",
+		"Namespace of the DPUCluster created when --ensure-dpu-cluster is set.")
+	flag.StringVar(&dpuClusterVIP, "dpu-cluster-vip", "",
+		"Keepalived VIP for the Kamaji DPUCluster. Required with --ensure-dpu-cluster.")
+	flag.StringVar(&dpuClusterBridge, "dpu-cluster-bridge", "",
+		"Keepalived interface/bridge for the Kamaji DPUCluster. Required with --ensure-dpu-cluster.")
+	flag.IntVar(&dpuClusterVRRPID, "dpu-cluster-vrrp-id", 126,
+		"Keepalived virtualRouterID for the Kamaji DPUCluster.")
+	flag.StringVar(&dpuClusterStorageClass, "kamaji-storage-class", "local-path",
+		"StorageClass for Kamaji etcd PVC when --ensure-dpu-cluster installs Kamaji.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -266,6 +285,10 @@ func main() {
 	// Missing Helm storage falls back to DetectingInstaller; no CLI.
 	registerUnstructured(scheme, lifecycle.DpuOperatorConfigGVK)
 	registerUnstructured(scheme, lifecycle.VendorProviderGVK)
+	// H1: DPUCluster watch for recreate-on-delete (CRD may appear after DPF install).
+	registerUnstructured(scheme, schema.GroupVersionKind{
+		Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUCluster",
+	})
 	dc, err := discovery.NewDiscoveryClientForConfig(mgr.GetConfig())
 	if err != nil {
 		setupLog.Error(err, "Failed to create discovery client")
@@ -302,12 +325,32 @@ func main() {
 		}
 		setupLog.Info("Manager owns the hardware VSP DaemonSet", "namespace", ns, "image", vspImage)
 	}
+	var dpuClusterParams *lifecycle.DPUClusterParams
+	if ensureDPUCluster {
+		if dpuClusterVIP == "" || dpuClusterBridge == "" {
+			setupLog.Error(nil, "--ensure-dpu-cluster needs --dpu-cluster-vip and --dpu-cluster-bridge")
+			os.Exit(1)
+		}
+		dpuClusterParams = &lifecycle.DPUClusterParams{
+			Enabled:      true,
+			Name:         dpuClusterName,
+			Namespace:    dpuClusterNamespace,
+			VIP:          dpuClusterVIP,
+			Bridge:       dpuClusterBridge,
+			VRRPID:       int32(dpuClusterVRRPID),
+			StorageClass: dpuClusterStorageClass,
+		}
+		setupLog.Info("Manager ensures Kamaji DPUCluster",
+			"name", dpuClusterName, "namespace", dpuClusterNamespace,
+			"vip", dpuClusterVIP, "bridge", dpuClusterBridge)
+	}
 	if err := (&lifecycle.LifecycleManager{
 		Client:       mgr.GetClient(),
 		Scheme:       mgr.GetScheme(),
 		Discovery:    dc,
 		Helm:         lifecycle.NewSDKHelmClient(mgr.GetClient(), mgr.GetConfig()),
 		VSPDaemonSet: vspParams,
+		DPUCluster:   dpuClusterParams,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "LifecycleManager")
 		os.Exit(1)

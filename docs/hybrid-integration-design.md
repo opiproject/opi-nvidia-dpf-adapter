@@ -59,9 +59,12 @@ free-form strings and they do not use `x-kubernetes-preserve-unknown-fields`.
    "would install". With `SDKHelmClient` wired, NVIDIA installs the
    pinned Helm chart when absent; otherwise the chain detects an
    existing vendor operator via REST mapping. Missing DPF prerequisites
-   (`cert-manager`, Argo CD, Kamaji when a `DPUCluster` is type `kamaji`)
-   or an unsupported Kubernetes minor become `Blocked` and skip the
-   installer.
+   (`cert-manager`, Argo CD, Multus; Kamaji when a `DPUCluster` is already
+   `type=kamaji`) or an unsupported Kubernetes minor become `Blocked` and
+   skip the installer. With `--ensure-dpu-cluster` (H1), LCM also
+   installs/adopts the pinned Kamaji chart and creates the default Kamaji
+   `DPUCluster` (VIP/bridge from manager flags), then reports
+   `VendorDPUClusterReady`.
    Helm settings come only from `DefaultInstallConfig` (chart
    `dpf-operator` @ `v26.4.0`, repo `https://helm.ngc.nvidia.com/nvidia/doca`,
    namespace `dpf-operator-system`, owner `opi-nvidia-dpf-adapter`). Chart
@@ -150,6 +153,7 @@ One writer per `(object GVK, condition type)`. Table:
 | DpuOperatorConfig | `VendorOperatorReady` | lifecycle | conditions |
 | DpuOperatorConfig | `VendorOperatorCleanup` | lifecycle | conditions |
 | DpuOperatorConfig | `VendorDPUReady` | lifecycle | conditions |
+| DpuOperatorConfig | `VendorDPUClusterReady` | lifecycle | conditions |
 
 `Ready` is reserved. Mappings that write it fail `Spec.Validate`. The LCM
 must not write it either (`AssessReadiness.Ready` is an in-memory flag;
@@ -190,4 +194,6 @@ upgrades, no Helm `--take-ownership` of DPF). Job scratch goes in
 | DPF Helm namespace other than `dpf-operator-system` | rejected; release owner is `opi-nvidia-dpf-adapter` |
 | Kubernetes not minor v1.36, or no API access | `VendorOperatorSupported=False`, `Blocked`; installer skipped |
 | NVIDIA missing cert-manager or Argo CD | `Blocked`; installer skipped (no false `detected`). Operator installs the chart; this adapter does not. |
-| Kamaji missing and a `DPUCluster` has `type=kamaji` | `Blocked`; otherwise Kamaji is not required |
+| Kamaji missing and a `DPUCluster` has `type=kamaji` | `Blocked`; otherwise Kamaji is not required by preflight |
+| `--ensure-dpu-cluster` without VIP/bridge or StorageClass | `VendorDPUClusterReady=False/Blocked`; LCM does not guess |
+| Unmanaged Kamaji Helm release | LCM leaves it alone; proceeds only if TenantControlPlane CRD is usable |

@@ -113,6 +113,9 @@ type LifecycleManager struct {
 	// VSPDaemonSet, when set, makes the manager own the hardware VSP
 	// DaemonSet for vendor=nvidia. Nil leaves the DaemonSet to kustomize.
 	VSPDaemonSet *VSPDaemonSetParams
+	// DPUCluster, when Enabled, installs/adopts Kamaji then ensures a
+	// Kamaji DPUCluster (H1). Nil or Disabled skips that path.
+	DPUCluster *DPUClusterParams
 }
 
 func (r *LifecycleManager) now() time.Time {
@@ -135,7 +138,8 @@ func (r *LifecycleManager) now() time.Time {
 // LCM lists these to decide Kamaji preflight and to refuse cleanup of
 // shared operator objects. No create/update/delete: this adapter does
 // not own DPF CRDs or the live Helm release.
-// +kubebuilder:rbac:groups=provisioning.dpu.nvidia.com,resources=dpuclusters,verbs=get;list;watch
+// H1: create/adopt Kamaji DPUCluster. No delete: GC via DpuOperatorConfig ownerRef.
+// +kubebuilder:rbac:groups=provisioning.dpu.nvidia.com,resources=dpuclusters,verbs=get;list;watch;create;update;patch
 // ObserveNVIDIADPUs lists DPU objects. No create/update/delete: reboot
 // is host-side (mlxfwreset) and is not run from this adapter.
 // +kubebuilder:rbac:groups=provisioning.dpu.nvidia.com,resources=dpus,verbs=get;list
@@ -148,6 +152,9 @@ func (r *LifecycleManager) now() time.Time {
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;update;patch
 // Argo application.namespaces preflight (argocd-cmd-params-cm).
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
+// H1: Kamaji etcd PVC needs a StorageClass; control-plane label uses nodes patch (A2).
+// +kubebuilder:rbac:groups=storage.k8s.io,resources=storageclasses,verbs=get;list;watch
+// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch
 func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx).WithName("lifecycle")
 	unlock := r.configLocks().acquire(configLockKey(req.NamespacedName))
@@ -214,7 +221,7 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if !out.Readiness.Ready || dpuNeedsRequeue(out.DPU) {
+	if !out.Readiness.Ready || dpuNeedsRequeue(out.DPU) || dpuClusterNeedsRequeue(out.DPUCluster) {
 		return ctrl.Result{RequeueAfter: DPURequeueAfter}, nil
 	}
 	return ctrl.Result{}, nil
@@ -293,11 +300,34 @@ func (r *LifecycleManager) setOwnedConditions(ctx context.Context, cfg *unstruct
 	}
 	readyStatus, readyReason, readyMsg := operatorCondition(out.Operator)
 	dpuStatus, dpuReason, dpuMsg := dpuCondition(out.DPU)
-	return r.upsertConditions(ctx, cfg, []ownedCondition{
+	clusterStatus, clusterReason, clusterMsg := dpuClusterCondition(out.DPUCluster)
+	conds := []ownedCondition{
 		{Type: SupportedConditionType, Status: status, Reason: string(skew), Message: message},
 		{Type: OperatorReadyConditionType, Status: readyStatus, Reason: readyReason, Message: readyMsg},
 		{Type: DPUReadyConditionType, Status: dpuStatus, Reason: dpuReason, Message: dpuMsg},
-	})
+	}
+	if r.DPUCluster != nil && r.DPUCluster.Enabled {
+		conds = append(conds, ownedCondition{
+			Type: DPUClusterReadyConditionType, Status: clusterStatus, Reason: clusterReason, Message: clusterMsg,
+		})
+	}
+	return r.upsertConditions(ctx, cfg, conds)
+}
+
+func dpuClusterCondition(rep DPUClusterReport) (status, reason, message string) {
+	message = rep.Message
+	reason = rep.Phase
+	if reason == "" {
+		reason = kamajiPhasePending
+	}
+	if rep.Ready || rep.Phase == kamajiPhaseReady {
+		return string(metav1.ConditionTrue), kamajiPhaseReady, message
+	}
+	if rep.Phase == kamajiPhaseBlocked {
+		return string(metav1.ConditionFalse), reason, message
+	}
+	// Installing / waiting / unmanaged-present: not failed, not ready yet.
+	return string(metav1.ConditionFalse), reason, message
 }
 
 func (r *LifecycleManager) upsertConditions(
@@ -479,17 +509,20 @@ func skewStatus(vendor, installed string, skew Skew) (status, message string) {
 
 // SetupWithManager wires the LCM to watch DpuOperatorConfig and NVIDIA DPU
 // objects. A DPU phase change (Rebooting → Ready) must not wait on the 5s
-// requeue timer alone.
+// requeue timer alone. H1 also watches DPUCluster so delete recreates it.
 func (r *LifecycleManager) SetupWithManager(mgr ctrl.Manager) error {
 	cfg := &unstructured.Unstructured{}
 	cfg.SetGroupVersionKind(DpuOperatorConfigGVK)
 	dpu := &unstructured.Unstructured{}
 	dpu.SetGroupVersionKind(nvidiaProbeGVK)
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(dpuClusterGVK)
 	return ctrl.NewControllerManagedBy(mgr).
 		For(cfg).
 		// Recreate the VSP DaemonSet when it is deleted (A3).
 		Owns(&appsv1.DaemonSet{}).
 		Watches(dpu, handler.EnqueueRequestsFromMapFunc(r.enqueueDpuOperatorConfigs)).
+		Watches(cluster, handler.EnqueueRequestsFromMapFunc(r.enqueueDpuOperatorConfigs)).
 		Named("lifecycle-manager").
 		WithOptions(controller.Options{MaxConcurrentReconciles: 1}).
 		Complete(r)

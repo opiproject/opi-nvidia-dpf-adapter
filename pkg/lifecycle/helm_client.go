@@ -145,6 +145,9 @@ func releaseKey(namespace, name string) string {
 }
 
 func requirePinnedConfig(cfg InstallConfig) error {
+	if IsKamajiConfig(cfg) {
+		return ValidateKamajiInstallConfig(cfg)
+	}
 	return ValidateArtifactRef(cfg)
 }
 

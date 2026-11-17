@@ -18,7 +18,7 @@ The same cluster was missing DPF v26.4 Helm prerequisites:
 | Kubernetes | v1.36.4 pin | `v1.36.4+k3s1` present |
 | cert-manager | required | CRDs + deployments present |
 | Argo CD | required (DPUService) | namespace `argocd` |
-| Kamaji | conditional | **Required for lab Create** once a `DPUCluster` has `type=kamaji` (install via `make lab-kamaji`). Absent Kamaji is fine until that CR exists. |
+| Kamaji | conditional / LCM-owned (H1) | With lab `--ensure-dpu-cluster`, the LCM installs/adopts the pinned Kamaji chart before creating the default Kamaji `DPUCluster`. Preflight still requires Kamaji when a `type=kamaji` CR already exists. Break-glass: `make lab-kamaji`. |
 
 Reporting `Supported` / `detected` while Argo CD is missing is a false
 installation success. The installer never checked cluster access, the
@@ -40,18 +40,21 @@ and **before** the installer.
    exactly the comma form `argocd,dpf-operator-system` (no Helm
    `[brackets]`). Fix with `make lab-fix-argo-app-namespaces`.
 5. Kamaji (`tenantcontrolplanes.kamaji.clastix.io`) only when a
-   `DPUCluster` has `spec.type=kamaji`.
+   `DPUCluster` has `spec.type=kamaji` (chicken-egg avoided on the lab
+   path: H1 installs Kamaji before creating that CR).
 Other vendors are out of scope and require their own companion.
 
 A failed check sets `VendorOperatorSupported=False` reason `Blocked`,
 skips the installer (`action=skipped`), and `AssessReadiness.Ready` is
-false. The checker does not helm-install anything.
+false. The checker does not helm-install Argo or cert-manager. Kamaji
+is installed by `EnsureKamaji` when `--ensure-dpu-cluster` is set (H1),
+not by the preflight checker.
 
 ## How to unblock (operator, not this adapter)
 
-These are cluster prerequisites. The LCM only reports them. Do not
-helm-install Argo, cert-manager, or Kamaji from this adapter, and do
-not change lab host packages to force `Supported`.
+These are cluster prerequisites for cert-manager / Argo / Multus / k8s.
+The LCM reports them and does not helm-install those charts. Kamaji on
+the lab path is LCM-owned when `--ensure-dpu-cluster` is on.
 
 | Blocked on | What you see | How an operator fixes it |
 |---|---|---|
@@ -62,7 +65,8 @@ not change lab host packages to force `Supported`.
 | Kubernetes v1.29 (or any non-1.36 minor) | `False/Blocked` names both versions | Upgrade the cluster to Kubernetes 1.36.x. This lab is already `v1.36.4+k3s1`. |
 | Unreachable API | `False/Blocked` `cannot reach the Kubernetes API` | Restore apiserver access / kubeconfig. The adapter does not retry an install while discovery fails. |
 | Nil / missing discovery | `False/Blocked` `no cluster probe` | The manager must wire `discovery.NewDiscoveryClientForConfig` (`cmd/main.go` already does). |
-| Kamaji, when a `DPUCluster` is `type=kamaji` | `False/Blocked` `missing kamaji` | Install Kamaji first: `make lab-kamaji` / `hack/lab-install-kamaji.sh` (chart 1.4.0 + NVIDIA image). Lab Create uses Kamaji `DPUCluster` (`config/samples/dpucluster-kamaji-lab.yaml`). Static `DPUCluster` is the alternate path. |
+| Kamaji, when a `DPUCluster` is `type=kamaji` | `False/Blocked` `missing kamaji` | Lab: enable `--ensure-dpu-cluster` (overlay sets VIP/bridge) so LCM installs the pin from `config/versions.yaml`. Break-glass: `make lab-kamaji`. Watch `VendorDPUClusterReady` on `DpuOperatorConfig`. Static `DPUCluster` remains the alternate path (leave ensure off). |
+| Missing StorageClass / VIP flags (H1) | `VendorDPUClusterReady=False/Blocked` | Provide `--kamaji-storage-class` (default `local-path`) and required `--dpu-cluster-vip` / `--dpu-cluster-bridge`. LCM does not guess. |
 
 A missing prerequisite must stay `Blocked`. Installing the missing
 chart on the lab just to turn the condition green is not a fix of this
@@ -130,7 +134,9 @@ ensure installed vendor=nvidia action=detected skew=Supported ready=true
 ```
 
 Historically Kamaji stayed absent with no `type=kamaji` `DPUCluster`, so
-preflight did not require it. **Lab Create now applies a Kamaji
-`DPUCluster`** — install Kamaji (`make lab-kamaji`) **before** that CR, or
-`EnsureInstalled` will `Block` with `missing kamaji`. LCM does not
-helm-install Kamaji itself.
+preflight did not require it. **H1:** with `--ensure-dpu-cluster`, LCM
+installs/adopts Kamaji then creates the default Kamaji `DPUCluster`
+(ownerRef to `DpuOperatorConfig`). Preflight still Blocks if a
+`type=kamaji` CR exists while Kamaji APIs are missing (for example a
+hand-applied cluster before Kamaji is ready). Prefer LCM over
+`make lab-kamaji` + `dpucluster-kamaji-lab.yaml`.

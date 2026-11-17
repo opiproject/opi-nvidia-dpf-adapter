@@ -257,11 +257,16 @@ func (s *SDKHelmClient) guardMutation(cfg InstallConfig) error {
 	if strings.TrimSpace(s.ChartRoot) == "" && strings.TrimSpace(cfg.ChartRepo) == "" {
 		return ErrHelmMutationNotConfigured
 	}
-	// Live NVIDIA chart must stay on the pinned allow-list. Local ChartRoot
+	// Live charts must stay on the pinned allow-list. Local ChartRoot
 	// (Kind probe charts) is exempt so disposable identities can exercise
 	// the same Install/Upgrade path.
 	if cfg.ChartName == NVIDIAChartName {
 		if err := ValidateInstallConfig(cfg); err != nil {
+			return err
+		}
+	}
+	if IsKamajiConfig(cfg) {
+		if err := ValidateKamajiInstallConfig(cfg); err != nil {
 			return err
 		}
 	}
@@ -295,11 +300,15 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 	if err != nil {
 		return nil, err
 	}
-	pathOpts := action.ChartPathOptions{
-		RepoURL: cfg.ChartRepo,
-		Version: cfg.ChartVersion,
+	pathOpts := action.ChartPathOptions{Version: cfg.ChartVersion}
+	ref := cfg.ChartName
+	if strings.HasPrefix(cfg.ChartRepo, "oci://") {
+		// OCI charts are located by the full oci:// reference (helm CLI style).
+		ref = cfg.ChartRepo
+	} else {
+		pathOpts.RepoURL = cfg.ChartRepo
 	}
-	chartPath, err := pathOpts.LocateChart(cfg.ChartName, settings)
+	chartPath, err := pathOpts.LocateChart(ref, settings)
 	if err != nil {
 		return nil, err
 	}

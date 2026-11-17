@@ -90,8 +90,9 @@ kubectl annotate dpuoperatorconfig dpu-operator-config \
 # Do NOT widen k3s service-node-port-range to include 6443
 sudo grep -n 'service-node-port-range' /etc/rancher/k3s/config.yaml || echo "ok"
 
-# make lab-kamaji ensures node-role.kubernetes.io/control-plane=true (k3s often
-# omits it → Kamaji/keepalived DESIRED 0). No separate label step.
+# Prefer LCM H1 (--ensure-dpu-cluster on the lab overlay): it labels
+# control-plane, installs/adopts Kamaji, and creates DPUCluster.
+# Break-glass below if bringing Kamaji up without the adapter:
 
 make lab-kamaji
 kubectl -n dpf-operator-system patch dpfoperatorconfig dpfoperatorconfig --type merge \

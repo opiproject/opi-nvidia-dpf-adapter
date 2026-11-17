@@ -72,3 +72,10 @@ writers:
     type: VendorDPUReady
     writer: lifecycle
     schema: conditions
+  - object:
+      group: config.openshift.io
+      version: v1
+      kind: DpuOperatorConfig
+    type: VendorDPUClusterReady
+    writer: lifecycle
+    schema: conditions

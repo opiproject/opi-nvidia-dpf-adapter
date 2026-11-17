@@ -29,6 +29,17 @@
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --dpu-gate-flavor=dpf-lab-ovs-flavor
+# H1: LCM installs/adopts Kamaji and creates the lab Kamaji DPUCluster.
+# VIP/bridge match config/samples/dpucluster-kamaji-lab.yaml (dh5 OOB).
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --ensure-dpu-cluster
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-cluster-vip=172.22.1.200
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-cluster-bridge=br-dpu
 # VSP_IMAGE is overwritten at build time from the manager container image
 # (see replacements in kustomization.yaml). POD_NAMESPACE is the manager's
 # own namespace, which is where the DaemonSet is created.

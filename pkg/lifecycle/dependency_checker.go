@@ -226,8 +226,9 @@ func (p RESTClusterProbe) HasAPI(group, kind, version string) bool {
 
 // NeedsKamaji is true only when a DPUCluster of type kamaji is already on
 // the cluster. Listing failure (no CRD, no RBAC) means Kamaji is not
-// applicable yet: DPF marks it conditional. Lab Create applies a Kamaji
-// DPUCluster after installing Kamaji (make lab-kamaji).
+// applicable yet: DPF marks it conditional. With H1 (--ensure-dpu-cluster)
+// LCM installs Kamaji before creating that CR; hand-applied type=kamaji
+// CRs still require Kamaji via this gate.
 func (p RESTClusterProbe) NeedsKamaji(ctx context.Context) bool {
 	if p.Client == nil {
 		return false

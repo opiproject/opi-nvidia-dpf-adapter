@@ -61,13 +61,29 @@ dpf:
     namespace: dpf-operator-system
     owner: opi-nvidia-dpf-adapter
   # DPF v26.4 Helm prerequisites (docs/public/getting-started/helm-prerequisites.md).
-  # Kamaji is required only when a DPUCluster uses type=kamaji.
+  # With --ensure-dpu-cluster the LCM installs Kamaji (H1); otherwise Kamaji
+  # remains conditional when a DPUCluster uses type=kamaji.
   dependencies:
     required:
       - cert-manager
       - argo-cd
     conditional:
       - kamaji
+
+# Kamaji tenant control plane for the default Kamaji DPUCluster (H1).
+# Chart/image match hack/lab-install-kamaji.sh (NVIDIA DPF helmfile pins).
+kamaji:
+  helm:
+    chart: kamaji
+    repo: oci://ghcr.io/nvidia/charts/kamaji
+    version: "1.4.0"
+    release: kamaji
+    namespace: kamaji-system
+    owner: opi-nvidia-dpf-adapter
+  image:
+    repository: ghcr.io/nvidia/kamaji
+    tag: v1.36.0-26.6.4
+  storageClass: local-path
 
 # AMD is not supported by this NVIDIA-only adapter. Use a separate companion
 # for other vendors; do not add their mappings or stub CRDs here.

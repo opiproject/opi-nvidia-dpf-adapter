@@ -3,7 +3,10 @@
 # Why this shape works (full write-up): working-directory/GOAL-03-create-dpu.md
 # section "How / why Kamaji DPUCluster works on dh5".
 #
-# Prerequisites:
+# Prefer LCM H1: lab overlay --ensure-dpu-cluster creates this CR from flags.
+# This sample is break-glass / documentation of the keepalived shape.
+#
+# Prerequisites (manual path):
 #   1) make lab-kamaji  (or hack/lab-install-kamaji.sh)
 #   2) DPFOperatorConfig kamajiClusterManager.disable=false, static disabled
 #   3) clusterEndpoint.keepalived required (NVIDIA Kamaji path)

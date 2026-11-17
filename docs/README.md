@@ -24,6 +24,7 @@ Do **not** hand-apply `dataprocessingunit-bf3-lab.yaml` on that path — `dpu-da
 | [lcm-ensure-installed.md](lcm-ensure-installed.md) | LCM EnsureInstalled flow |
 | [lcm-helm-client.md](lcm-helm-client.md) | Helm observe / adopt contract |
 | [lcm-preflight-deps.md](lcm-preflight-deps.md) | cert-manager / Argo CD / Multus / Kamaji / k8s gates |
+| [lab/h1-dh5-smoke.md](lab/h1-dh5-smoke.md) | H1: LCM Kamaji + DPUCluster adopt / cold-path smoke |
 | [lcm-version-pin.md](lcm-version-pin.md) | Support window `[v26.4.0, v27.0.0)` |
 | [lab/](lab/) | dh5 notes and the older M1–M3 write-ups. Not the entry point |
 | [public-readiness-checklist.md](public-readiness-checklist.md) | Before public NVIDIA claim |

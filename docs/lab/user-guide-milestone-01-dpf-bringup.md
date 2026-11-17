@@ -92,7 +92,7 @@ kubectl get nodes
 | Argo namespace | `argocd` only (not `dpf-operator-system`) |
 | `application.namespaces` | Exactly `argocd,dpf-operator-system` |
 | Multus | Healthy **before** adapter/DPF; CRD + Running pods; node stays Ready |
-| Kamaji | Install with `make lab-kamaji` before M3 Kamaji `DPUCluster` (can defer to M3) |
+| Kamaji | LCM H1 with lab `--ensure-dpu-cluster` (or break-glass `make lab-kamaji`) |
 
 #### 0c — Host / BlueField
 
