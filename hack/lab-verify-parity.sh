@@ -104,7 +104,7 @@ if [ "$phase" = "True" ]; then ok "VendorProvider/nvidia Available"; else bad "V
 if $KUBECTL get nodes -l dpu=true --no-headers 2>/dev/null | grep -q .; then
   ok "a node has dpu=true"
 else
-  bad "a node has dpu=true (apply config/samples/nodefeaturerule-bluefield-dpu.yaml, or label the host if NFD is absent)"
+  bad "a node has dpu=true (labeler sets it after DPUCluster Ready and the flavor; label the host by hand if NFD is absent)"
 fi
 
 if $KUBECTL get pods -A -l app=dpu-daemon --no-headers 2>/dev/null | grep -q Running; then

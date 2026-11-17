@@ -53,25 +53,20 @@ ensure_daemon_lab_patches() {
   bash "${ADAPTER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/hack/lab-patch-dpu-daemon.sh"
 }
 
-# NFD turns labels.dpu into feature.node.kubernetes.io/dpu; dpu-daemon wants dpu=true.
-label_host_dpu_true() {
+# The lab manager sets bare dpu=true once the DPUCluster is Ready and the
+# flavor exists. This only waits. If NFD is absent, label the host by hand.
+wait_for_dpu_label() {
   local node deadline=$((SECONDS + 180))
-  log "waiting for NFD feature label, then setting bare dpu=true"
+  log "waiting for the labeler to set dpu=true"
   while (( SECONDS < deadline )); do
-    node="$("$KUBECTL" get nodes -l 'feature.node.kubernetes.io/dpu=true' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
-    if [[ -z "$node" ]]; then
-      node="$("$KUBECTL" get nodes -l 'hardware.opiproject.org/profile=nvidia-bluefield' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
-    fi
+    node="$("$KUBECTL" get nodes -l 'dpu=true' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
     if [[ -n "$node" ]]; then
-      "$KUBECTL" label node "$node" dpu=true --overwrite
-      ok_label="$("$KUBECTL" get node "$node" -o jsonpath='{.metadata.labels.dpu}' 2>/dev/null || true)"
-      [[ "$ok_label" == "true" ]] || die "failed to set dpu=true on ${node}"
       log "node ${node} has dpu=true (dpu-daemon should schedule)"
       return 0
     fi
     sleep 5
   done
-  die "no BlueField node for dpu=true (NFD feature/profile label missing)"
+  die "no node has dpu=true after 180s. Redeploy the lab overlay, or label the host by hand if NFD is absent."
 }
 
 # Hub image may predate detection publish; patch so the daemon can find the card.
@@ -179,7 +174,7 @@ EOF
     fi
     [[ -n "$REGISTRY" ]] || die "set REGISTRY (example: docker.io/sknrao)"
     export REGISTRY DPU_OPERATOR_DIR IMG
-    log "bring-up through Kamaji, DPUCluster and flavor (stops inside that script before Create)"
+    log "bring-up through Kamaji and DPUCluster (flavor is applied after the daemon patch)"
     bash ./hack/lab-bringup-pre-create.sh
     # dpu-daemon creates the host DataProcessingUnit. Do not apply
     # config/samples/dataprocessingunit-bf3-lab.yaml as well: the daemon
@@ -187,14 +182,13 @@ EOF
     # two DPUs for one card.
     stale="$(host_cr_names | grep -v '^nvidia-bluefield-' || true)"
     [[ -z "$stale" ]] || die "found a hand-applied host DataProcessingUnit: ${stale}. Delete it first (kubectl delete dataprocessingunit ${stale}), then rerun."
-    log "labelling the BlueField host dpu=true — dpu-daemon starts, creates the CR, and DPF flashes the card"
-    "$KUBECTL" apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
-    # Patch before the label so the first pod is uid 0 (+ CNI hostPaths).
-    # Labelling first starts a 65532 pod that CrashLoops on /opt/cni/bin.
+    # Patch before the flavor. The flavor opens the labeler's gate, and the
+    # first dpu-daemon pod must already be uid 0 with the CNI hostPaths.
     ensure_daemon_lab_patches
-    # NFD prefixes bare keys as feature.node.kubernetes.io/dpu; the daemon
-    # selects the bare label dpu=true (same as Intel/Marvell). Copy it.
-    label_host_dpu_true
+    log "applying dpf-lab-ovs-flavor — the labeler can now set dpu=true, and DPF flashes the card"
+    "$KUBECTL" apply -f config/samples/dpuflavor-bf3-lab.yaml
+    "$KUBECTL" -n "${DPF_NS}" get dpuflavor dpf-lab-ovs-flavor
+    wait_for_dpu_label
     ensure_vendorprovider_detection
     wait_for_host_cr
   else

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Lab bring-up from clean cluster through OVS-DOCA flavor.
-# STOPS before DataProcessingUnit apply (flash/reboot).
+# Lab bring-up from a clean cluster through a Ready DPUCluster.
+# STOPS before the DPUFlavor. That flavor opens the labeler's dpu=true gate,
+# which schedules dpu-daemon and starts the flash. lab-milestone-01-cluster.sh
+# applies it after the dpu-daemon lab patch.
 #
 # Prereqs already on host: k3s, cert-manager, Argo, NFD, Multus CRD optional
 # (installed here), br-dpu, BF-3. dpu-operator tree at DPU_OPERATOR_DIR with
@@ -123,15 +125,9 @@ done
 "$KUBECTL" -n "${DPF_NS}" get dpucluster dpu-cluster-1
 ip -4 addr show "${BR}" | grep "${VIP}" || { echo "BAD VIP ${VIP} not on ${BR}" >&2; exit 1; }
 
-log "===== 6) OVS-DOCA flavor (stop before Create/reboot) ====="
-"$KUBECTL" apply -f config/samples/dpuflavor-bf3-lab.yaml
-"$KUBECTL" -n "${DPF_NS}" get dpuflavor dpf-lab-ovs-flavor
-
 echo
 echo "OK lab-bringup-pre-create"
-echo "STOP — Create/reboot not started."
-echo "dpu-daemon is not scheduled yet: no node has dpu=true, so no host DataProcessingUnit exists."
-echo "To start the flash: kubectl apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml"
-echo "(make lab-milestone-01-cluster does this when ALLOW_OS_INSTALL=1.)"
-echo "Do NOT also apply config/samples/dataprocessingunit-bf3-lab.yaml; dpu-daemon creates the host CR."
-echo "Then M3 Step 6 post-reboot ops before SFC."
+echo "STOP — flavor not applied, so the dpu=true gate stays closed and nothing is flashed."
+echo "make lab-milestone-01-cluster patches dpu-daemon, then applies dpf-lab-ovs-flavor."
+echo "The labeler then sets dpu=true and dpu-daemon creates the host DataProcessingUnit."
+echo "Do NOT also apply config/samples/dataprocessingunit-bf3-lab.yaml."

@@ -1,7 +1,7 @@
 # User guide — Milestone 3: Create (OPI → DPF Ready + OPERATIONAL)
 
 > **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](../user-guide-lab-milestones.md)
-> (`dpu-daemon` + `nodefeaturerule-bluefield-dpu.yaml`). Do not apply
+> (`dpu-daemon`; the lab overlay's BlueField-3 rule plus the labeler). Do not apply
 > `dataprocessingunit-bf3-lab.yaml` alongside the daemon-created host CR.
 
 **Order (historical):** [Milestone 1](user-guide-milestone-01-dpf-bringup.md) →
@@ -134,8 +134,9 @@ onto newly created default flavors.
 > PR 7 operator and `dpu=true` on the node, `dpu-daemon` creates the host
 > `DataProcessingUnit` and deletes any other host CR for the node. Applying
 > the sample as well gives DPF two DPUs for one card. For that flow use
-> [user-guide-lab-milestones.md](../user-guide-lab-milestones.md); the flash
-> trigger is `config/samples/nodefeaturerule-bluefield-dpu.yaml`.
+> [user-guide-lab-milestones.md](../user-guide-lab-milestones.md). The lab
+> overlay ships the BlueField-3 rule, and the labeler sets `dpu=true` after
+> the flavor exists.
 
 ```bash
 kubectl apply -f config/samples/dataprocessingunit-bf3-lab.yaml

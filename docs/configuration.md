@@ -23,10 +23,11 @@ Leave these alone. They are the product, not the lab.
 | VF pool | PF0, VF1 onward. VF0 is DPF's management channel. Nothing writes `sriov_numvfs` |
 
 `dpu-daemon` selects the bare node label `dpu=true`. Node Feature Discovery
-will not emit that key: a rule label `dpu` is stored as
-`feature.node.kubernetes.io/dpu`. The milestone script copies the bare label
-after the feature label appears. That copy is required on any cluster that
-uses this NFD rule, not only on dh5.
+stores a rule label `dpu` as `feature.node.kubernetes.io/dpu`. The adapter
+labeler copies that onto bare `dpu=true`, and only after the configured
+DPUCluster reports Ready and the DPUFlavor exists. On the lab overlay those
+are `dpu-cluster-1` and `dpf-lab-ovs-flavor` in `dpf-operator-system`. Label
+the node by hand only when NFD is not installed.
 
 ## Lab-specific
 

@@ -95,14 +95,16 @@ ALLOW_OS_INSTALL=1 REGISTRY=docker.io/sknrao \
 
 This deploys `dpu-operator`, builds and pushes the adapter image if Hub
 does not already have it, applies the `DpuOperatorConfig` with
-`spec.vendor: nvidia`, installs DPF, installs Kamaji, creates the
-`DPUCluster`, and applies the `dpf-lab-ovs-flavor` flavor. Up to that point
-nothing is flashed.
+`spec.vendor: nvidia`, installs DPF, installs Kamaji, and creates the
+`DPUCluster`. The lab overlay already includes the BlueField-3
+NodeFeatureRule. The flavor is not applied yet, so the labeler does not set
+`dpu=true` and nothing is flashed.
 
-The script then applies `config/samples/nodefeaturerule-bluefield-dpu.yaml`.
-That labels the host `dpu=true`, so `dpu-daemon` starts and creates
-`nvidia-bluefield-<serial>-host`. The adapter VSP annotates it, DPF creates
-the `DPU`, and the host reboots while the BFB installs.
+The script then patches `dpu-daemon` (uid 0 and the CNI hostPaths) and
+applies `dpf-lab-ovs-flavor`. That opens the labeler's gate. The labeler
+sets `dpu=true`, `dpu-daemon` creates `nvidia-bluefield-<serial>-host`, the
+adapter VSP annotates it, DPF creates the `DPU`, and the host reboots while
+the BFB installs.
 
 Do not apply `config/samples/dataprocessingunit-bf3-lab.yaml`. The daemon
 deletes a host CR for its node that it did not create, and DPF would see

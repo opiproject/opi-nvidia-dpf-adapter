@@ -1,14 +1,8 @@
-# Lab flash trigger. Marks BlueField hosts so the milestone script can set the
-# bare label dpu=true (dpu-daemon's nodeSelector).
-#
-# NFD prefixes keys that have no slash: labels.dpu becomes
-# feature.node.kubernetes.io/dpu — NOT the bare dpu=true the daemon selects.
-# hack/lab-milestone-01-cluster.sh copies that onto dpu=true after this rule
-# matches. Do not expect this rule alone to schedule dpu-daemon.
-#
-# Apply only when Kamaji, the DPUCluster and the flavor are ready:
-#   kubectl apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
-#   kubectl label node <bf-host> dpu=true --overwrite
+# BlueField-3 flash trigger. The lab overlay ships the same rule.
+# NFD stores labels.dpu as feature.node.kubernetes.io/dpu. The adapter
+# labeler copies that onto bare dpu=true once the DPUCluster is Ready and
+# the flavor exists. This file is the copy for a cluster that does not use
+# the lab overlay. Label the node by hand only when NFD is absent.
 #
 # Undo before another run: make lab-teardown-full deletes this rule and should
 # also remove dpu=true (see lab-teardown-full.sh).

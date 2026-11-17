@@ -332,7 +332,7 @@ lab-teardown-full: ## Lab: Levels A–E full reset (stops before Create; keeps c
 	bash ./hack/lab-teardown-full.sh
 
 .PHONY: lab-bringup-pre-create
-lab-bringup-pre-create: ## Lab: clean→flavor (dpu-operator+adapter+LCM+Kamaji+DPUCluster); STOPS before Create/reboot.
+lab-bringup-pre-create: ## Lab: clean→DPUCluster (stops before the flavor, which opens the dpu=true gate).
 	bash ./hack/lab-bringup-pre-create.sh
 
 ##@ Dependencies
