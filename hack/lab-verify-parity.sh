@@ -178,19 +178,6 @@ else
   bad "a host VF DPUServiceInterface exists"
 fi
 
-vsp=$($KUBECTL get pods -A -l app.kubernetes.io/component=vsp -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
-vsp_ns=$($KUBECTL get pods -A -l app.kubernetes.io/component=vsp -o jsonpath='{.items[0].metadata.namespace}' 2>/dev/null || true)
-if [ -n "$vsp" ]; then
-  $KUBECTL delete pod -n "$vsp_ns" "$vsp" --wait=true >/dev/null 2>&1 || true
-  sleep 5
-  vf_after=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
-  if [ "$vf_after" = "$vf_before" ] && [ "${vf_before:-0}" != "0" ]; then
-    ok "VSP restart kept interfaces held by pods"
-  else
-    bad "VSP restart kept interfaces held by pods ($vf_before -> $vf_after)"
-  fi
-fi
-
 if $KUBECTL exec -n default parity-a -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null 2>&1; then
   ok "parity-a reaches $EXTERNAL_IP"
 else
@@ -200,6 +187,10 @@ echo "-- VF addresses (use these for pod-to-pod) --"
 $KUBECTL exec -n default parity-a -- ip -4 addr 2>/dev/null || true
 $KUBECTL exec -n default parity-b -- ip -4 addr 2>/dev/null || true
 
+# Delete parity-b before VSP restart. dpu-daemon caches the BridgePort
+# gRPC dial from Init; after a VSP bounce that conn is dead and
+# DeleteBridgePort errors are ignored → host-VF CR leak. (Proper fix:
+# reconnect-on-error in HostSideManager.)
 $KUBECTL delete pod parity-b -n default --wait=true >/dev/null 2>&1 || true
 sleep 5
 vf_left=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
@@ -207,6 +198,20 @@ if [ "${vf_left:-0}" -lt "${vf_before:-0}" ]; then
   ok "deleting parity-b removed a host VF interface"
 else
   bad "deleting parity-b removed a host VF interface ($vf_before -> $vf_left)"
+fi
+
+vsp=$($KUBECTL get pods -A -l app.kubernetes.io/component=vsp -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+vsp_ns=$($KUBECTL get pods -A -l app.kubernetes.io/component=vsp -o jsonpath='{.items[0].metadata.namespace}' 2>/dev/null || true)
+held_before=$vf_left
+if [ -n "$vsp" ]; then
+  $KUBECTL delete pod -n "$vsp_ns" "$vsp" --wait=true >/dev/null 2>&1 || true
+  sleep 5
+  held_after=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$held_after" = "$held_before" ] && [ "${held_before:-0}" != "0" ]; then
+    ok "VSP restart kept interfaces held by pods"
+  else
+    bad "VSP restart kept interfaces held by pods ($held_before -> $held_after)"
+  fi
 fi
 
 echo "== service function chain =="

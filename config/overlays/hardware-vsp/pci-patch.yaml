@@ -1,3 +1,7 @@
+# hostNetwork: dpu-daemon dials Init's dataplane addr (127.0.0.1:50051).
+- op: add
+  path: /spec/template/spec/hostNetwork
+  value: true
 - op: replace
   path: /spec/template/spec/securityContext
   value:
@@ -12,10 +16,17 @@
     - --pci
     - --pci-vendor=nvidia
     - --metrics-bind-address=0
-    - --health-probe-bind-address=:8082
+    # Not :8082 — dpu-daemon already binds host :8082 under hostNetwork.
+    - --health-probe-bind-address=:18082
+- op: replace
+  path: /spec/template/spec/containers/0/ports
+  value:
+    - containerPort: 18082
+      name: health
+      protocol: TCP
 - op: replace
   path: /spec/template/spec/containers/0/imagePullPolicy
-  value: IfNotPresent
+  value: Always
 - op: replace
   path: /spec/template/spec/containers/0/env
   value:

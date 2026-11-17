@@ -120,8 +120,9 @@ ip -4 neigh show dev br-dpu
 ```
 
 Then run milestone 1 again. Do not set `ALLOW_OS_INSTALL` this time. The
-DPU object already exists, so this run does not apply a BFB. It strips
-the kubelet config and waits for the tenant node.
+DPU object already exists, so this run does not apply a BFB. While waiting
+for Ready (often stuck in `DPU Cluster Config`), it strips the BF kubelet
+config as soon as OOB answers, then waits for the tenant node.
 
 ```bash
 DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \

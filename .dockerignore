@@ -6,6 +6,10 @@
 !go.mod
 !go.sum
 
+# Local replace modules (go.mod → ./third_party/...)
+!third_party/
+!third_party/**
+
 # Source trees (dirs first, then contents)
 !cmd/
 !cmd/**

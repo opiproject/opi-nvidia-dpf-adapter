@@ -1,5 +1,12 @@
 # Copied for kustomize load-restrictor (must stay under overlays/lab/).
 # Keep in sync with ../hardware-vsp/pci-patch.yaml.
+#
+# hostNetwork: dpu-daemon is hostNetwork and dials the dataplane address
+# Init returns (127.0.0.1:50051). Without hostNetwork the VSP listens in the
+# pod netns → PingFailed / openshift.io/dpu=0.
+- op: add
+  path: /spec/template/spec/hostNetwork
+  value: true
 - op: replace
   path: /spec/template/spec/securityContext
   value:
@@ -17,10 +24,20 @@
     # on the host DataProcessingUnit that dpu-daemon creates.
     - --flavor=dpf-lab-ovs-flavor
     - --metrics-bind-address=0
-    - --health-probe-bind-address=:8082
+    # Not :8082 — dpu-daemon already binds host :8082 under hostNetwork.
+    - --health-probe-bind-address=:18082
+# Replace the whole ports list (not just containerPort) so a prior live
+# patch to :18082 cannot three-way-merge into duplicate name: health.
+- op: replace
+  path: /spec/template/spec/containers/0/ports
+  value:
+    - containerPort: 18082
+      name: health
+      protocol: TCP
 - op: replace
   path: /spec/template/spec/containers/0/imagePullPolicy
-  value: IfNotPresent
+  value: Always
+
 - op: replace
   path: /spec/template/spec/containers/0/env
   value:

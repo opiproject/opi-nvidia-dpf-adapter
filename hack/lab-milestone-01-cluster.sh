@@ -195,12 +195,30 @@ EOF
   fi
 
   log "waiting up to ${CREATE_TIMEOUT_SEC}s for DPU phase=Ready"
+  # On dh5 the BF kubelet stays in DPU Cluster Config until 1.35-only fields
+  # are stripped. That must happen as soon as OOB is reachable — not only after
+  # Ready (Ready never comes without the strip).
   deadline=$((SECONDS + CREATE_TIMEOUT_SEC))
+  next_strip_at=$SECONDS
   while (( SECONDS < deadline )); do
     if dpu_is_ready; then
       break
     fi
-    log "$(dpu_phase | tr '\n' '; ')"
+    phase_line="$(dpu_phase | tr '\n' '; ')"
+    log "$phase_line"
+    if [[ -n "${DPU_HOST:-}" && -n "${DPU_PASS:-}" ]] && (( SECONDS >= next_strip_at )); then
+      case "$phase_line" in
+        *"DPU Cluster Config"*|*"Node Effect Removal"*)
+          log "phase needs BF kubelet strip — running lab-strip-bf-kubelet-config on ${DPU_HOST}"
+          if make lab-strip-bf-kubelet-config; then
+            next_strip_at=$((SECONDS + 300))
+          else
+            log "strip failed (DPU OOB may not be up yet) — will retry"
+            next_strip_at=$((SECONDS + 60))
+          fi
+          ;;
+      esac
+    fi
     sleep 30
   done
   dpu_is_ready || die "DPU did not reach Ready. Current: $(dpu_phase)"
