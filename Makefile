@@ -273,7 +273,7 @@ lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
 	bash ./hack/lab-verify-sfc.sh
 
 .PHONY: lab-vf-sf-ping
-lab-vf-sf-ping: ## LEGACY phased ping. Use lab-milestone-02-ping.
+lab-vf-sf-ping: ## LEGACY (refuses unless ALLOW_LEGACY=1). Use lab-milestone-02-ping.
 	bash ./hack/lab-vf-sf-ping.sh
 
 .PHONY: lab-install-whereabouts

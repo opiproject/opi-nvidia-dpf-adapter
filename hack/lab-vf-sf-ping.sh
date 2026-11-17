@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# LEGACY phased script. The one-shot replacement is:
+# LEGACY phased Multus ping-dpu path (manual NORMAL / standalone).
+#
+# Use instead:
 #   make lab-milestone-02-ping
 # See docs/user-guide-lab-milestones.md
 #
-# Lab: host VF (vf10) + DPU SF ping-pair bring-up (path A).
-#
-# Phases:
-#   1) host SR-IOV device plugin + sriov CNI + NAD
-#   2) ping-host (host k3s) — needs working Multus; see README if broken
-#   3) ping-dpu (DPU tenant)
-#   4) DPUServiceInterface for pf0vf10
-# Then: assign IPs + ping (printed at end). Glue/L2 may need a chain or
-# temporary br-sfc fail_mode=standalone — see messages below.
-#
-# Multus-on-k3s (dh5 lessons): do NOT drop 00-multus into
-# /var/lib/rancher/k3s/agent/etc/cni/net.d/ unless multus-shim (+ sriov)
-# already exist in /var/lib/rancher/k3s/data/cni/. Wrong wiring → node
-# NotReady. Full checklist: config/samples/lab-vf-sf-ping/README.md
+# This script stays for archaeology. It refuses unless ALLOW_LEGACY=1.
 set -euo pipefail
+
+if [[ "${ALLOW_LEGACY:-}" != "1" ]]; then
+  cat >&2 <<'EOF'
+ERROR: lab-vf-sf-ping is legacy (Multus ping-dpu + optional manual NORMAL).
+
+  Use:  make lab-milestone-02-ping
+  Docs: docs/user-guide-lab-milestones.md
+
+To force this script: ALLOW_LEGACY=1 make lab-vf-sf-ping
+EOF
+  exit 1
+fi
 
 KUBECTL="${KUBECTL:-kubectl}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -118,14 +119,8 @@ kubectl exec -it ping-host -n default -- bash -lc '
   ping -c3 10.10.10.1
 '
 
-If ping fails (Destination Host Unreachable): L2 not stitched.
-br-sfc is fail_mode=secure with an empty OF table → drop.
-Lab-only (dh5 PASS):
-  sudo ovs-vsctl set Bridge br-sfc fail_mode=standalone
-  sudo ovs-ofctl add-flow br-sfc 'priority=0,actions=NORMAL'   # required; standalone alone may leave empty flows
-  # FDB: sudo ovs-appctl fdb/show br-sfc  (want host VF MAC + ping-dpu MAC)
-Revert / durable path:
-  DPUServiceChain (vf: pf0vf10 ↔ SF), then fail_mode=secure (do not leave NORMAL forever).
+If ping fails: empty OF on fail_mode=secure. Prefer make lab-milestone-02-ping
+(DPUServiceChain vf10-to-ping-sf). Manual NORMAL is obsolete for the lab path.
 
 EOF
 }

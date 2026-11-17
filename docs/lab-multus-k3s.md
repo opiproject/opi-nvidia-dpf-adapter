@@ -1,9 +1,10 @@
 # Careful recipe: Multus + SR-IOV on lab k3s (dh5)
 
-**Cluster prereq (same bucket as cert-manager / Argo):** install Multus in
-**M1 Step 0b**, *before* `make deploy` / DPF. LCM only checks the NAD CRD;
-a late “just enough Multus for Ready” mid-Create is what led to CNI circus
-(NotReady) on dh5.
+**Cluster prereq:** install with `make lab-prepare-cluster` (or
+`make lab-fix-multus-k3s`) *before* DPF. Fresh lab:
+[user-guide-lab-milestones.md](user-guide-lab-milestones.md). LCM only checks
+the NAD CRD; a late Multus install mid-Create led to CNI circus (NotReady) on
+dh5.
 
 **Also** enables: kubelet attaches a host VF as `net1` via Multus + sriov CNI  
 (no manual `ip netns` moves) — SR-IOV device plugin stays a later lab step.

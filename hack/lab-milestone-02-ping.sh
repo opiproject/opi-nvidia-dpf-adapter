@@ -8,15 +8,16 @@
 #   make lab-milestone-02-ping
 #
 # Host pod:  ping-host   net1 10.10.10.2/24
-# DPU pod:   ping-dpu    net1 10.10.10.1/24
+# DPU pod:   DPUService ping-sf  net1 10.10.10.1/24
 # Stitch:    DPUServiceInterface pf0vf10-rep + chain vf10-to-ping-sf
-#            (the chain that passed on dh5 under fail_mode=secure).
+#            (dh5 PASS under fail_mode=secure; no manual NORMAL).
 #
-# The DPU dummy is DPUService/ping-sf. Its chart must already be at the
-# repoURL in config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml.
+# Chart must already be at the repoURL in
+# config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml.
 # Push once with: REGISTRY=docker.io/<user> make lab-push-ping-sf-chart
 #
 # Guide: docs/user-guide-lab-milestones.md
+# Do not use make lab-vf-sf-ping (legacy Multus ping-dpu path).
 set -euo pipefail
 
 ADAPTER_DIR="${ADAPTER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"

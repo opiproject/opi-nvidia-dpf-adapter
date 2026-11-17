@@ -1,6 +1,10 @@
 # User guide — Milestone 3: Create (OPI → DPF Ready + OPERATIONAL)
 
-**Order:** [Milestone 1](user-guide-milestone-01-dpf-bringup.md) →
+> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+> (`dpu-daemon` + `nodefeaturerule-bluefield-dpu.yaml`). Do not apply
+> `dataprocessingunit-bf3-lab.yaml` alongside the daemon-created host CR.
+
+**Order (historical):** [Milestone 1](user-guide-milestone-01-dpf-bringup.md) →
 [Milestone 2](user-guide-milestone-02-observe.md) → **this guide**.
 Do not start here until M2 VSP + inventory PASS.
 
@@ -75,7 +79,7 @@ kubectl annotate dpuoperatorconfig dpu-operator-config \
 |---|---|
 | Argo namespaces | Must be exactly `argocd,dpf-operator-system` |
 | Multus | Already from M1 0b; CRD + pods Running + node Ready. Tenant Multus still via DPUService |
-| SR-IOV / VF ping | Separate lab path (`lab-vf-sf-ping`); needs Multus already green |
+| SR-IOV / VF ping | `make lab-milestone-02-ping` after parity; needs Multus already green |
 | Verify | `make lab-verify-operational-prereqs` once flavor exists |
 
 ---
@@ -282,7 +286,7 @@ and sets `nvidia.com/bf_sf: "2"`.
 | Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | Use **careful recipe** `docs/lab-multus-k3s.md` / `make lab-fix-multus-k3s` (`rke2-multus` + k3s CNI paths). Do **not** hand-roll thick `multus-shim` as primary. |
 | Host NAD exists but no `openshift.io/dpu` / no SR-IOV allocatable | NAD CRD alone is not enough — need device plugin + Multus (`PHASE=1` + careful Multus). Do not use netns as the goal. |
 | Tenant `ping-dpu` sandbox: `nv-ipam` / `no pool provided` | Stock `mybrsfc` nests `ipam.type=nv-ipam` with no pool. Use lab NAD `04a-dpu-nad-mybrsfc-lab.yaml` (ovs/dpdk on `br-sfc`, no IPAM — like `mybrhbn`). |
-| Host↔DPU `net1` IPs up but ping Destination Host Unreachable | Both ports on `br-sfc` but empty OF + `fail_mode=secure`. Lab: `fail_mode=standalone` **and** `ovs-ofctl add-flow … actions=NORMAL`. Durable: `DPUServiceChain`. See `config/samples/lab-vf-sf-ping/README.md`. |
+| Host↔DPU `net1` IPs up but ping Destination Host Unreachable | Empty OF on `br-sfc` + `fail_mode=secure`. Fix: `DPUServiceChain` (`lab-milestone-02-ping` / `08-vf-to-ping-sf-chain.yaml`). Do not use manual `NORMAL` on the happy path. |
 
 Prereqs: `make lab-verify-operational-prereqs`, adapter Running with current mappings, then:
 

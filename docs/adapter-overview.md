@@ -45,7 +45,8 @@ NVIDIA-specific code lives **here**, not in-tree in
       → preflight (k8s 1.36, cert-manager, Argo, …)
       → Helm install/adopt dpf-operator v26.4.0
       → create DPFOperatorConfig if absent
-4. Apply OPI DataProcessingUnit
+4. Host DataProcessingUnit appears (lab: dpu-daemon after NFD rule;
+      hand-apply sample only when daemon is not owning the host CR)
       → VSP annotates serial / PCI / product / bfb-url
       → FieldMapping emits DPUDevice + DPUFlavor + BFB + DPU (BF-3 when:)
 5. DPF provisions BF → join Kamaji tenant → Ready / OPERATIONAL
@@ -70,18 +71,20 @@ objects ([hybrid-integration-design.md](hybrid-integration-design.md)).
 
 ---
 
-## Proven lab path (dh5 BF-3, 2026-11-12)
+## Proven lab path (dh5 BF-3)
 
-| Milestone | Result |
+**Current entry:** [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+
+| Step | Result |
 |---|---|
-| M1 | `VendorOperator*` True; DPF managers up via LCM |
-| M2 | VSP identity + inventory correlation |
-| M3 | `DPFReady=True`; DPF `Ready` + `OPERATIONAL=True` (Kamaji + OVS-DOCA flavor) |
+| Milestone 1 | Daemon-created host DPU; DPF Ready; Kamaji tenant node Ready |
+| Parity | `lab-verify-parity` — default chain, OPI CNI attach, SFC |
+| Milestone 2 | Host VF ↔ `ping-sf` DPUService ping under `fail_mode=secure` |
 
-Guides (strict order):
+Older Observe/Create write-ups:
 [M1](user-guide-milestone-01-dpf-bringup.md) →
 [M2](user-guide-milestone-02-observe.md) →
-[M3](user-guide-milestone-03-create.md).
+[M3](user-guide-milestone-03-create.md) (historical).
 
 ---
 

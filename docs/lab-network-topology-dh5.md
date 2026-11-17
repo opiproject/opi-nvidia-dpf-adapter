@@ -3,6 +3,10 @@
 Companion to the in-chat one-picture diagram (orange = ping, purple = management).  
 Cluster inventory (pods, namespaces, CRs): [lab-cluster-inventory-dh5.md](lab-cluster-inventory-dh5.md).
 
+**Current ping path:** `make lab-milestone-02-ping` — host `ping-host` ↔ DPU
+`DPUService` `ping-sf` (not a raw Multus `ping-dpu`). Diagram below still
+names the SF/`net1` role; the workload today is the `ping-sf` pod.
+
 Only three kinds of things: **Bridge**, **Interface**, **Pod**.
 
 ---
@@ -33,7 +37,7 @@ Only three kinds of things: **Bridge**, **Interface**, **Pod**.
 │         │                         Interface en3f0pf0sf16             │
 │         │                                  │                         │
 │  Bridge: br-hbn ←──patch──→ br-sfc         ▼                         │
-│  (HBN · not on ping)              Pod: ping-dpu                      │
+│  (HBN · not on ping)              Pod: ping-sf (DPUService)          │
 │                                     Interface net1  10.10.10.1       │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -65,7 +69,7 @@ Same idea for both pairs; only the VF index (0 vs 10) and which bridge they join
 |---|---|---|---|
 | Host / pod | `ping-host` net1 / VF10 | `0e:2b:b7:af:38:e2` | Seen in FDB + pod |
 | DPU | `pf0vf10` | `aa:1d:f2:38:f6:a7` | Representor `mac_in_use` |
-| DPU / pod | `ping-dpu` net1 | `1e:5c:a0:28:0a:3b` | OVS `iface-mac` / FDB |
+| DPU / pod | `ping-sf` / early `ping-dpu` net1 | `1e:5c:a0:28:0a:3b` | OVS `iface-mac` / FDB (example from early session) |
 | DPU | `en3f0pf0sf16` | `1e:f5:c2:39:78:69` | SF `mac_in_use` (netdev ≠ pod MAC) |
 | DPU | `br-sfc` | `9c:63:c0:e4:b7:e0` | Bridge device |
 | Host | `eno12399np0`, `enp13s0f0v0`, `br-dpu` | *not recorded* | Run dump below |
@@ -91,10 +95,10 @@ sudo ovs-vsctl --columns=name,mac_in_use,external_ids list Interface
 | When | What happened to this SF |
 |---|---|
 | **Earlier (Create / DPU Ready)** — flavor + DPF on the card | SF **pool** already exists on the DPU (`en3f0pf0sf0`…`sf19`, etc.). Device plugin advertises `nvidia.com/bf_sf` (we saw **19** allocatable). We did **not** create SF devices in the ping phases. |
-| **Phase 3** — apply Pod `ping-dpu` with `nvidia.com/bf_sf: "1"` + NAD `mybrsfc-lab` | **This step** took one SF from the pool, attached it to **Bridge `br-sfc`**, and gave the pod **Interface `net1`**. That SF showed up as **`en3f0pf0sf16`** with OVS `dpf-id=default/ping-dpu/net1`. |
+| **Milestone 2 / early Phase 3** — SF claimed by a DPU pod (`ping-sf` DPUService, or early Multus `ping-dpu`) + NAD `mybrsfc-lab` | Took one SF from the pool, attached it to **Bridge `br-sfc`**, and gave the pod **Interface `net1`**. Example early session: **`en3f0pf0sf16`** with OVS `dpf-id=…/net1`. |
 
-So: **we did not “create” SF16 as a new hardware port in Phase 3.**  
-We **claimed and plugged** an already-provisioned SF when `ping-dpu` started.
+So: **we did not “create” that SF as a new hardware port.**  
+We **claimed and plugged** an already-provisioned SF when the DPU pod started.
 
 (HBN had already claimed another SF earlier — `en3f0pf0sf17` — when the HBN DPUService came up.)
 
@@ -104,10 +108,10 @@ We **claimed and plugged** an already-provisioned SF when `ping-dpu` started.
 |---|---|---|
 | 1. SF devices on the card | BlueField / mlx5 + DPF provisioning / flavor | Netdevs `en3f0pf0sfN` exist |
 | 2. Advertise to Kubernetes | DPF device plugin | `nvidia.com/bf_sf` allocatable |
-| 3. Assign to a pod | Scheduler + device plugin (`bf_sf: "1"`) | Our Phase 3 `ping-dpu` |
+| 3. Assign to a pod | Scheduler + device plugin (`bf_sf: "1"`) | `ping-sf` (or early `ping-dpu`) |
 | 4. Attach to bridge + pod `net1` | Multus + OVS CNI (`mybrsfc-lab`) | Port on `br-sfc` |
 
-Delete `ping-dpu` → allocation released; the SF netdev usually stays in the pool.
+Delete the SF-consuming pod → allocation released; the SF netdev usually stays in the pool.
 
 ---
 
@@ -143,4 +147,4 @@ DPF/lab still uses **`br-comm-ch`** as the named management channel (mirror of h
 `br-dpu` (`eno12399np0` + `enp13s0f0v0`) —PCIe VF0— `pf0vf0` → `br-comm-ch` (`172.22.222.8`)
 
 **Ping (orange):**  
-`ping-host` → `enp13s0f0v10` —PCIe VF10— `pf0vf10` → **`br-sfc`** → `en3f0pf0sf16` → `ping-dpu`
+`ping-host` → `enp13s0f0v10` —PCIe VF10— `pf0vf10` → **`br-sfc`** → SF → `ping-sf`

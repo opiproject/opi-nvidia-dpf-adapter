@@ -1,6 +1,10 @@
 # User guide — Milestone 2: Observe (before Create)
 
-**Order:** complete [Milestone 1](user-guide-milestone-01-dpf-bringup.md) first.
+> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+> Do **not** hand-apply `dataprocessingunit-bf3-lab.yaml` when `dpu-daemon`
+> owns the host CR (daemon deletes competing host CRs for the node).
+
+**Order (historical):** complete [Milestone 1](user-guide-milestone-01-dpf-bringup.md) first.
 Do **not** start [Milestone 3](user-guide-milestone-03-create.md) until this
 guide’s PASS checks are green.
 

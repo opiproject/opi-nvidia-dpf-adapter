@@ -21,11 +21,14 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 | `cmd/vsp` | Node plugin. Enumerates BlueField hardware, annotates `DataProcessingUnit`, serves the daemon unix-socket gRPC. |
 | `cmd/opi-daemon` | GrpcPlugin handshake. Dials the VSP socket and calls Init/GetDevices. |
 
-## User guides (strict order)
+## Lab (dh5)
 
-1. [M1 bring-up](docs/user-guide-milestone-01-dpf-bringup.md) — LCM installs DPF  
-2. [M2 Observe](docs/user-guide-milestone-02-observe.md) — VSP + inventory **before** Create  
-3. [M3 Create](docs/user-guide-milestone-03-create.md) — Kamaji, Ready, OPERATIONAL  
+**Run this:** [docs/user-guide-lab-milestones.md](docs/user-guide-lab-milestones.md)
+(`lab-milestone-01-cluster` → `lab-verify-parity` → optional `lab-milestone-02-ping`).
+`dpu-daemon` creates the host `DataProcessingUnit`; do not hand-apply
+`dataprocessingunit-bf3-lab.yaml` on that path.
+
+Older M1–M3 write-ups under `docs/` are historical reference only.
 
 **What / why / roadmap (TSC):** [docs/adapter-overview.md](docs/adapter-overview.md).
 

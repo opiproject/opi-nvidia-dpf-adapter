@@ -1,15 +1,18 @@
 # dh5 lab — cluster inventory (clean summary)
 
-**Collected:** 2026-11-14T16:50:22Z  
+**Collected:** 2026-11-14T16:50:22Z (snapshot — predates the current
+daemon + `ping-sf` lab path).  
 **Raw dump:** `working-directory/lab-state-20261114T165022Z/`  
-**Topology:** [lab-network-topology-dh5.md](lab-network-topology-dh5.md)
+**Topology:** [lab-network-topology-dh5.md](lab-network-topology-dh5.md)  
+**Current lab commands:** [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+(tenant ping workload is now `DPUService` `ping-sf`, not Multus `ping-dpu`).
 
 Two Kubernetes clusters:
 
 | Cluster | Role | API / node |
 |---|---|---|
 | **Host k3s** | Control plane (OPI, DPF, Argo, Multus, `ping-host`) | `dh5` · `172.22.1.5` · `v1.36.4+k3s1` |
-| **DPU tenant** (Kamaji) | Workloads on the BlueField (`ping-dpu`, HBN) | `dh5-bluefield-3` · `172.22.222.8` · API `v1.34.0` |
+| **DPU tenant** (Kamaji) | Workloads on the BlueField (HBN; snapshot had `ping-dpu`) | `dh5-bluefield-3` · `172.22.222.8` · API `v1.34.0` |
 
 ---
 

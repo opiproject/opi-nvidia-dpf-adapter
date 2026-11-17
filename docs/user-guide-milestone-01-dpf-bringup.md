@@ -1,6 +1,10 @@
 # User guide — Milestone 1: Bring up `dpf-operator` via OPI
 
-**Order:** this guide → [Milestone 2 Observe](user-guide-milestone-02-observe.md)
+> **Historical reference.** For a fresh dh5 lab run use
+> [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+> (`make lab-milestone-01-cluster` …). This guide keeps LCM bring-up detail.
+
+**Order (historical):** this guide → [Milestone 2 Observe](user-guide-milestone-02-observe.md)
 → [Milestone 3 Create](user-guide-milestone-03-create.md).
 
 **Goal:** install NVIDIA **`dpf-operator` v26.4.0** through the OPI LCM adapter

@@ -5,7 +5,7 @@ Assume **dpu-operator patches are merged**.
 | # | Goal | What to do | Status |
 |---|---|---|---|
 | 1 | OPI HBN/SFC path | `VERIFY_ONLY=1 make lab-verify-sfc` → PASS | **Done** |
-| 2 | Automatic `br-sfc` flows + VF↔SF ping | **dh5 PASS:** chart `ping-sf` + `07`/`08` → chain Ready, `fail_mode=secure`, ping 10.10.10.2→.1 5/5 (no manual `NORMAL`) | **Done** |
+| 2 | Automatic `br-sfc` flows + VF↔SF ping | `make lab-milestone-02-ping` → chain Ready, `fail_mode=secure`, ping 10.10.10.2→.1 | **Done** |
 | 3 | Lab bridge cleanup | Lab only — not a release task | — |
 | 4 | Images | **Use proper version tags** (e.g. `:v0.1.0`), not lab tags like `:spi-sfc-e2e` | Pending |
 | 5 | OPI docs | How to enable NVIDIA + which image tag | Pending |
@@ -13,32 +13,27 @@ Assume **dpu-operator patches are merged**.
 
 ---
 
-## #2 explained simply
+## #2 — how it works (proven)
 
-**Symptom:** `pf0vf10` and the SF are **on** `br-sfc`, but with `fail_mode=secure` the flow table is empty → packets drop. Lab fixed it with hand-added `NORMAL`.
-
-**Wanted:** DPF’s **sfc-controller** adds the flows for you.
-
-**How DPF does that:** a **`DPUServiceChain`** lists two interfaces by **labels**. Those labels must sit on **`DPUServiceInterface`** objects. For an SF, the type is **`service`**, and that SF must belong to a **`DPUService`** — **not** a raw Multus pod (`ping-dpu`).
+`br-sfc` with `fail_mode=secure` needs OpenFlow from **sfc-controller**. That
+controller only programs ports that appear on a **`DPUServiceChain`** via
+**`DPUServiceInterface`** labels. A raw Multus pod (`ping-dpu`) puts an SF on
+the bridge but is **not** chainable.
 
 ```text
-DPUServiceInterface (vf, label vf=pf0vf10)     ← you have: pf0vf10-rep
-DPUServiceInterface (service, label …)       ← must be a DPUService’s SF
+DPUServiceInterface (vf, label vf=pf0vf10)     ← pf0vf10-rep
+DPUServiceInterface (service, label app=…)    ← ping-sf-ifc (tied to DPUService)
         │
         ▼
-DPUServiceChain (both matchLabels in one switch)
+DPUServiceChain (both matchLabels in one switch)   ← vf10-to-ping-sf
         │
         ▼
 sfc-controller writes OpenFlow on br-sfc
 ```
 
-**First experiment (no new DPUService):** chain VF10 → existing HBN:
+**Lab command:** after `lab-verify-parity`, run
+`make lab-push-ping-sf-chart` then `make lab-milestone-02-ping`
+([user-guide-lab-milestones.md](user-guide-lab-milestones.md) step 8).
 
-```bash
-kubectl apply -f config/samples/lab-vf-sf-ping/05-vf-interface.yaml
-kubectl apply -f config/samples/lab-vf-sf-ping/06-vf-to-hbn-chain.yaml
-kubectl get dpuservicechain vf10-to-hbn -n default
-# on DPU: sudo ovs-ofctl dump-flows br-sfc
-```
-
-**Full ping without NORMAL:** replace raw `ping-dpu` with a small **`DPUService`** + `DPUServiceInterface` (`interfaceType: service`, NAD `default/mybrsfc-lab`), then a chain `vf=pf0vf10` ↔ that service label. Until then, Multus `ping-dpu` + manual `NORMAL` stays a lab demo only.
+Do **not** add manual `ovs-ofctl … actions=NORMAL` on the happy path. That was
+an early Multus-only demo and is obsolete for this checklist.

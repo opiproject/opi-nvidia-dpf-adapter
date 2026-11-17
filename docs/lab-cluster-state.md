@@ -50,7 +50,7 @@ Two clusters:
 
 | Item | Why |
 |---|---|
-| Pods in `default` (HBN DS, `ping-dpu`) | Dataplane consumers |
+| Pods in `default` (HBN DS, `ping-sf` / legacy `ping-dpu`) | Dataplane consumers |
 | NADs (`mybrsfc`, `mybrhbn`, `mybrsfc-lab`) | How pods get SF / OVS |
 | `bf_sf` allocatable | SF pool |
 

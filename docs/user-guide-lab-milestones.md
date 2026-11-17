@@ -11,10 +11,9 @@ The adapter image is `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e`.
   host `DataProcessingUnit`; nothing applies one by hand.
 - `make lab-verify-parity` (step 7) is the check of the new flow: daemon
   Ready, default chain, pod attach through the OPI CNI, SFC.
-- Milestone 2 (step 8) is the older, proven workload path (Multus,
-  `nvidia.com/mlnx_sriov`, hand-applied interfaces and chain). It is a smoke
-  test and is optional. It has not been run next to the new default chain,
-  so run step 7 first.
+- Milestone 2 (step 8) is an optional workload smoke test next to that
+  default chain (Multus host VF + `DPUService` `ping-sf` + chain). Proven
+  on dh5 after a green step 7; run step 7 first.
 
 Not exercised: `dpu-operator` starting the adapter itself. The adapter is
 installed from this tree with `make deploy`, and it registers
@@ -174,9 +173,9 @@ Record the `PASSED` and `FAILED` counts and any `FAIL` lines.
 
 ## 8. Milestone 2 — optional workload smoke test
 
-Run this only after step 7. It applies a hand-written chain and interfaces
-that use `p0`, next to the default chain the adapter now builds. If DPF
-rejects them, that is a finding to record, not a failed install.
+Run this only after step 7. It applies Multus host VF + `DPUService`
+`ping-sf` + `DPUServiceChain` next to the adapter default chain. dh5: PASS
+(3/3 pings under `fail_mode=secure`).
 
 Delete the step 7 pods and `ServiceFunctionChain` first:
 
