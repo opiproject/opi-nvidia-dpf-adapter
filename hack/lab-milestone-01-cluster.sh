@@ -48,6 +48,49 @@ host_cr_names() {
     | awk 'NF && $2 != "true" {print $1}' || true
 }
 
+# NFD turns labels.dpu into feature.node.kubernetes.io/dpu; dpu-daemon wants dpu=true.
+label_host_dpu_true() {
+  local node deadline=$((SECONDS + 180))
+  log "waiting for NFD feature label, then setting bare dpu=true"
+  while (( SECONDS < deadline )); do
+    node="$("$KUBECTL" get nodes -l 'feature.node.kubernetes.io/dpu=true' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+    if [[ -z "$node" ]]; then
+      node="$("$KUBECTL" get nodes -l 'hardware.opiproject.org/profile=nvidia-bluefield' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+    fi
+    if [[ -n "$node" ]]; then
+      "$KUBECTL" label node "$node" dpu=true --overwrite
+      ok_label="$("$KUBECTL" get node "$node" -o jsonpath='{.metadata.labels.dpu}' 2>/dev/null || true)"
+      [[ "$ok_label" == "true" ]] || die "failed to set dpu=true on ${node}"
+      log "node ${node} has dpu=true (dpu-daemon should schedule)"
+      return 0
+    fi
+    sleep 5
+  done
+  die "no BlueField node for dpu=true (NFD feature/profile label missing)"
+}
+
+# Hub image may predate detection publish; patch so the daemon can find the card.
+ensure_vendorprovider_detection() {
+  local det
+  det="$("$KUBECTL" get vendorprovider nvidia -o jsonpath='{.spec.detection.pciVendorID}' 2>/dev/null || true)"
+  if [[ "$det" == "15b3" ]]; then
+    log "VendorProvider/nvidia already has detection"
+    return 0
+  fi
+  log "VendorProvider/nvidia missing detection — patching BlueField-3 PCI IDs"
+  "$KUBECTL" patch vendorprovider nvidia --type merge -p '{
+    "spec": {
+      "detection": {
+        "pciVendorID": "15b3",
+        "pciDeviceIDs": ["a2dc", "a2dd"],
+        "excludePCIDeviceIDs": ["c2d3"],
+        "productName": "BlueField-3",
+        "platformName": "nvidia-bluefield"
+      }
+    }
+  }'
+}
+
 # Wait for exactly one daemon-created host CR carrying the identity annotations
 # the DPF mapping requires. Two host CRs for one card stops the run before DPF
 # can see both.
@@ -141,6 +184,10 @@ EOF
     [[ -z "$stale" ]] || die "found a hand-applied host DataProcessingUnit: ${stale}. Delete it first (kubectl delete dataprocessingunit ${stale}), then rerun."
     log "labelling the BlueField host dpu=true — dpu-daemon starts, creates the CR, and DPF flashes the card"
     "$KUBECTL" apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
+    # NFD prefixes bare keys as feature.node.kubernetes.io/dpu; the daemon
+    # selects the bare label dpu=true (same as Intel/Marvell). Copy it.
+    label_host_dpu_true
+    ensure_vendorprovider_detection
     wait_for_host_cr
   else
     log "DPU exists and is not Ready — waiting, not reapplying the BFB"

@@ -28,6 +28,7 @@ log "===== Level A — OPI workload ====="
 # Remove the flash trigger first. While a node has dpu=true, dpu-daemon
 # recreates the host DataProcessingUnit that is deleted below.
 "$KUBECTL" delete nodefeaturerule opi-nvidia-bluefield-dpu --ignore-not-found --wait=false 2>/dev/null || true
+"$KUBECTL" label node --all dpu- 2>/dev/null || true
 "$KUBECTL" delete servicefunctionchain --all -A --ignore-not-found --wait=false 2>/dev/null || true
 "$KUBECTL" delete dataprocessingunit --all --ignore-not-found --wait=false 2>/dev/null || true
 for kind in dpu bfb dpudevice; do

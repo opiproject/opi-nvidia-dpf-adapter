@@ -57,6 +57,15 @@ ip link add name br-dpu type bridge 2>/dev/null || true
 ip link set br-dpu up
 ip link show br-dpu
 
+# dpu-daemon copies /dpu-cni → /var/lib/cni/bin/dpu-cni inside the pod.
+# That mount is host CniDir (/opt/cni on k3s PackageMode, or /var/lib/cni).
+# CopyFile does not mkdir; missing bin/ → CrashLoopBackOff.
+log "host CNI bin dirs for dpu-daemon"
+mkdir -p /opt/cni/bin /var/lib/cni/bin
+# k3s also loads plugins from its data dir — symlink after first copy if needed.
+mkdir -p /var/lib/rancher/k3s/data/cni
+ls -ld /opt/cni/bin /var/lib/cni/bin /var/lib/rancher/k3s/data/cni
+
 log "Multus"
 cd "$ADAPTER_DIR"
 export FORCE_MULTUS_REINSTALL="${FORCE_MULTUS_REINSTALL:-0}"

@@ -40,8 +40,11 @@ make lab-deploy-dpu-operator
 
 log "===== 2) adapter image + deploy ====="
 make check-docker-context
-if ! docker manifest inspect "${IMG}" >/dev/null 2>&1; then
-  log "Hub missing ${IMG} — build+push"
+# Rebuild when FORCE_ADAPTER_REBUILD=1, or when Hub lacks the tag. A stale
+# :spi-sfc-e2e on Hub (pre-detection) leaves VendorProvider without
+# spec.detection and the daemon never creates a DataProcessingUnit.
+if [[ "${FORCE_ADAPTER_REBUILD:-0}" == "1" ]] || ! docker manifest inspect "${IMG}" >/dev/null 2>&1; then
+  log "build+push adapter ${IMG} (FORCE_ADAPTER_REBUILD=${FORCE_ADAPTER_REBUILD:-0})"
   docker login docker.io
   make docker-build docker-push IMG="${IMG}"
   docker manifest inspect "${IMG}" >/dev/null

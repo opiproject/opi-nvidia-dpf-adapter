@@ -1,12 +1,17 @@
-# Lab flash trigger. Labels BlueField hosts dpu=true so dpu-daemon runs, creates
-# the host DataProcessingUnit (nvidia-bluefield-<serial>-host), the VSP
-# annotates it, and the adapter emits the DPF DPU. That flashes the card and
-# reboots the host.
+# Lab flash trigger. Marks BlueField hosts so the milestone script can set the
+# bare label dpu=true (dpu-daemon's nodeSelector).
+#
+# NFD prefixes keys that have no slash: labels.dpu becomes
+# feature.node.kubernetes.io/dpu — NOT the bare dpu=true the daemon selects.
+# hack/lab-milestone-01-cluster.sh copies that onto dpu=true after this rule
+# matches. Do not expect this rule alone to schedule dpu-daemon.
 #
 # Apply only when Kamaji, the DPUCluster and the flavor are ready:
 #   kubectl apply -f config/samples/nodefeaturerule-bluefield-dpu.yaml
+#   kubectl label node <bf-host> dpu=true --overwrite
 #
-# Undo before another run: make lab-teardown-full deletes this rule.
+# Undo before another run: make lab-teardown-full deletes this rule and should
+# also remove dpu=true (see lab-teardown-full.sh).
 apiVersion: nfd.k8s-sigs.io/v1alpha1
 kind: NodeFeatureRule
 metadata:
