@@ -39,8 +39,10 @@ const (
 	// (namePrefix + nvidia-vsp), so switching the manager on updates that object
 	// in place instead of creating a second VSP.
 	VSPDaemonSetName = "opi-nvidia-dpf-adapter-nvidia-vsp"
-	// VSPServiceAccount is created by config/vsp/rbac.yaml.
-	VSPServiceAccount = "nvidia-vsp"
+	// VSPServiceAccount matches config/default namePrefix + config/vsp/rbac.yaml
+	// name (nvidia-vsp). The manager creates the DaemonSet outside kustomize, so
+	// it must use the already-prefixed ServiceAccount name.
+	VSPServiceAccount = "opi-nvidia-dpf-adapter-nvidia-vsp"
 	// VSPSpecHashAnnotation records the hash of the spec this manager wrote.
 	VSPSpecHashAnnotation = "opi.nvidia.com/vsp-spec-sha256"
 

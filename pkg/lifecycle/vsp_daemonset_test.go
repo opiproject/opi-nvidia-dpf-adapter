@@ -113,6 +113,8 @@ func TestHardwareVSPDaemonSetMatchesLabOverlay(t *testing.T) {
 		}
 	}
 	want.Spec.Template.Spec.Containers[0].Image = p.Image
+	// kustomize namePrefix rewrites the SA; the manager embeds the prefixed name.
+	want.Spec.Template.Spec.ServiceAccountName = VSPServiceAccount
 
 	got := HardwareVSPDaemonSet(p)
 	if !equality.Semantic.DeepEqual(want.Spec.Template.Spec, got.Spec.Template.Spec) {
