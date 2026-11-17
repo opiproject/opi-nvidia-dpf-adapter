@@ -1,7 +1,7 @@
 # Image URL to use all building/pushing image targets
 IMG ?= controller:latest
 # DEPLOY_PROFILE selects the kustomize root for deploy/undeploy.
-#   lab  (default) — hardware VSP + NFD BlueField node label rule
+#   lab  (default) — manager renders the hardware VSP; NFD BlueField label rule
 #   kind           — mock VSP for kind/CI (config/default)
 DEPLOY_PROFILE ?= lab
 ifeq ($(DEPLOY_PROFILE),kind)
@@ -162,10 +162,9 @@ lint-config: golangci-lint ## Verify golangci-lint linter configuration
 ##@ Build
 
 .PHONY: build
-build: manifests generate fmt vet ## Build manager, VSP, and OPI daemon binaries.
+build: manifests generate fmt vet ## Build manager and VSP binaries.
 	go build -o bin/manager cmd/main.go
 	go build -o bin/vsp cmd/vsp/main.go
-	go build -o bin/opi-daemon cmd/opi-daemon/main.go
 
 .PHONY: run
 run: manifests generate fmt vet ## Run a controller from your host.

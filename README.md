@@ -19,8 +19,6 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 |---|---|
 | `cmd/main.go` | Cluster translator + LCM. Loads `config/mappings/*.yaml`, watches OPI GVKs, SSA-applies DPF GVKs. |
 | `cmd/vsp` | Node plugin. Enumerates BlueField hardware, annotates `DataProcessingUnit`, serves the daemon unix-socket gRPC. |
-| `cmd/opi-daemon` | GrpcPlugin handshake. Dials the VSP socket and calls Init/GetDevices. |
-
 ## Lab (dh5)
 
 **Run this:** [docs/user-guide-lab-milestones.md](docs/user-guide-lab-milestones.md)

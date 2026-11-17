@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -109,6 +110,9 @@ type LifecycleManager struct {
 	Locks *ReleaseLocks
 	// AllowCRDDeletion is false in production. Shared DPF CRDs stay.
 	AllowCRDDeletion bool
+	// VSPDaemonSet, when set, makes the manager own the hardware VSP
+	// DaemonSet for vendor=nvidia. Nil leaves the DaemonSet to kustomize.
+	VSPDaemonSet *VSPDaemonSetParams
 }
 
 func (r *LifecycleManager) now() time.Time {
@@ -125,6 +129,9 @@ func (r *LifecycleManager) now() time.Time {
 // +kubebuilder:rbac:groups=config.openshift.io,resources=vendorproviders,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=config.openshift.io,resources=vendorproviders/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch
+// The manager creates and repairs the hardware VSP DaemonSet (A3). No delete
+// is needed: garbage collection removes it when DpuOperatorConfig goes.
+// +kubebuilder:rbac:groups=apps,resources=daemonsets,verbs=get;list;watch;create;update;patch
 // LCM lists these to decide Kamaji preflight and to refuse cleanup of
 // shared operator objects. No create/update/delete: this adapter does
 // not own DPF CRDs or the live Helm release.
@@ -168,6 +175,12 @@ func (r *LifecycleManager) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// or Helm install (companion may start before dpu-operator SPI CRDs).
 	if err := EnsureVendorProviderNVIDIA(ctx, r.Client); err != nil {
 		log.Error(err, "ensure VendorProvider/nvidia; continuing LCM reconcile")
+	}
+
+	if r.VSPDaemonSet != nil && ResolveVendor(cfg) == VendorNVIDIA {
+		if err := EnsureVSPDaemonSet(ctx, r.Client, cfg, *r.VSPDaemonSet); err != nil {
+			return ctrl.Result{}, fmt.Errorf("ensure VSP DaemonSet: %w", err)
+		}
 	}
 
 	out, err := r.EnsureInstalled(ctx, cfg)
@@ -474,6 +487,8 @@ func (r *LifecycleManager) SetupWithManager(mgr ctrl.Manager) error {
 	dpu.SetGroupVersionKind(nvidiaProbeGVK)
 	return ctrl.NewControllerManagedBy(mgr).
 		For(cfg).
+		// Recreate the VSP DaemonSet when it is deleted (A3).
+		Owns(&appsv1.DaemonSet{}).
 		Watches(dpu, handler.EnqueueRequestsFromMapFunc(r.enqueueDpuOperatorConfigs)).
 		Named("lifecycle-manager").
 		WithOptions(controller.Options{MaxConcurrentReconciles: 1}).

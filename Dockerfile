@@ -23,15 +23,12 @@ COPY . .
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o vsp cmd/vsp/main.go
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o opi-daemon cmd/opi-daemon/main.go
-
 # Use distroless as minimal base image to package the manager binary
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM gcr.io/distroless/static:nonroot
 WORKDIR /
 COPY --from=builder /workspace/manager .
 COPY --from=builder /workspace/vsp .
-COPY --from=builder /workspace/opi-daemon .
 # FieldMappings for in-cluster SPI ensure (dpu-operator nvidia-adapter
 # bindata mounts nothing; image must include /mappings).
 COPY --from=builder /workspace/config/mappings /mappings

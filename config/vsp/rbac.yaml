@@ -5,31 +5,32 @@ metadata:
   name: nvidia-vsp
   namespace: system
 ---
+# A9 least-privilege role for the VSP. The VSP writes no status (ReportReady
+# is gone; the upstream dpu-daemon owns Ready) and does not update whole
+# objects. Only the grants below are used by pkg/vsp and cmd/vsp.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: nvidia-vsp-role
 rules:
+# Patch DataProcessingUnit annotations (identity). No update, no status.
 - apiGroups:
   - config.openshift.io
   resources:
   - dataprocessingunits
-  - dpuoperatorconfigs
   verbs:
   - get
   - list
   - watch
   - patch
-  - update
 - apiGroups:
   - config.openshift.io
   resources:
-  - dataprocessingunits/status
-  - dpuoperatorconfigs/status
+  - dpuoperatorconfigs
   verbs:
   - get
-  - patch
-  - update
+  - list
+  - watch
 # Observe the DPF create intent. CreateNetworkFunction must not succeed
 # until a DPUService exists; this role is get/list/watch only.
 - apiGroups:
@@ -40,6 +41,7 @@ rules:
   - get
   - list
   - watch
+# B4: the VSP creates, patches, and deletes the host VF interfaces it owns.
 - apiGroups:
   - svc.dpu.nvidia.com
   resources:
@@ -50,7 +52,6 @@ rules:
   - watch
   - create
   - patch
-  - update
   - delete
 - apiGroups:
   - provisioning.dpu.nvidia.com

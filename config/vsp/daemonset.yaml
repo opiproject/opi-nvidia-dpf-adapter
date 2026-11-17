@@ -1,14 +1,13 @@
-# Local-dev / kind DaemonSet (DEPLOY_PROFILE=kind). On kind there is no
+# Kind / CI DaemonSet (DEPLOY_PROFILE=kind). On kind there is no
 # BlueField; the mock enumerator stamps --serial-number onto every
-# DataProcessingUnit whose spec.nodeName matches this node. Lab deploy
-# (DEPLOY_PROFILE=lab, make deploy default) applies overlays/lab which
-# patches this to hardware PCI mode (--pci, host /sys, hostPath socket).
+# DataProcessingUnit whose spec.nodeName matches this node.
+# Lab deploy does not apply this object. The manager renders the hardware
+# DaemonSet (--manage-vsp-daemonset). config/overlays/hardware-vsp remains
+# the break-glass apply of this manifest plus pci-patch.yaml.
 #
 # Restricted PSS: no hostNetwork, drop ALL, read-only root. The vendor
-# plugin unix socket lives on emptyDir; an independently deployed OPI
-# daemon cannot see that, so opi-daemon runs as a sidecar on the same
-# volume. Hardware overlay drops the sidecar and shares hostPath with
-# config/opi-daemon (official 99.daemonset.yaml mount).
+# plugin unix socket lives on emptyDir in kind. On hardware the overlays
+# mount the official hostPath so the upstream dpu-daemon can dial it.
 #
 # Kind's control-plane taint is tolerated so a one-node cluster still
 # schedules the VSP.
@@ -93,33 +92,6 @@ spec:
           requests:
             cpu: 10m
             memory: 32Mi
-      - name: opi-daemon
-        image: controller:latest
-        command:
-        - /opi-daemon
-        args:
-        - --grpc-socket=/var/run/dpu-daemon/vendor-plugin/vendor-plugin.sock
-        imagePullPolicy: IfNotPresent
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          readOnlyRootFilesystem: true
-          runAsNonRoot: true
-          runAsUser: 65532
-          seccompProfile:
-            type: RuntimeDefault
-        volumeMounts:
-        - name: grpc-socket
-          mountPath: /var/run/dpu-daemon
-        resources:
-          limits:
-            cpu: 100m
-            memory: 64Mi
-          requests:
-            cpu: 10m
-            memory: 16Mi
       volumes:
       - name: grpc-socket
         emptyDir: {}

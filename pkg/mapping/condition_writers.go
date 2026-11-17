@@ -27,8 +27,8 @@ import (
 const (
 	// ConditionWriterTableKind is the kind of config/condition-writers.yaml.
 	ConditionWriterTableKind = "ConditionWriterTable"
-	// DaemonWriter is the VSP/OPI per-node daemon, which owns Ready.
-	DaemonWriter = "vsp-opi-daemon"
+	// DaemonWriter is the upstream dpu-daemon, which owns Ready.
+	DaemonWriter = "dpu-daemon"
 	// LifecycleWriter is the adapter LCM, which owns VendorOperatorSupported.
 	LifecycleWriter     = "lifecycle"
 	mappingWriterPrefix = "mapping:"

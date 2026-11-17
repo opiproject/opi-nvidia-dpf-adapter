@@ -1,0 +1,10 @@
+# The manager creates this DaemonSet. Leaving the kustomize copy in the
+# lab build would let the next apply overwrite the manager's object.
+# Name and namespace are the pre-prefix values; config/default adds
+# opi-nvidia-dpf-adapter- and opi-nvidia-dpf-adapter-system.
+$patch: delete
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nvidia-vsp
+  namespace: system

@@ -22,6 +22,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
 	// to ensure that exec-entrypoint and run can make use of them.
@@ -46,6 +47,7 @@ import (
 
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/dataplane"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/nodelabel"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/translation"
 	// +kubebuilder:scaffold:imports
@@ -92,6 +94,28 @@ func main() {
 	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "The name of the metrics server key file.")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+	// A3: the manager owns the hardware VSP DaemonSet when this is set. Off by
+	// default, so kustomize keeps owning it until the lab switches over.
+	var manageVSP bool
+	var vspImage, vspNamespace, vspFlavor, vspBFBURL, vspPCIVendor string
+	var vspPullPolicy, vspNodeSelector string
+	var vspHealthPort int
+	var vspHostNetwork bool
+	flag.BoolVar(&manageVSP, "manage-vsp-daemonset", false,
+		"Create and repair the hardware VSP DaemonSet for vendor=nvidia. Requires --vsp-image.")
+	flag.StringVar(&vspImage, "vsp-image", os.Getenv("VSP_IMAGE"),
+		"VSP image. Required with --manage-vsp-daemonset. Defaults to $VSP_IMAGE.")
+	flag.StringVar(&vspNamespace, "vsp-namespace", os.Getenv("POD_NAMESPACE"),
+		"Namespace for the VSP DaemonSet. Defaults to the manager's namespace.")
+	flag.StringVar(&vspFlavor, "vsp-flavor", "", "Provisioning flavor stamped on the host DataProcessingUnit.")
+	flag.StringVar(&vspBFBURL, "vsp-bfb-url", "", "Firmware bundle URL for the VSP.")
+	flag.StringVar(&vspPCIVendor, "vsp-pci-vendor", "nvidia", "PCI vendor the VSP inventories on mixed hosts.")
+	flag.IntVar(&vspHealthPort, "vsp-health-port", 18082,
+		"VSP health probe port. Must not collide with dpu-daemon's :8082 under hostNetwork.")
+	flag.BoolVar(&vspHostNetwork, "vsp-host-network", true, "Run the VSP on the host network.")
+	flag.StringVar(&vspPullPolicy, "vsp-image-pull-policy", "IfNotPresent", "Image pull policy for the VSP.")
+	flag.StringVar(&vspNodeSelector, "vsp-node-selector", "hardware.opiproject.org/profile=nvidia-bluefield",
+		"Node label selector for the VSP, as key=value.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -239,16 +263,50 @@ func main() {
 		setupLog.Error(err, "Failed to create discovery client")
 		os.Exit(1)
 	}
+	var vspParams *lifecycle.VSPDaemonSetParams
+	if manageVSP {
+		if vspImage == "" {
+			setupLog.Error(nil, "--manage-vsp-daemonset needs --vsp-image")
+			os.Exit(1)
+		}
+		key, value, ok := strings.Cut(vspNodeSelector, "=")
+		if !ok || key == "" {
+			setupLog.Error(nil, "--vsp-node-selector must be key=value", "value", vspNodeSelector)
+			os.Exit(1)
+		}
+		ns := vspNamespace
+		if ns == "" {
+			ns = "opi-nvidia-dpf-adapter-system"
+		}
+		vspParams = &lifecycle.VSPDaemonSetParams{
+			Namespace:       ns,
+			Image:           vspImage,
+			ImagePullPolicy: corev1.PullPolicy(vspPullPolicy),
+			HostNetwork:     vspHostNetwork,
+			HealthPort:      int32(vspHealthPort),
+			PCIVendor:       vspPCIVendor,
+			Flavor:          vspFlavor,
+			BFBURL:          vspBFBURL,
+			NodeSelector:    map[string]string{key: value},
+		}
+		setupLog.Info("Manager owns the hardware VSP DaemonSet", "namespace", ns, "image", vspImage)
+	}
 	if err := (&lifecycle.LifecycleManager{
-		Client:    mgr.GetClient(),
-		Scheme:    mgr.GetScheme(),
-		Discovery: dc,
-		Helm:      lifecycle.NewSDKHelmClient(mgr.GetClient(), mgr.GetConfig()),
+		Client:       mgr.GetClient(),
+		Scheme:       mgr.GetScheme(),
+		Discovery:    dc,
+		Helm:         lifecycle.NewSDKHelmClient(mgr.GetClient(), mgr.GetConfig()),
+		VSPDaemonSet: vspParams,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "LifecycleManager")
 		os.Exit(1)
 	}
 	setupLog.Info("Registered Lifecycle Manager", "watches", lifecycle.DpuOperatorConfigGVK.Kind)
+	// A2: copy NFD's DPU feature label onto the bare dpu=true that dpu-daemon selects.
+	if err := (&nodelabel.DpuLabeler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "DpuLabeler")
+		os.Exit(1)
+	}
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPU"})
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface"})
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceChain"})

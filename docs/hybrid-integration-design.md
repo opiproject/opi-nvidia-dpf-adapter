@@ -141,11 +141,11 @@ One writer per `(object GVK, condition type)`. Table:
 
 | Object | Type | Writer | Schema |
 |---|---|---|---|
-| DataProcessingUnit | `Ready` | vsp-opi-daemon | conditions |
+| DataProcessingUnit | `Ready` | dpu-daemon | conditions |
 | DataProcessingUnit | `DPFReady` | mapping:dataprocessingunit | conditions |
 | DataProcessingUnit | `DPFHardwareCompatible` | mapping:dataprocessingunit | conditions |
 | ServiceFunctionChain | `DPFReady` | mapping:servicefunctionchain | conditions |
-| DpuOperatorConfig | `Ready` | vsp-opi-daemon | conditions |
+| DpuOperatorConfig | `Ready` | dpu-daemon | conditions |
 | DpuOperatorConfig | `VendorOperatorSupported` | lifecycle | conditions |
 | DpuOperatorConfig | `VendorOperatorReady` | lifecycle | conditions |
 | DpuOperatorConfig | `VendorOperatorCleanup` | lifecycle | conditions |

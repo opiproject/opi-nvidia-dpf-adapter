@@ -1,0 +1,72 @@
+/*
+Copyright 2026 Kartikey Gupta.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+// Package nodelabel copies the Node Feature Discovery DPU feature label onto
+// the bare dpu=true label that dpu-daemon selects on. NFD stores a key without
+// a slash under feature.node.kubernetes.io/, so the daemon never sees it.
+package nodelabel
+
+import (
+	"context"
+
+	corev1 "k8s.io/api/core/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+const (
+	// NFDDpuFeatureLabel is set by the NodeFeatureRule that matches BlueField
+	// PCI functions (config/samples/nodefeaturerule-bluefield-dpu.yaml).
+	NFDDpuFeatureLabel = "feature.node.kubernetes.io/dpu"
+	// DpuLabel is the bare label dpu-daemon selects on.
+	DpuLabel = "dpu"
+)
+
+// DpuLabeler adds dpu=true to every node that NFD marks with the DPU feature.
+//
+// It only adds the label. Removing the NFD feature label does not remove
+// dpu=true, because an enrolled host keeps its inventory after the last card
+// is unplugged. To stop a host, remove dpu=true by hand or run teardown.
+type DpuLabeler struct {
+	client.Client
+}
+
+// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch
+
+// Reconcile copies the NFD DPU feature label onto dpu=true when it is missing.
+func (r *DpuLabeler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	node := &corev1.Node{}
+	if err := r.Get(ctx, req.NamespacedName, node); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	if node.Labels[NFDDpuFeatureLabel] != "true" || node.Labels[DpuLabel] == "true" {
+		return ctrl.Result{}, nil
+	}
+	base := node.DeepCopy()
+	if node.Labels == nil {
+		node.Labels = map[string]string{}
+	}
+	node.Labels[DpuLabel] = "true"
+	return ctrl.Result{}, r.Patch(ctx, node, client.MergeFrom(base))
+}
+
+// SetupWithManager registers the labeler to watch Nodes.
+func (r *DpuLabeler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&corev1.Node{}).
+		Named("dpu-node-labeler").
+		Complete(r)
+}

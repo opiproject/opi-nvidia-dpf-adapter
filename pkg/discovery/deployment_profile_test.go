@@ -84,7 +84,6 @@ func profileSelects(t *testing.T, pod corev1.PodSpec, node labels.Set) bool {
 
 func TestHardwareDeploymentsSelectOnlyBlueFieldPCIFunctions(t *testing.T) {
 	vsp := profilePod(t, "config/vsp/daemonset.yaml", "config/overlays/hardware-vsp/pci-patch.yaml")
-	daemon := profilePod(t, "config/opi-daemon/daemonset.yaml", "")
 	for _, tc := range []struct {
 		name, key, value string
 		want             bool
@@ -109,10 +108,8 @@ func TestHardwareDeploymentsSelectOnlyBlueFieldPCIFunctions(t *testing.T) {
 				// Installation enrolls a host only after checking its real PCI IDs.
 				node["hardware.opiproject.org/profile"] = "nvidia-bluefield"
 			}
-			for name, pod := range map[string]corev1.PodSpec{"vsp": vsp, "daemon": daemon} {
-				if got := profileSelects(t, pod, node); got != tc.want {
-					t.Errorf("%s selects %s = %v, want %v", name, tc.name, got, tc.want)
-				}
+			if got := profileSelects(t, vsp, node); got != tc.want {
+				t.Errorf("vsp selects %s = %v, want %v", tc.name, got, tc.want)
 			}
 		})
 	}
@@ -120,15 +117,14 @@ func TestHardwareDeploymentsSelectOnlyBlueFieldPCIFunctions(t *testing.T) {
 		t.Error("hardware firmware deployment does not restrict inventory on mixed vendor hosts")
 	}
 	mock := profilePod(t, "config/vsp/daemonset.yaml", "")
-	if !profileSelects(t, mock, labels.Set{}) || len(mock.Containers) != 2 {
-		t.Fatal("Kind mock must retain its sidecar and work without hardware labels")
+	if !profileSelects(t, mock, labels.Set{}) || len(mock.Containers) != 1 {
+		t.Fatal("Kind mock must be the single VSP container and work without hardware labels")
 	}
 }
 
 func TestEnrolledHardwareProfileSurvivesLastCardRemoval(t *testing.T) {
 	for _, tc := range []struct{ file, patch string }{
 		{"config/vsp/daemonset.yaml", "config/overlays/hardware-vsp/pci-patch.yaml"},
-		{"config/opi-daemon/daemonset.yaml", ""},
 	} {
 		pod := profilePod(t, tc.file, tc.patch)
 		// NFD removes transient PCI labels after unplug/reboot. Inventory must

@@ -1,23 +1,36 @@
-# Lab / hardware deploy profile (Makefile DEPLOY_PROFILE=lab, the default).
-# Builds config/default then applies the hardware VSP PCI patch and an NFD
-# rule that labels BlueField PCI nodes for the DaemonSet nodeSelector.
+# Lab deploy profile (Makefile DEPLOY_PROFILE=lab, the default).
+# Builds config/default, then:
+#   - drops the kustomize VSP DaemonSet, because the manager renders it
+#     (--manage-vsp-daemonset, A3)
+#   - keeps the VSP ServiceAccount and RBAC from config/vsp
+#   - adds the NFD rule for the BlueField profile label
 #
-# Kind / CI: make deploy DEPLOY_PROFILE=kind  (mock VSP, no NFD rule)
+# pci-patch.yaml stays in this directory as the spec the manager rendering
+# is tested against. This overlay does not apply it.
 #
-# Image pins come from `make deploy` editing config/manager + config/vsp
-# before this build — do not hardcode Hub tags here.
+# Kind / CI: make deploy DEPLOY_PROFILE=kind  (mock VSP DaemonSet, no NFD rule)
+#
+# Image pins come from `make deploy` editing config/manager before this
+# build. The replacement below copies that image into VSP_IMAGE.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - ../../default
 - nodefeaturerule-bluefield.yaml
 patches:
-# Local copy — kustomize forbids ../hardware-vsp (outside this root).
-- path: pci-patch.yaml
-  target:
-    kind: DaemonSet
-    name: opi-nvidia-dpf-adapter-nvidia-vsp
+- path: delete-vsp-daemonset.yaml
 - path: manager-pull-always-patch.yaml
   target:
     kind: Deployment
     name: opi-nvidia-dpf-adapter-controller-manager
+replacements:
+- source:
+    kind: Deployment
+    name: opi-nvidia-dpf-adapter-controller-manager
+    fieldPath: spec.template.spec.containers.[name=manager].image
+  targets:
+  - select:
+      kind: Deployment
+      name: opi-nvidia-dpf-adapter-controller-manager
+    fieldPaths:
+    - spec.template.spec.containers.[name=manager].env.[name=VSP_IMAGE].value

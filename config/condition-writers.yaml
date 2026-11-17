@@ -4,7 +4,7 @@
 # schema: conditions — the source CRD keeps status.conditions, so the write
 # lands. schema: pruned — skip Status().Update when a CRD status is empty.
 #
-# Ready is owned by the VSP/OPI per-node daemon on every OPI object that
+# Ready is owned by the upstream dpu-daemon on every OPI object that
 # declares it. The translator never writes Ready.
 apiVersion: translation.opi.nvidia.com/v1alpha1
 kind: ConditionWriterTable
@@ -14,7 +14,7 @@ writers:
       version: v1
       kind: DataProcessingUnit
     type: Ready
-    writer: vsp-opi-daemon
+    writer: dpu-daemon
     schema: conditions
   - object:
       group: config.openshift.io
@@ -42,7 +42,7 @@ writers:
       version: v1
       kind: DpuOperatorConfig
     type: Ready
-    writer: vsp-opi-daemon
+    writer: dpu-daemon
     schema: conditions
   - object:
       group: config.openshift.io

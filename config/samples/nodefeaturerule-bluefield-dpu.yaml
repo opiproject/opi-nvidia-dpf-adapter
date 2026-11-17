@@ -28,3 +28,10 @@ spec:
           op: In
           value:
           - "15b3"
+        # BlueField-3 functions only. Without this, every ConnectX NIC (vendor
+        # 15b3) would get dpu=true and dpu-daemon would try to flash it.
+        device:
+          op: In
+          value:
+          - "a2dc"
+          - "a2dd"

@@ -1,5 +1,36 @@
-# Lab Hub tags (:spi-sfc-e2e) are reused. Without Always the manager can stay
-# on a stale digest while VSP pulls newer — default-chain / p0 then never appear.
+# Lab Hub tags are reused. Without Always the manager can stay on a stale
+# digest. The same policy is passed to the VSP the manager renders.
 - op: add
   path: /spec/template/spec/containers/0/imagePullPolicy
   value: Always
+# A3: the manager renders the hardware VSP DaemonSet. The lab overlay no
+# longer applies one, so these args are what create it. Flavor and the BFB
+# URL stay lab values; hostNetwork, health port 18082, and the BlueField
+# node selector are the flag defaults.
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --manage-vsp-daemonset
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --vsp-flavor=dpf-lab-ovs-flavor
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --vsp-bfb-url=https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --vsp-image-pull-policy=Always
+# VSP_IMAGE is overwritten at build time from the manager container image
+# (see replacements in kustomization.yaml). POD_NAMESPACE is the manager's
+# own namespace, which is where the DaemonSet is created.
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: VSP_IMAGE
+    value: controller:latest
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: POD_NAMESPACE
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.namespace

@@ -72,7 +72,7 @@ func TestHybridDesignDocIsTheContract(t *testing.T) {
 		"DPUServiceChain",
 		"DPUDeployment",
 		"DPFReady",
-		"vsp-opi-daemon",
+		"dpu-daemon",
 		"translation.opi.nvidia.com/cleanup",
 		"make undeploy",
 	} {

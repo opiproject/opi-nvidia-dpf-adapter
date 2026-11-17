@@ -59,8 +59,6 @@ NVIDIA-specific code lives **here**, not in-tree in
 |---|---|
 | Manager (`cmd/main.go`) | Translator + LCM |
 | VSP (`cmd/vsp`) | Node plugin: discover BlueField, annotate DPU |
-| `opi-daemon` | GrpcPlugin handshake to VSP socket |
-
 **Enablement annotations** (on `DpuOperatorConfig`):
 `lifecycle.opi.nvidia.com/vendor=nvidia`, optional
 `lifecycle.opi.nvidia.com/vendor-operator-version=v26.4.0`.

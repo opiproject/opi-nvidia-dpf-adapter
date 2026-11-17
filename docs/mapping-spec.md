@@ -170,7 +170,7 @@ keeps `status.conditions` (DataProcessingUnit). `pruned` means the CRD status
 is an empty object (ServiceFunctionChain today); the controller skips
 `Status().Update` so the apiserver does not silently drop `DPFReady`.
 `config/condition-writers.yaml` is the assigned-writer table: one row per
-(object, type), `Ready` always `vsp-opi-daemon`.
+(object, type), `Ready` always `dpu-daemon`.
 
 Each `conditions[]` entry's `status` is a CEL expression that must evaluate to
 bool; `type`, `reason`, and `message` are literals. Write null-safe CEL

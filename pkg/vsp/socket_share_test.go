@@ -20,7 +20,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -28,24 +27,21 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-// Official dpu-operator daemon (99.daemonset.yaml) mounts this hostPath
-// Bidirectional. An independently deployed daemon cannot see emptyDir.
+// The official dpu-operator daemon (99.daemonset.yaml) mounts this hostPath
+// Bidirectional. The upstream dpu-daemon dials the VSP socket through it.
 const officialDaemonHostPath = "/var/run/dpu-daemon"
 
-func TestDefaultVSPSharesSocketWithDaemonSidecar(t *testing.T) {
+// A8: the VSP ships alone. The opi-daemon stand-in and its sidecar are gone,
+// so the base DaemonSet must not carry a second container.
+func TestDefaultVSPHasNoStandInContainer(t *testing.T) {
 	ds := loadDaemonSet(t, "config", "vsp", "daemonset.yaml")
-	vspM := containerMount(t, ds, "vsp", officialDaemonHostPath)
-	daemonM := containerMount(t, ds, "opi-daemon", officialDaemonHostPath)
-	if vspM.Name != daemonM.Name {
-		t.Fatalf("sidecar and VSP must share one volume: vsp=%q daemon=%q",
-			vspM.Name, daemonM.Name)
-	}
-	vol := volumeNamed(t, ds, vspM.Name)
-	if vol.EmptyDir == nil {
-		t.Fatal("kind DaemonSet must share emptyDir with the sidecar (Restricted PSS)")
-	}
-	if vol.HostPath != nil {
-		t.Fatal("kind default must not use hostPath; hardware overlay owns that")
+	containers := ds.Spec.Template.Spec.Containers
+	if len(containers) != 1 || containers[0].Name != "vsp" {
+		names := make([]string, 0, len(containers))
+		for _, c := range containers {
+			names = append(names, c.Name)
+		}
+		t.Fatalf("VSP DaemonSet containers = %v, want exactly [vsp]", names)
 	}
 }
 
@@ -88,32 +84,6 @@ func TestHardwareOverlaySharesOfficialHostPath(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("hardware overlay volumes missing hostPath %s: %+v", officialDaemonHostPath, vols)
-	}
-}
-
-func TestOPIDaemonMountsOfficialHostPath(t *testing.T) {
-	ds := loadDaemonSet(t, "config", "opi-daemon", "daemonset.yaml")
-	m := containerMount(t, ds, "dpu-daemon", officialDaemonHostPath)
-	vol := volumeNamed(t, ds, m.Name)
-	if vol.HostPath == nil || vol.HostPath.Path != officialDaemonHostPath {
-		t.Fatalf("independent daemon volume %q hostPath = %+v, want %s",
-			m.Name, vol.HostPath, officialDaemonHostPath)
-	}
-	if vol.EmptyDir != nil {
-		t.Fatal("independent OPI daemon must not use emptyDir; the VSP cannot see it")
-	}
-	if m.MountPropagation == nil || *m.MountPropagation != corev1.MountPropagationBidirectional {
-		t.Fatal("official 99.daemonset.yaml uses Bidirectional mountPropagation")
-	}
-	if vol.HostPath.Type == nil || *vol.HostPath.Type != corev1.HostPathDirectoryOrCreate {
-		t.Errorf("hostPath type = %v, want DirectoryOrCreate", vol.HostPath.Type)
-	}
-}
-
-func TestHardwareOverlayDropsKindSidecar(t *testing.T) {
-	b := string(readRepoFile(t, "config", "overlays", "hardware-vsp", "pci-patch.yaml"))
-	if !strings.Contains(b, "/spec/template/spec/containers/1") || !strings.Contains(b, "remove") {
-		t.Fatal("hardware overlay must drop the kind sidecar; hostPath + independent daemon is the share path")
 	}
 }
 
@@ -160,32 +130,4 @@ func readRepoFile(t *testing.T, parts ...string) []byte {
 	}
 	t.Fatalf("read %s: %v", filepath.Join(parts...), last)
 	return nil
-}
-
-func containerMount(t *testing.T, ds *appsv1.DaemonSet, container, mountPath string) corev1.VolumeMount {
-	t.Helper()
-	for _, c := range ds.Spec.Template.Spec.Containers {
-		if c.Name != container {
-			continue
-		}
-		for _, m := range c.VolumeMounts {
-			if m.MountPath == mountPath {
-				return m
-			}
-		}
-		t.Fatalf("container %q has no mount at %s", container, mountPath)
-	}
-	t.Fatalf("container %q missing", container)
-	return corev1.VolumeMount{}
-}
-
-func volumeNamed(t *testing.T, ds *appsv1.DaemonSet, name string) corev1.Volume {
-	t.Helper()
-	for _, v := range ds.Spec.Template.Spec.Volumes {
-		if v.Name == name {
-			return v
-		}
-	}
-	t.Fatalf("volume %q missing", name)
-	return corev1.Volume{}
 }

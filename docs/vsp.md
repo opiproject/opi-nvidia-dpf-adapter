@@ -36,12 +36,12 @@
 # /var/run/dpu-daemon/vendor-plugin/vendor-plugin.sock so the in-tree
 # dpu-operator daemon can dial it.
 #
-# Socket share: kind uses emptyDir plus an opi-daemon sidecar
-# (config/vsp/daemonset.yaml). An independently deployed daemon cannot
-# see emptyDir. Hardware uses hostPath /var/run/dpu-daemon
-# DirectoryOrCreate (config/overlays/hardware-vsp) and the official
-# Bidirectional mount in config/opi-daemon. cmd/opi-daemon is the
-# GrpcPlugin Init/GetDevices client.
+# Socket share: kind uses emptyDir (config/vsp/daemonset.yaml). The VSP
+# ships alone; the opi-daemon stand-in and its sidecar are removed (A8).
+# Hardware uses hostPath /var/run/dpu-daemon DirectoryOrCreate
+# (config/overlays/hardware-vsp, or the lab overlay), so the upstream
+# dpu-daemon can dial the socket. The manager can also render that
+# DaemonSet itself with --manage-vsp-daemonset (A3).
 #
 # One unix socket multiplexes:
 #   - opi_api.lifecycle.v1alpha1.LifeCycleService / DeviceService
