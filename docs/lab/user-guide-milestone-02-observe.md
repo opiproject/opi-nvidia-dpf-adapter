@@ -1,6 +1,6 @@
 # User guide — Milestone 2: Observe (before Create)
 
-> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](../user-guide-lab-milestones.md).
 > Do **not** hand-apply `dataprocessingunit-bf3-lab.yaml` when `dpu-daemon`
 > owns the host CR (daemon deletes competing host CRs for the node).
 
@@ -176,6 +176,6 @@ Kamaji, flavor, Ready, OPERATIONAL.
 |---|---|
 | [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | M1 bring-up |
 | [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | M3 Create (**next**) |
-| [vsp.md](vsp.md) | VSP / annotations |
-| [mapping-spec.md](mapping-spec.md) | FieldMapping |
+| [vsp.md](../vsp.md) | VSP / annotations |
+| [mapping-spec.md](../mapping-spec.md) | FieldMapping |
 | `working-directory/GOAL-02-observe-dpu.md` | Lab paste log |

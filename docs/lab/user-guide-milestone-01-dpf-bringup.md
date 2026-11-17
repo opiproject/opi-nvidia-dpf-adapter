@@ -1,7 +1,7 @@
 # User guide — Milestone 1: Bring up `dpf-operator` via OPI
 
 > **Historical reference.** For a fresh dh5 lab run use
-> [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+> [user-guide-lab-milestones.md](../user-guide-lab-milestones.md)
 > (`make lab-milestone-01-cluster` …). This guide keeps LCM bring-up detail.
 
 **Order (historical):** this guide → [Milestone 2 Observe](user-guide-milestone-02-observe.md)
@@ -13,7 +13,7 @@
 Validated on single-node k3s + BlueField-**3**. Paste log:
 `working-directory/GOAL-01-deploy-dpf-operator.md`.
 
-What the adapter is / roadmap: [adapter-overview.md](adapter-overview.md).
+What the adapter is / roadmap: [adapter-overview.md](../adapter-overview.md).
 
 ---
 
@@ -77,7 +77,7 @@ helm upgrade --install node-feature-discovery nfd/node-feature-discovery \
 
 # Multus on k3s — careful recipe (rke2-multus + k3s CNI paths).
 # Do NOT apply thick multus-daemonset as primary; that caused NotReady.
-# Full write-up: docs/lab-multus-k3s.md
+# Full write-up: docs/lab/lab-multus-k3s.md
 cd ~/opi-nvidia-dpf-adapter
 make lab-fix-multus-k3s
 # Want: Multus pods Running, node Ready, NAD CRD present
@@ -322,6 +322,6 @@ before swapping `DPUCluster`).
 |---|---|
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | **Next** — Observe |
 | [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | Create (after M2) |
-| [adapter-overview.md](adapter-overview.md) | Adapter vs DPU/DPF operators |
-| [lcm-preflight-deps.md](lcm-preflight-deps.md) | Preflight gates |
-| [hybrid-integration-design.md](hybrid-integration-design.md) | Implementation contract |
+| [adapter-overview.md](../adapter-overview.md) | Adapter vs DPU/DPF operators |
+| [lcm-preflight-deps.md](../lcm-preflight-deps.md) | Preflight gates |
+| [hybrid-integration-design.md](../hybrid-integration-design.md) | Implementation contract |

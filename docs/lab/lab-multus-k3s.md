@@ -2,7 +2,7 @@
 
 **Cluster prereq:** install with `make lab-prepare-cluster` (or
 `make lab-fix-multus-k3s`) *before* DPF. Fresh lab:
-[user-guide-lab-milestones.md](user-guide-lab-milestones.md). LCM only checks
+[user-guide-lab-milestones.md](../user-guide-lab-milestones.md). LCM only checks
 the NAD CRD; a late Multus install mid-Create led to CNI circus (NotReady) on
 dh5.
 

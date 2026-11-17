@@ -82,9 +82,9 @@ objects ([hybrid-integration-design.md](hybrid-integration-design.md)).
 | Milestone 2 | Host VF ↔ `ping-sf` DPUService ping under `fail_mode=secure` |
 
 Older Observe/Create write-ups:
-[M1](user-guide-milestone-01-dpf-bringup.md) →
-[M2](user-guide-milestone-02-observe.md) →
-[M3](user-guide-milestone-03-create.md) (historical).
+[M1](lab/user-guide-milestone-01-dpf-bringup.md) →
+[M2](lab/user-guide-milestone-02-observe.md) →
+[M3](lab/user-guide-milestone-03-create.md) (historical, under `docs/lab/`).
 
 ---
 

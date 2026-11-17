@@ -250,6 +250,6 @@ Then M1/M3 bring-up again as needed (OPI deploy → adapter → LCM).
 | Doc | Role |
 |---|---|
 | [hybrid-integration-design.md](hybrid-integration-design.md) | Normative uninstall policy |
-| [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | Create + static→Kamaji cutover |
-| [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | Redeploy adapter / LCM |
+| [lab/user-guide-milestone-03-create.md](lab/user-guide-milestone-03-create.md) | Create + static→Kamaji cutover (historical) |
+| [lab/user-guide-milestone-01-dpf-bringup.md](lab/user-guide-milestone-01-dpf-bringup.md) | Redeploy adapter / LCM (historical) |
 | [lcm-helm-client.md](lcm-helm-client.md) | Adopt / retain vs delete-owned |

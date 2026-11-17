@@ -187,7 +187,7 @@ stable_watch() {
       flaps=$((flaps + 1))
       warn "node NotReady during watch (flap ${flaps}) — waiting; will not rollback"
       if ! wait_node_ready "watch-recovery" 120; then
-        die "node stayed NotReady. Manual recovery only — do not re-run Multus. See docs/lab-multus-k3s.md"
+        die "node stayed NotReady. Manual recovery only — do not re-run Multus. See docs/lab/lab-multus-k3s.md"
       fi
     fi
     sleep 5

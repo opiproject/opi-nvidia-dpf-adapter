@@ -14,10 +14,8 @@ Do **not** hand-apply `dataprocessingunit-bf3-lab.yaml` on that path — `dpu-da
 | Doc | What it covers |
 |---|---|
 | [user-guide-lab-milestones.md](user-guide-lab-milestones.md) | **Run this.** Fresh lab on dh5 |
+| [configuration.md](configuration.md) | What you change per lab, and what you leave alone |
 | [adapter-overview.md](adapter-overview.md) | **What the adapter is**, lifecycle, OPI integration, roadmap (TSC) |
-| [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | Historical reference: LCM bring-up details |
-| [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | Historical reference: Observe VSP + inventory |
-| [user-guide-milestone-03-create.md](user-guide-milestone-03-create.md) | Historical reference: Create / Ready / OPERATIONAL |
 | [user-guide-teardown.md](user-guide-teardown.md) | Teardown: OPI workload / adapter undeploy / lab reset levels |
 | [hybrid-integration-design.md](hybrid-integration-design.md) | Implementation contract (versions, install, status, uninstall) |
 | [mapping-spec.md](mapping-spec.md) | FieldMapping YAML rules |
@@ -27,10 +25,7 @@ Do **not** hand-apply `dataprocessingunit-bf3-lab.yaml` on that path — `dpu-da
 | [lcm-helm-client.md](lcm-helm-client.md) | Helm observe / adopt contract |
 | [lcm-preflight-deps.md](lcm-preflight-deps.md) | cert-manager / Argo CD / Multus / Kamaji / k8s gates |
 | [lcm-version-pin.md](lcm-version-pin.md) | Support window `[v26.4.0, v27.0.0)` |
-| [lab-multus-k3s.md](lab-multus-k3s.md) | Cluster prereq: Multus on k3s (`rke2-multus`) |
-| [lab-network-topology-dh5.md](lab-network-topology-dh5.md) | dh5 OOB vs dataplane + VF↔SF ping path |
-| [lab-cluster-state.md](lab-cluster-state.md) | What to keep for host + DPU k8s inventory |
-| [lab-cluster-inventory-dh5.md](lab-cluster-inventory-dh5.md) | Snapshot of dh5 host + tenant state (dated) |
+| [lab/](lab/) | dh5 notes and the older M1–M3 write-ups. Not the entry point |
 | [public-readiness-checklist.md](public-readiness-checklist.md) | Before public NVIDIA claim |
 | [cleanup-backlog.md](cleanup-backlog.md) | Remaining hygiene after NVIDIA-only cleanup |
 

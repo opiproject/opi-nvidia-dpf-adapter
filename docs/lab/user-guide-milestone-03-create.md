@@ -1,6 +1,6 @@
 # User guide — Milestone 3: Create (OPI → DPF Ready + OPERATIONAL)
 
-> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+> **Historical reference.** Fresh lab: [user-guide-lab-milestones.md](../user-guide-lab-milestones.md)
 > (`dpu-daemon` + `nodefeaturerule-bluefield-dpu.yaml`). Do not apply
 > `dataprocessingunit-bf3-lab.yaml` alongside the daemon-created host CR.
 
@@ -64,7 +64,7 @@ make lab-fix-argo-app-namespaces
 
 # If Multus was skipped in M1: install NOW (careful recipe), then continue.
 # Do NOT apply thick multus-daemonset as primary.
-make lab-fix-multus-k3s   # docs/lab-multus-k3s.md
+make lab-fix-multus-k3s   # docs/lab/lab-multus-k3s.md
 
 kubectl annotate dpuoperatorconfig dpu-operator-config \
   lifecycle.opi.nvidia.com/reconcile="$(date -u +%Y%m%dT%H%M%SZ)" --overwrite
@@ -134,7 +134,7 @@ onto newly created default flavors.
 > PR 7 operator and `dpu=true` on the node, `dpu-daemon` creates the host
 > `DataProcessingUnit` and deletes any other host CR for the node. Applying
 > the sample as well gives DPF two DPUs for one card. For that flow use
-> [user-guide-lab-milestones.md](user-guide-lab-milestones.md); the flash
+> [user-guide-lab-milestones.md](../user-guide-lab-milestones.md); the flash
 > trigger is `config/samples/nodefeaturerule-bluefield-dpu.yaml`.
 
 ```bash
@@ -258,7 +258,7 @@ All Pass criteria rows green. Lab details:
 
 ### Step 9 — SFC PASS: ServiceFunctionChain → DPUService graph
 
-The lab run order is [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+The lab run order is [user-guide-lab-milestones.md](../user-guide-lab-milestones.md).
 Milestone 1 brings up DPF, Kamaji, and the DPU cluster. Milestone 2 is the
 host-pod ↔ DPU-pod ping (`make lab-milestone-02-ping`). This step is not that
 ping. The HBN / `mybrhbn` / `bf_sf: "4"` notes below describe an older sample.
@@ -283,7 +283,7 @@ and sets `nvidia.com/bf_sf: "2"`.
 | Multus `NAD default not found` / `deviceID is not set` | Interface network **`dpf-operator-system/mybrhbn`** + Helm **`values.resources.nvidia.com/bf_sf`** |
 | Mapping overwrites live patches | Redeploy adapter so ConfigMap `/mappings` has the fixed FieldMapping |
 | Adapter `unknown field "status.conditions"`; no `DPFReady` | Live OPI SFC CRD has empty `status`; `lab-verify-sfc` applies `test/e2e/crds/opi/config.openshift.io_servicefunctionchains.yaml` |
-| Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | Use **careful recipe** `docs/lab-multus-k3s.md` / `make lab-fix-multus-k3s` (`rke2-multus` + k3s CNI paths). Do **not** hand-roll thick `multus-shim` as primary. |
+| Host Multus CrashLoop / VF not in pod; or node NotReady after enabling Multus | Use **careful recipe** `docs/lab/lab-multus-k3s.md` / `make lab-fix-multus-k3s` (`rke2-multus` + k3s CNI paths). Do **not** hand-roll thick `multus-shim` as primary. |
 | Host NAD exists but no `openshift.io/dpu` / no SR-IOV allocatable | NAD CRD alone is not enough — need device plugin + Multus (`PHASE=1` + careful Multus). Do not use netns as the goal. |
 | Tenant `ping-dpu` sandbox: `nv-ipam` / `no pool provided` | Stock `mybrsfc` nests `ipam.type=nv-ipam` with no pool. Use lab NAD `04a-dpu-nad-mybrsfc-lab.yaml` (ovs/dpdk on `br-sfc`, no IPAM — like `mybrhbn`). |
 | Host↔DPU `net1` IPs up but ping Destination Host Unreachable | Empty OF on `br-sfc` + `fail_mode=secure`. Fix: `DPUServiceChain` (`lab-milestone-02-ping` / `08-vf-to-ping-sf-chain.yaml`). Do not use manual `NORMAL` on the happy path. |
@@ -369,6 +369,6 @@ Prefer preventing this via `dpuflavor-bf3-lab.yaml` (step 4).
 |---|---|
 | [user-guide-milestone-01-dpf-bringup.md](user-guide-milestone-01-dpf-bringup.md) | M1 |
 | [user-guide-milestone-02-observe.md](user-guide-milestone-02-observe.md) | M2 (**previous**) |
-| [user-guide-teardown.md](user-guide-teardown.md) | Clean-up / Create retry levels |
-| [adapter-overview.md](adapter-overview.md) | What the adapter is / roadmap |
+| [user-guide-teardown.md](../user-guide-teardown.md) | Clean-up / Create retry levels |
+| [adapter-overview.md](../adapter-overview.md) | What the adapter is / roadmap |
 | `working-directory/GOAL-03-create-dpu.md` | Lab paste + results |

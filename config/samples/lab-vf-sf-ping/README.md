@@ -22,7 +22,7 @@ script). Do **not** add manual `ovs-ofctl … actions=NORMAL` on the happy path.
 **dh5:** PASS — Multus host VF + `DPUService` `ping-sf` + chain under
 `fail_mode=secure` (sfc-controller programs flows).
 
-Topology: [`docs/lab-network-topology-dh5.md`](../../../docs/lab-network-topology-dh5.md).
+Topology: [`docs/lab/lab-network-topology-dh5.md`](../../../docs/lab/lab-network-topology-dh5.md).
 
 ## Chart push (before milestone 2)
 
@@ -44,5 +44,5 @@ on `br-sfc` is not a chain endpoint. Early lab demos used `fail_mode=standalone`
 ## Multus on k3s
 
 Use `make lab-fix-multus-k3s` /
-[`docs/lab-multus-k3s.md`](../../../docs/lab-multus-k3s.md). Do not install
+[`docs/lab/lab-multus-k3s.md`](../../../docs/lab/lab-multus-k3s.md). Do not install
 thick `multus-shim` under `/etc/cni/net.d` on k3s.

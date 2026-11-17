@@ -28,7 +28,8 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 `dpu-daemon` creates the host `DataProcessingUnit`; do not hand-apply
 `dataprocessingunit-bf3-lab.yaml` on that path.
 
-Older M1–M3 write-ups under `docs/` are historical reference only.
+Older M1–M3 write-ups are in `docs/lab/` and are historical reference only.
+What to change for another lab: [docs/configuration.md](docs/configuration.md).
 
 **What / why / roadmap (TSC):** [docs/adapter-overview.md](docs/adapter-overview.md).
 

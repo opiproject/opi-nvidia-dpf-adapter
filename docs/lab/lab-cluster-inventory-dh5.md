@@ -4,7 +4,7 @@
 daemon + `ping-sf` lab path).  
 **Raw dump:** `working-directory/lab-state-20261114T165022Z/`  
 **Topology:** [lab-network-topology-dh5.md](lab-network-topology-dh5.md)  
-**Current lab commands:** [user-guide-lab-milestones.md](user-guide-lab-milestones.md)
+**Current lab commands:** [user-guide-lab-milestones.md](../user-guide-lab-milestones.md)
 (tenant ping workload is now `DPUService` `ping-sf`, not Multus `ping-dpu`).
 
 Two Kubernetes clusters:

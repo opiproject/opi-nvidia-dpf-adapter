@@ -1,0 +1,68 @@
+# Configuration
+
+What stays the same on every BlueField-3 install, and what you change before
+`make lab-prepare-cluster` on a machine that is not dh5.
+
+The commands are in [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+
+## Generic
+
+Leave these alone. They are the product, not the lab.
+
+| Item | Value |
+|---|---|
+| `DpuOperatorConfig.spec.vendor` | `nvidia` |
+| Lifecycle annotations | `lifecycle.opi.nvidia.com/vendor: nvidia` and `vendor-operator-version: v26.4.0` |
+| `VendorProvider/nvidia` detection | PCI vendor `15b3`, devices `a2dc` and `a2dd`, exclude `c2d3`, `productName: BlueField-3`, `platformName: nvidia-bluefield` |
+| Host `DataProcessingUnit` | Created by `dpu-daemon`. Name is `nvidia-bluefield-<serial>-host`. Do not apply a second one |
+| Pod device | `openshift.io/dpu` |
+| Attach NAD | `default-sriov-net` |
+| Default chain | `opi-default-<dpu-name>` and uplink `opi-<dpu-name>-p0` |
+| User chain API | `ServiceFunctionChain` |
+| DPF | Unmodified. Support window `[v26.4.0, v27.0.0)` |
+| VF pool | PF0, VF1 onward. VF0 is DPF's management channel. Nothing writes `sriov_numvfs` |
+
+`dpu-daemon` selects the bare node label `dpu=true`. Node Feature Discovery
+will not emit that key: a rule label `dpu` is stored as
+`feature.node.kubernetes.io/dpu`. The milestone script copies the bare label
+after the feature label appears. That copy is required on any cluster that
+uses this NFD rule, not only on dh5.
+
+## Lab-specific
+
+Change these for another host, another registry, or another OOB network.
+dh5 is the value this tree ships with.
+
+| What | dh5 | Where to change it |
+|---|---|---|
+| Image registry | `docker.io/sknrao` | `REGISTRY` on `make lab-build-push-dpu-operator`, `make lab-milestone-01-cluster`, and `make lab-push-ping-sf-chart` |
+| Operator image tag | `:dev` | The build-push target |
+| Adapter image | `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e` | `IMG` |
+| BFB URL | Ubuntu 24.04 bundle `bf-bundle-3.4.0-92_26.04` on `content.mellanox.com` | `DPU_BFB_URL` in `config/overlays/lab/pci-patch.yaml` |
+| DPU flavor | `dpf-lab-ovs-flavor` | `config/samples/dpuflavor-bf3-lab.yaml` and `--flavor` in the same pci-patch. nvconfig must match the card's running firmware |
+| OOB bridge | `br-dpu`, created by netplan on dh5 so it survives reboot | `DPUCLUSTER_BRIDGE`. DPF does not create this bridge |
+| API VIP | `172.22.1.200` on that bridge | `config/samples/dpucluster-kamaji-lab.yaml` and `DPUCLUSTER_VIP`. Must be free on the OOB L2. Not the BlueField OOB address |
+| Kubelet skew | Milestone 1 strips 1.35-only kubelet fields once OOB answers | `DPU_HOST`, `DPU_USER`, `DPU_PASS` on the second `lab-milestone-01-cluster` run |
+| Argo application namespaces | `argocd,dpf-operator-system` | The Helm set in `hack/lab-prepare-cluster.sh` |
+| Ping chart | `oci://registry-1.docker.io/sknrao`, chart `ping-sf`, `0.1.0` | `config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml`. Milestone 2 only |
+| Ping addresses | host `10.10.10.2/24`, DPU `10.10.10.1/24` | `HOST_IP` and `DPU_IP` for `lab-milestone-02-ping` |
+| Parity chart | Placeholder repo until you set `CHART_REPO`, `CHART_NAME`, `CHART_VERSION` | `hack/lab-verify-parity.sh` |
+| Ready-status patch | `hack/lab-u4-ready-only.patch` on the lab operator branch only | Not part of PR 7 or PR 8 |
+
+## k3s only
+
+dh5 is k3s. These are not required on a cluster whose CNI bin directory is
+`/var/lib/cni/bin` and whose Multus looks there.
+
+| What | Why | Where |
+|---|---|---|
+| Multus via the rke2-multus HelmChart | A thick Multus primary under `/etc/cni/net.d` made the node NotReady | `hack/lab-fix-multus-k3s.sh`, [lab/lab-multus-k3s.md](lab/lab-multus-k3s.md) |
+| whereabouts `v0.9.4` in `/opt/cni/bin` and `/var/lib/rancher/k3s/data/cni` | `default-sriov-net` uses whereabouts. k3s Multus reads the data dir | `hack/lab-install-whereabouts.sh` |
+| `dpu-daemon` `runAsUser: 0` | The image is uid 65532 and cannot write `dpu-cni` into a root-owned `/opt/cni/bin` | `hack/lab-patch-dpu-daemon.sh` |
+| Extra hostPath mounts of `/opt/cni` and the k3s CNI dir | The daemon runs IPAM with `CNI_PATH=/opt/cni/bin`, but the stock mount is host `/opt/cni` at `/var/lib/cni` | Same script |
+| `sriov` copied into the k3s CNI dir | Milestone 2's SR-IOV CNI install writes `/opt/cni/bin` only | `hack/lab-milestone-02-ping.sh` |
+
+The VSP `hostNetwork: true` and health port `18082` are in the lab overlay
+because `dpu-daemon` is hostNetwork and already binds `:8082`. Any install
+where both pods share the host network needs that port move. It is not
+specific to the dh5 addresses.

@@ -3,6 +3,7 @@
 Run this on dh5, as root, from `~/opi-nvidia-dpf-adapter`.
 Images go to `docker.io/sknrao`. Operator images are tagged `:dev`.
 The adapter image is `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e`.
+Another lab: change the values in [configuration.md](configuration.md) first.
 
 ## What this run covers
 
