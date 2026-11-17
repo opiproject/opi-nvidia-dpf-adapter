@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -113,6 +114,27 @@ func TestReconcileIsIdempotent(t *testing.T) {
 // The flash-trigger rule must match BlueField-3 functions only. A rule that
 // matches all of vendor 15b3 would flash ConnectX NICs.
 func TestFlashTriggerRuleMatchesOnlyBlueField3(t *testing.T) {
+	for _, path := range [][]string{
+		{"config", "samples", "nodefeaturerule-bluefield-dpu.yaml"},
+		{"config", "overlays", "lab", "nodefeaturerule-bluefield-dpu.yaml"},
+	} {
+		t.Run(filepath.Join(path...), func(t *testing.T) {
+			checkFlashTriggerRule(t, readNodeLabelRepoFile(t, path...))
+		})
+	}
+}
+
+// A2: the lab overlay must ship the dpu feature rule, so a vendor=nvidia
+// install needs no separate apply.
+func TestLabOverlayShipsFlashTriggerRule(t *testing.T) {
+	kust := string(readNodeLabelRepoFile(t, "config", "overlays", "lab", "kustomization.yaml"))
+	if !strings.Contains(kust, "nodefeaturerule-bluefield-dpu.yaml") {
+		t.Fatal("lab overlay does not include nodefeaturerule-bluefield-dpu.yaml")
+	}
+}
+
+func checkFlashTriggerRule(t *testing.T, raw []byte) {
+	t.Helper()
 	var rule struct {
 		Spec struct {
 			Rules []struct {
@@ -127,7 +149,6 @@ func TestFlashTriggerRuleMatchesOnlyBlueField3(t *testing.T) {
 			} `json:"rules"`
 		} `json:"spec"`
 	}
-	raw := readNodeLabelRepoFile(t, "config", "samples", "nodefeaturerule-bluefield-dpu.yaml")
 	if err := yaml.Unmarshal(raw, &rule); err != nil {
 		t.Fatal(err)
 	}

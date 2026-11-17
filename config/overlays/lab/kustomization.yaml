@@ -17,6 +17,8 @@ kind: Kustomization
 resources:
 - ../../default
 - nodefeaturerule-bluefield.yaml
+# A2: the dpu feature label that the labeler turns into bare dpu=true.
+- nodefeaturerule-bluefield-dpu.yaml
 patches:
 - path: delete-vsp-daemonset.yaml
 - path: manager-pull-always-patch.yaml

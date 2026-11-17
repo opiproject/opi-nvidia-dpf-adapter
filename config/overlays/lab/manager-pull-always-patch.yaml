@@ -19,6 +19,18 @@
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --vsp-image-pull-policy=Always
+# A2: the NFD rule for BlueField-3 is applied on install. dpu=true is held
+# until the lab DPUCluster is Ready and the flavor exists, so the flash cannot
+# start before DPF's prerequisites (lab-bringup-pre-create.sh).
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-cluster=dpu-cluster-1
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-namespace=dpf-operator-system
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-flavor=dpf-lab-ovs-flavor
 # VSP_IMAGE is overwritten at build time from the manager container image
 # (see replacements in kustomization.yaml). POD_NAMESPACE is the manager's
 # own namespace, which is where the DaemonSet is created.

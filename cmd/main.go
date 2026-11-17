@@ -47,8 +47,8 @@ import (
 
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/dataplane"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/lifecycle"
-	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/nodelabel"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/mapping"
+	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/nodelabel"
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/translation"
 	// +kubebuilder:scaffold:imports
 )
@@ -116,6 +116,13 @@ func main() {
 	flag.StringVar(&vspPullPolicy, "vsp-image-pull-policy", "IfNotPresent", "Image pull policy for the VSP.")
 	flag.StringVar(&vspNodeSelector, "vsp-node-selector", "hardware.opiproject.org/profile=nvidia-bluefield",
 		"Node label selector for the VSP, as key=value.")
+	var dpuGateCluster, dpuGateNamespace, dpuGateFlavor string
+	flag.StringVar(&dpuGateCluster, "dpu-gate-cluster", "",
+		"DPUCluster that must report status.phase Ready before the labeler sets dpu=true. Empty disables the gate.")
+	flag.StringVar(&dpuGateNamespace, "dpu-gate-namespace", "dpf-operator-system",
+		"Namespace of the DPUCluster and the flavor for the dpu=true gate.")
+	flag.StringVar(&dpuGateFlavor, "dpu-gate-flavor", "",
+		"DPUFlavor that must exist before the labeler sets dpu=true. Empty skips the check.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -303,7 +310,15 @@ func main() {
 	}
 	setupLog.Info("Registered Lifecycle Manager", "watches", lifecycle.DpuOperatorConfigGVK.Kind)
 	// A2: copy NFD's DPU feature label onto the bare dpu=true that dpu-daemon selects.
-	if err := (&nodelabel.DpuLabeler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+	labeler := &nodelabel.DpuLabeler{Client: mgr.GetClient()}
+	if dpuGateCluster != "" {
+		labeler.Gate = &nodelabel.DpuGate{
+			ClusterName:      dpuGateCluster,
+			ClusterNamespace: dpuGateNamespace,
+			FlavorName:       dpuGateFlavor,
+		}
+	}
+	if err := labeler.SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "DpuLabeler")
 		os.Exit(1)
 	}

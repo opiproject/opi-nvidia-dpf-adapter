@@ -3,11 +3,10 @@
 # hardware.opiproject.org/profile=nvidia-bluefield matches without a manual
 # kubectl label. Requires Node Feature Discovery (Goal-01 prereq).
 #
-# This lab rule deliberately does NOT set dpu=true. dpu=true schedules
-# dpu-daemon, which creates the host DataProcessingUnit and so starts the DPF
-# DPU flash. config/samples/nodefeaturerule-bluefield-dpu.yaml adds that label
-# when the operator is ready to flash. A non-lab deployment can fold
-# dpu: "true" into this rule.
+# This rule does NOT set dpu=true. The dpu feature label lives in
+# nodefeaturerule-bluefield-dpu.yaml (same overlay). It is limited to
+# BlueField-3 device IDs so ConnectX NICs are not flashed. dpu=true schedules
+# dpu-daemon, which creates the host DataProcessingUnit and starts the DPF flash.
 apiVersion: nfd.k8s-sigs.io/v1alpha1
 kind: NodeFeatureRule
 metadata:
