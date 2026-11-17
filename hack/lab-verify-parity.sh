@@ -43,17 +43,50 @@ need() {
 echo "== parity session (no BFB change, no DPU delete) =="
 
 # Durable step-7 host deps (idempotent). Skip with SKIP_LAB_HOST_FIXES=1.
-if [ "${SKIP_LAB_HOST_FIXES:-0}" != "1" ] && [ "$(id -u)" -eq 0 ]; then
+# Must be root: the install writes /opt/cni/bin. Continuing without it
+# reproduces the whereabouts / CNI_PATH failures.
+if [ "${SKIP_LAB_HOST_FIXES:-0}" = "1" ]; then
+  echo "+ SKIP_LAB_HOST_FIXES=1 — not installing whereabouts or patching dpu-daemon"
+elif [ "$(id -u)" -ne 0 ]; then
+  echo "ERROR: re-run as root so whereabouts and the dpu-daemon mounts are applied."
+  echo "Or set SKIP_LAB_HOST_FIXES=1 if this host is already patched."
+  exit 1
+else
   echo "== lab host fixes (whereabouts + dpu-daemon mounts) =="
-  bash "${ADAPTER_DIR}/hack/lab-install-whereabouts.sh" || bad "lab-install-whereabouts"
-  bash "${ADAPTER_DIR}/hack/lab-patch-dpu-daemon.sh" || bad "lab-patch-dpu-daemon"
-  # After VSP bounce from a prior run, Ready may be PingFailed until daemon redials.
-  ready_now=$($KUBECTL get dataprocessingunit -o jsonpath='{.items[?(@.spec.isDpuSide!="true")].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | awk '{print $1; exit}' || true)
-  if [ "$ready_now" != "True" ]; then
-    echo "+ DataProcessingUnit Ready!=True ($ready_now) — bouncing VSP + dpu-daemon for Ping"
+  bash "${ADAPTER_DIR}/hack/lab-install-whereabouts.sh" || {
+    bad "lab-install-whereabouts"
+    echo "PASSED=$PASS FAILED=$FAIL"
+    exit 1
+  }
+  bash "${ADAPTER_DIR}/hack/lab-patch-dpu-daemon.sh" || {
+    bad "lab-patch-dpu-daemon"
+    echo "PASSED=$PASS FAILED=$FAIL"
+    exit 1
+  }
+  # Same selection as the Ready check below. A nested jsonpath filter
+  # returns empty on a healthy host CR and would bounce every run.
+  host_name=$($KUBECTL get dataprocessingunit -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.isDpuSide}{"\n"}{end}' 2>/dev/null | awk 'NF && $2 != "true" {print $1; exit}' || true)
+  ready_now=""
+  if [ -n "$host_name" ]; then
+    ready_now=$($KUBECTL get dataprocessingunit "$host_name" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  fi
+  if [ -z "$host_name" ]; then
+    echo "WARN: no host DataProcessingUnit — not bouncing VSP or dpu-daemon"
+  elif [ "$ready_now" != "True" ]; then
+    echo "+ DataProcessingUnit ${host_name} Ready!=True ($ready_now) — bouncing VSP + dpu-daemon so Ping redials"
     $KUBECTL -n opi-nvidia-dpf-adapter-system delete pod -l app.kubernetes.io/component=vsp --wait=true >/dev/null 2>&1 || true
     $KUBECTL -n openshift-dpu-operator delete pod -l app=dpu-daemon --wait=true >/dev/null 2>&1 || true
-    sleep 15
+    echo "+ waiting up to 120s for DataProcessingUnit Ready"
+    i=0
+    while [ "$i" -lt 24 ]; do
+      ready_now=$($KUBECTL get dataprocessingunit "$host_name" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+      [ "$ready_now" = "True" ] && break
+      sleep 5
+      i=$((i + 1))
+    done
+    if [ "$ready_now" != "True" ]; then
+      echo "WARN: DataProcessingUnit Ready still ${ready_now:-missing} after bounce"
+    fi
   fi
 fi
 
