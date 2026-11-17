@@ -66,6 +66,11 @@ mkdir -p /opt/cni/bin /var/lib/cni/bin
 mkdir -p /var/lib/rancher/k3s/data/cni
 ls -ld /opt/cni/bin /var/lib/cni/bin /var/lib/rancher/k3s/data/cni
 
+# default-sriov-net (parity) uses whereabouts IPAM; binary must be on the host
+# before dpu-daemon delegates IPAM. Safe to re-run (pinned version).
+log "whereabouts (parity / default-sriov-net IPAM)"
+bash "${ADAPTER_DIR}/hack/lab-install-whereabouts.sh"
+
 log "Multus"
 cd "$ADAPTER_DIR"
 export FORCE_MULTUS_REINSTALL="${FORCE_MULTUS_REINSTALL:-0}"
