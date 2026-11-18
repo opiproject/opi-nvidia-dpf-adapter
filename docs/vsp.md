@@ -49,22 +49,16 @@
 #   - Vendor.LifeCycleService / DeviceService / NetworkFunctionService
 #     (dpu-api)
 #
-# Selected contract (delegate-to-translator/DPF):
+# Selected contract (B7 + SFC ownership):
 #   Official DPF v26.4 creates the workload from a DPUService Helm chart
 #   (https://networking-docs.nvidia.com/dpf/26.4.0/dpuservice-development-guide).
 #   This adapter's translator server-side-applies that DPUService from a
 #   chart-bearing ServiceFunctionChain (config/mappings/servicefunctionchain.yaml).
-#   Vendor.NetworkFunctionService Create/Delete stay thin: they do not Helm-install,
-#   Helm-uninstall, or mutate DPF objects.
 #
-#   CreateNetworkFunction returns success only after DPF has accepted a
-#   live DPUService (exists, not deleting, helmChart.source.chart set).
-#   DeleteNetworkFunction is CNI detach. It succeeds only after DPF is
-#   observable; it never reports that a workload was deleted. DPF still
-#   owns the Helm release until the ServiceFunctionChain is removed.
-#
-#   grpc-only (no cluster client) uses RejectHandoff: Create/Delete fail
-#   so a socket check cannot look like DPF accepted an intent.
+#   CreateNetworkFunction and DeleteNetworkFunction always return gRPC
+#   Unimplemented. Only a daemon on the DPU would call them; BlueField does
+#   not run one. Network functions are realized by ServiceFunctionChain →
+#   DPUService, not by these RPCs.
 #
 # Stubs are imported; this repo does not run protoc. The lifecycle Go
 # module path is github.com/opiproject/opi-api/v1/gen/go/lifecycle with a

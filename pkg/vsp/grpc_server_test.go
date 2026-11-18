@@ -82,15 +82,14 @@ func TestOpiAPIGetDevicesUsesEnumerator(t *testing.T) {
 }
 
 func TestNetworkFunctionDoesNotProvision(t *testing.T) {
-	// Default gate refuses. Success is covered by handoff_test.go after
-	// a DPUService intent is accepted; this test keeps the RPC from
-	// installing anything on the happy path's absence.
+	// B7: Create must fail (Unimplemented). Full code assertion lives in
+	// TestNetworkFunctionRPCsReturnUnimplemented.
 	ctx, conn, errc, cancel := startTestServer(t)
 	_, err := pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, &pb.NFRequest{
 		Input: "00:00:00:00:00:01", Output: "00:00:00:00:00:02",
 	})
 	if err == nil {
-		t.Fatal("CreateNetworkFunction must not succeed before DPF accepts a DPUService")
+		t.Fatal("CreateNetworkFunction must not succeed")
 	}
 	waitStop(t, cancel, errc)
 }

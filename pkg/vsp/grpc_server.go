@@ -21,8 +21,8 @@ limitations under the License.
 //
 //   - opi-api lifecycle (opi_api.lifecycle.v1alpha1.*) — what GrpcPlugin
 //     currently dials for Init/GetDevices
-//   - dpu-api Vendor.* — NetworkFunction is a DPF-intent handoff (no Helm)
-//     plus the same handshake for the vendor-specific path
+//   - dpu-api Vendor.* — NetworkFunction Create/Delete return Unimplemented
+//     (B7; SFC→DPUService owns NFs) plus the vendor handshake RPCs
 //
 // Generated stubs are imported; this repo does not run protoc.
 package vsp
@@ -72,9 +72,6 @@ type Server struct {
 	Enumerator discovery.Enumerator
 	SocketPath string
 	Log        logr.Logger
-	// Handoff is the DPF-intent gate. Nil is RejectHandoff: Create/Delete
-	// must not return success before a DPUService is accepted.
-	Handoff NetworkFunctionHandoff
 
 	// ServeDataPlane is set on a hardware node. Init then waits for the
 	// DPF DPU, listens on localhost for BridgePort and Ping, and
@@ -195,21 +192,16 @@ func (s *Server) SetNumVfs(_ context.Context, req *pb.VfCount) (*pb.VfCount, err
 	return &pb.VfCount{VfCnt: int32(n)}, nil
 }
 
-// CreateNetworkFunction is the daemon CNI-add handoff. It does not
-// install a Helm chart. Official DPF v26.4 creates that workload from a
-// DPUService; this adapter's translator is what applies that object.
-// Success is returned only after Handoff says that DPUService intent
-// was accepted. NFRequest has no name; input/output are the CNI identity.
+// CreateNetworkFunction always returns Unimplemented (B7). Only a daemon
+// on the DPU calls this RPC; BlueField does not run one. Network functions
+// are realized by ServiceFunctionChain → DPUService, not this RPC.
 func (s *Server) CreateNetworkFunction(_ context.Context, req *pb.NFRequest) (*pb.Empty, error) {
-	// The host daemon inserts network functions through ServiceFunctionChain.
-	// Only a daemon on the DPU calls this RPC, and BlueField does not run one.
 	s.Log.Info("CreateNetworkFunction unimplemented", "input", req.GetInput(), "output", req.GetOutput())
 	return nil, status.Error(codes.Unimplemented, "network functions are realized by ServiceFunctionChain, not this RPC")
 }
 
-// DeleteNetworkFunction is the daemon CNI-del handoff. It does not
-// uninstall Helm or delete a DPUService. Those stay with DPF / the
-// translator. Success means DPF was observable, not that a workload died.
+// DeleteNetworkFunction always returns Unimplemented (B7). Same ownership
+// as CreateNetworkFunction: SFC/translator/DPF, not the VSP.
 func (s *Server) DeleteNetworkFunction(_ context.Context, req *pb.NFRequest) (*pb.Empty, error) {
 	s.Log.Info("DeleteNetworkFunction unimplemented", "input", req.GetInput(), "output", req.GetOutput())
 	return nil, status.Error(codes.Unimplemented, "network functions are realized by ServiceFunctionChain, not this RPC")

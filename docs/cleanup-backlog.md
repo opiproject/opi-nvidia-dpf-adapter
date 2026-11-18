@@ -20,7 +20,7 @@ Done in that pass (do not re-open without cause):
 | `ClusterHelmClient` + probe chart path | Not production (`SDKHelmClient` is); comment still says “production wiring” in places | Move to test-only or delete; keep `test/e2e/helm_probe_test.go` working or drop probe e2e |
 | `docs/lcm-helm-mutation.md` | Overlaps [lcm-helm-client.md](lcm-helm-client.md); not in docs index | Merge then delete |
 | Schema text `DSCReady` in `config/mappings/fieldmapping.schema.json` | Multi-vendor leftover | Rewrite examples to `DPFReady` only |
-| VSP gRPC `CreateNetworkFunction` / `DeleteNetworkFunction` / `SetNumVfs` | Return success without performing work | Return `Unimplemented` or document observe-only contract in [vsp.md](vsp.md) |
+| VSP gRPC `SetNumVfs` | Observe-only (echo / checkCount; no `sriov_numvfs` write) | Keep documented in [vsp.md](vsp.md); do not write sysfs |
 | dh2-heavy normative docs | Pins and contracts still cite dh2 paste logs | Trim [api-versions.md](api-versions.md), [lcm-helm-client.md](lcm-helm-client.md), [lcm-preflight-deps.md](lcm-preflight-deps.md), [hybrid-integration-design.md](hybrid-integration-design.md), `config/versions.yaml` comments; archive pastes under `working-directory/` |
 | `go.mod` vs `versions.yaml` k8s module pins | Mixed `v0.36.0` / `v0.36.5` vs single `goModule` claim | List modules separately or align versions |
 | `.dockerignore` vs `/mappings` | Hit twice on dh5 — Dockerfile COPY needs mappings | Fixed `!config/mappings/**` + `make check-docker-context` gate before `docker-build` |
@@ -30,6 +30,7 @@ Done in that pass (do not re-open without cause):
 
 | Item | Result |
 |---|---|
+| VSP `CreateNetworkFunction` / `DeleteNetworkFunction` | Always `Unimplemented` (B7); SFC→DPUService owns NFs |
 | SFC lab gate | dh5 PASS (`VERIFY_ONLY=1 make lab-verify-sfc`) |
 | Host Multus + SR-IOV + VF↔SF ping | dh5 PASS via `lab-milestone-02-ping` (`ping-sf` + chain, `fail_mode=secure`) |
 | Daemon-created host DPU + parity | dh5 PASS (`lab-milestone-01-cluster` + `lab-verify-parity`) |

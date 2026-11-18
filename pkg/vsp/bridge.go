@@ -31,6 +31,12 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
+// DPUServiceGVK is the DPF workload object the SFC translator applies.
+// Kept for scheme registration; NetworkFunction RPCs do not mutate it (B7).
+var DPUServiceGVK = schema.GroupVersionKind{
+	Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUService",
+}
+
 // DPUServiceInterfaceGVK is the host object DPF projects to a tenant ServiceInterface.
 var DPUServiceInterfaceGVK = schema.GroupVersionKind{
 	Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface",

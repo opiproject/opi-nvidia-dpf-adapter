@@ -154,7 +154,6 @@ func main() {
 	if grpcOnly {
 		setupLog.Info("starting VSP gRPC only", "socket", grpcSocket, "pci-mode", usePCI)
 		srv := vsp.NewServer(enumerator, grpcSocket)
-		// No cluster client: Create/Delete must not report DPF success.
 		if err := srv.Start(ctrl.SetupSignalHandler()); err != nil {
 			setupLog.Error(err, "vendor plugin gRPC server exited")
 			os.Exit(1)
@@ -195,7 +194,6 @@ func main() {
 	}
 
 	srv := vsp.NewServer(enumerator, grpcSocket)
-	srv.Handoff = vsp.NewClusterHandoff(mgr.GetClient())
 	if usePCI {
 		card := vsp.ClusterCard{Client: mgr.GetClient()}
 		srv.ServeDataPlane = true

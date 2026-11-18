@@ -33,7 +33,9 @@ import (
 	pb "github.com/openshift/dpu-operator/dpu-api/gen"
 	opi "github.com/opiproject/opi-api/v1/gen/go/lifecycle/v1alpha1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -103,18 +105,15 @@ var _ = Describe("Conformance dimension: detection handshake", func() {
 				Expect(opiDevs.GetDevices()).To(HaveKey(tc.pci),
 					"the dpu-api and OPI-API surfaces disagree about which devices exist")
 
-				By("refusing CreateNetworkFunction before a DPF DPUService is accepted")
+				By("returning Unimplemented for Create/DeleteNetworkFunction (B7)")
 				nf := &pb.NFRequest{Input: "pf0", Output: "vf0"}
-				_, err = pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, nf)
-				Expect(err).To(HaveOccurred(), "success before DPF intent is a false attach")
-				Expect(err.Error()).To(ContainSubstring("DPUService"))
-
-				By("acknowledging CNI add/delete only after the DPF handoff accepts")
-				srv.Handoff = vsp.StaticHandoff{}
-				_, err = pb.NewNetworkFunctionServiceClient(conn).CreateNetworkFunction(ctx, nf)
-				Expect(err).NotTo(HaveOccurred())
-				_, err = pb.NewNetworkFunctionServiceClient(conn).DeleteNetworkFunction(ctx, nf)
-				Expect(err).NotTo(HaveOccurred())
+				nfCli := pb.NewNetworkFunctionServiceClient(conn)
+				_, err = nfCli.CreateNetworkFunction(ctx, nf)
+				Expect(err).To(HaveOccurred())
+				Expect(status.Code(err)).To(Equal(codes.Unimplemented))
+				_, err = nfCli.DeleteNetworkFunction(ctx, nf)
+				Expect(err).To(HaveOccurred())
+				Expect(status.Code(err)).To(Equal(codes.Unimplemented))
 
 				By("shutting down cleanly when its context is cancelled")
 				cancel()
