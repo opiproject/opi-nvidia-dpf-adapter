@@ -37,7 +37,13 @@ After teardown that removes Kamaji (or a fresh prep without `make lab-kamaji`):
 
 Break-glass remains `make lab-kamaji` + `config/samples/dpucluster-kamaji-lab.yaml`.
 
-## Still manual after join
+## After join (H3)
 
-H3 kubelet-config strip is out of scope for H1 — still run
-`make lab-strip-bf-kubelet-config` when BF join hits that skew.
+Greenfield Create with the lab/mapping DPUFlavor drops
+`opi-strip-kubelet-1.35.timer` on the BF, so the Kamaji 1.35-field skew is
+stripped without host SSH. Cards flashed before H3 still need a reflash
+with the updated flavor, or break-glass:
+
+```bash
+DPU_HOST=<oob> DPU_PASS=… make lab-strip-bf-kubelet-config
+```

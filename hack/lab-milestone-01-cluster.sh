@@ -197,9 +197,9 @@ EOF
   fi
 
   log "waiting up to ${CREATE_TIMEOUT_SEC}s for DPU phase=Ready"
-  # On dh5 the BF kubelet stays in DPU Cluster Config until 1.35-only fields
-  # are stripped. That must happen as soon as OOB is reachable — not only after
-  # Ready (Ready never comes without the strip).
+  # H3: DPUFlavor drops opi-strip-kubelet-1.35.timer on the BF so Kamaji's
+  # 1.35-only kubelet fields are stripped without host SSH. SSH strip below
+  # is break-glass for cards flashed before H3 or if the timer is missing.
   deadline=$((SECONDS + CREATE_TIMEOUT_SEC))
   next_strip_at=$SECONDS
   while (( SECONDS < deadline )); do
@@ -211,7 +211,7 @@ EOF
     if [[ -n "${DPU_HOST:-}" && -n "${DPU_PASS:-}" ]] && (( SECONDS >= next_strip_at )); then
       case "$phase_line" in
         *"DPU Cluster Config"*|*"Node Effect Removal"*)
-          log "phase needs BF kubelet strip — running lab-strip-bf-kubelet-config on ${DPU_HOST}"
+          log "phase needs BF kubelet strip — break-glass lab-strip-bf-kubelet-config on ${DPU_HOST} (prefer H3 flavor timer)"
           if make lab-strip-bf-kubelet-config; then
             next_strip_at=$((SECONDS + 300))
           else
@@ -232,7 +232,7 @@ fetch_tenant_kubeconfig || die "could not read tenant kubeconfig secret"
 
 if ! tenant_node_ready; then
   if [[ -n "${DPU_HOST:-}" && -n "${DPU_PASS:-}" ]]; then
-    log "tenant node is not Ready — stripping kubelet config on ${DPU_HOST}"
+    log "tenant node is not Ready — break-glass kubelet strip on ${DPU_HOST} (H3 flavor timer should have run)"
     make lab-strip-bf-kubelet-config
     deadline=$((SECONDS + 600))
     while (( SECONDS < deadline )); do

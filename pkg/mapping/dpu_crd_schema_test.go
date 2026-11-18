@@ -113,16 +113,29 @@ func TestNVIDIASourceEmitsSchemaValidDPFResources(t *testing.T) {
 	}
 	cf, _ := nested(byKind["DPUFlavor"], "spec", "configFiles").([]any)
 	foundDOCA := false
+	foundH3Strip := false
+	foundH3Timer := false
 	for _, raw := range cf {
 		m, _ := raw.(map[string]any)
-		if m["path"] == "/etc/mellanox/mlnx-ovs.conf" {
-			if s, _ := m["raw"].(string); strings.Contains(s, `OVS_DOCA="yes"`) {
-				foundDOCA = true
-			}
+		path, _ := m["path"].(string)
+		s, _ := m["raw"].(string)
+		if path == "/etc/mellanox/mlnx-ovs.conf" && strings.Contains(s, `OVS_DOCA="yes"`) {
+			foundDOCA = true
+		}
+		if path == "/usr/local/sbin/opi-strip-kubelet-1.35.sh" &&
+			strings.Contains(s, "crashLoopBackOff") &&
+			strings.Contains(s, "imagePullCredentialsVerificationPolicy") {
+			foundH3Strip = true
+		}
+		if path == "/etc/systemd/system/opi-strip-kubelet-1.35.timer" {
+			foundH3Timer = true
 		}
 	}
 	if !foundDOCA {
 		t.Errorf("DPUFlavor configFiles missing mlnx-ovs.conf with OVS_DOCA=yes, got %#v", cf)
+	}
+	if !foundH3Strip || !foundH3Timer {
+		t.Errorf("DPUFlavor configFiles missing H3 kubelet strip script/timer, got %#v", cf)
 	}
 }
 

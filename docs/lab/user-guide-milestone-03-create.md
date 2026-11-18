@@ -206,13 +206,17 @@ set a new password (≥12 chars on this lab). Prefer rshim if SSH IP is unknown.
 3. Remember the **new** password for strip / later SSH. Do not keep using
    `ubuntu`/`ubuntu` after this.
 
-#### 6c — Kubelet 1.35-field strip (usually required on this lab)
+#### 6c — Kubelet 1.35-field strip (H3)
 
 Kamaji may inject kubelet fields BF kubelet 1.34.x rejects → `NodeNotFound`
-/ kubelet crash. Patch **on the DPU** (ConfigMap fixes are not durable):
+/ kubelet crash. **H3:** lab/mapping `DPUFlavor` `configFiles` install
+`opi-strip-kubelet-1.35.timer` on the BF at flash time; it strips those
+fields after join without host SSH. ConfigMap patches are not durable.
+Already-flashed cards need a new flavor + reflash to pick up H3.
+
+Break-glass (pre-H3 flash or timer missing; host needs `sshpass`):
 
 ```bash
-# Host needs sshpass (script fails fast if missing):
 #   sudo apt-get install -y sshpass
 cd ~/opi-nvidia-dpf-adapter
 DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \
@@ -325,6 +329,8 @@ Never use NodePort `6443` on k3s. Full narrative: GOAL-03 *How / why Kamaji*.
 
 ### Join stuck: kubelet config skew (Kamaji 1.35 fields / BF kubelet 1.34.x)
 
+Prefer H3 on-BF timer from the lab/mapping DPUFlavor. Break-glass:
+
 ```bash
 DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS=ubuntu make lab-strip-bf-kubelet-config
 ```
@@ -360,8 +366,8 @@ Prefer preventing this via `dpuflavor-bf3-lab.yaml` (step 4).
 | Argo comma namespaces | No | `make lab-fix-argo-app-namespaces` |
 | Host Multus CRD | No | Step 2 |
 | OVS-DOCA + hugepages | No if flavor applied | `dpuflavor-bf3-lab.yaml` + mapping |
-| OOB rediscover + password change + kubelet strip | Yes (ops) | **Step 6** after every Create flash |
-| Kubelet 1.35-field strip | Until NVIDIA Kamaji/BFB removes skew (#1084 rejected) | Step 6c / `make lab-strip-bf-kubelet-config` |
+| OOB rediscover + password change | Yes (ops) | **Step 6** after every Create flash |
+| Kubelet 1.35-field strip (H3) | Until NVIDIA Kamaji/BFB removes skew (#1084 rejected) | DPUFlavor on-BF timer; break-glass Step 6c / `make lab-strip-bf-kubelet-config` |
 
 ---
 

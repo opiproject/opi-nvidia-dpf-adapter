@@ -19,7 +19,8 @@
 #   - adapter image = this batch
 #   - confirm the DPF DPU is already Ready. If it is not, stop.
 # This visit does not create a DPUCluster, change a BFB URL, or strip kubelet config.
-# Those are a separate window (H1, H2, H3). H3 today is: make lab-strip-bf-kubelet-config.
+# Those are a separate window (H1–H3). H3 primary: DPUFlavor on-BF timer;
+# break-glass: make lab-strip-bf-kubelet-config.
 set -u
 KUBECTL=${KUBECTL:-kubectl}
 NS=${NS:-dpf-operator-system}

@@ -1,3 +1,7 @@
+# Reference / non-lab hardware-vsp overlay. H2: DPU_BFB_URL must match
+# config/versions.yaml dpf.bfbURL / DefaultBFBURL. Lab path uses A3 manager
+# defaults instead of applying this patch.
+#
 # hostNetwork: dpu-daemon dials Init's dataplane addr (127.0.0.1:50051).
 - op: add
   path: /spec/template/spec/hostNetwork
@@ -34,6 +38,7 @@
       valueFrom:
         fieldRef:
           fieldPath: spec.nodeName
+    # Must match dpf.bfbURL / lifecycle.DefaultBFBURL (H2).
     - name: DPU_BFB_URL
       value: https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
 - op: replace

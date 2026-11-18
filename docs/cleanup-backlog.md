@@ -50,4 +50,4 @@ Done in that pass (do not re-open without cause):
 
 - Do not invent AMD/Marvell support back into this repo
 - Do not strip OPI upstream fixture enums to fake a NVIDIA-only CRD
-- Do not remove `lab-strip-bf-kubelet-config` until Kamaji/BFB skew is gone
+- Keep `lab-strip-bf-kubelet-config` as break-glass until Kamaji/BFB skew is gone; H3 primary path is the DPUFlavor on-BF timer

@@ -44,7 +44,7 @@ dh5 is the value this tree ships with.
 | OOB bridge | `br-dpu`, created by netplan on dh5 so it survives reboot | Lab overlay `--dpu-cluster-bridge=br-dpu` (H1). Env `DPUCLUSTER_BRIDGE` for bring-up waits. DPF does not create this bridge |
 | API VIP | `172.22.1.200` on that bridge | Lab overlay `--dpu-cluster-vip=172.22.1.200` (H1). Sample YAML kept as break-glass. Must be free on the OOB L2. Not the BlueField OOB address |
 | Ensure Kamaji + DPUCluster | on (lab overlay) | `--ensure-dpu-cluster` plus VIP/bridge. Kind profile leaves it off. Pins in `config/versions.yaml` `kamaji:` |
-| Kubelet skew | Milestone 1 strips 1.35-only kubelet fields once OOB answers | `DPU_HOST`, `DPU_USER`, `DPU_PASS` on the second `lab-milestone-01-cluster` run |
+| Kubelet skew (H3) | On-BF `opi-strip-kubelet-1.35.timer` from lab/mapping DPUFlavor | Break-glass: `DPU_HOST`/`DPU_PASS` + `make lab-strip-bf-kubelet-config`. Prefixed cards need reflash for the timer |
 | Argo application namespaces | `argocd,dpf-operator-system` | The Helm set in `hack/lab-prepare-cluster.sh` |
 | Ping chart | `oci://registry-1.docker.io/sknrao`, chart `ping-sf`, `0.1.0` | `config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml`. Milestone 2 only |
 | Ping addresses | host `10.10.10.2/24`, DPU `10.10.10.1/24` | `HOST_IP` and `DPU_IP` for `lab-milestone-02-ping` |

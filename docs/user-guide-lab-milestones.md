@@ -125,9 +125,11 @@ ip -4 neigh show dev br-dpu
 ```
 
 Then run milestone 1 again. Do not set `ALLOW_OS_INSTALL` this time. The
-DPU object already exists, so this run does not apply a BFB. While waiting
-for Ready (often stuck in `DPU Cluster Config`), it strips the BF kubelet
-config as soon as OOB answers, then waits for the tenant node.
+DPU object already exists, so this run does not apply a BFB. H3: a
+greenfield flash with the lab/mapping DPUFlavor installs an on-BF timer
+that strips Kamaji’s 1.35-only kubelet fields. If the card was flashed
+before H3, pass OOB credentials so the script can fall back to
+`lab-strip-bf-kubelet-config` while waiting for Ready.
 
 ```bash
 DPU_HOST=<dpu-oob-ip> DPU_USER=ubuntu DPU_PASS='<new-password>' \

@@ -1,5 +1,10 @@
-# Copied for kustomize load-restrictor (must stay under overlays/lab/).
+# Reference shape for HardwareVSPDaemonSet / A3 tests. Lab kustomization does
+# NOT apply this file (manager owns the VSP via --manage-vsp-daemonset).
 # Keep in sync with ../hardware-vsp/pci-patch.yaml.
+#
+# H2: DPU_BFB_URL below must match config/versions.yaml dpf.bfbURL /
+# DefaultBFBURL. Lab deploy does not pass --vsp-bfb-url; the manager fills
+# the pin when the flag is empty.
 #
 # hostNetwork: dpu-daemon is hostNetwork and dials the dataplane address
 # Init returns (127.0.0.1:50051). Without hostNetwork the VSP listens in the
@@ -45,6 +50,7 @@
       valueFrom:
         fieldRef:
           fieldPath: spec.nodeName
+    # Must match dpf.bfbURL / lifecycle.DefaultBFBURL (H2).
     - name: DPU_BFB_URL
       value: https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb
 - op: replace

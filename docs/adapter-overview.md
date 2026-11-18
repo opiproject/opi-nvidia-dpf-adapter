@@ -119,7 +119,7 @@ supersedes #6).
 | Item | Why adapter |
 |---|---|
 | ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make lab-verify-operational-prereqs`; OVS flavor stamped |
-| Kamaji kubelet-config skew | `make lab-strip-bf-kubelet-config` after Create (BF kubelet 1.34 vs Kamaji 1.35 fields). Upstream auto-strip PR was rejected; keep strip until NVIDIA Kamaji/BFB removes the skew |
+| Kamaji kubelet-config skew (H3) | DPUFlavor `configFiles` install `opi-strip-kubelet-1.35.timer` on the BF (strips 1.35-only fields after join). Break-glass: `make lab-strip-bf-kubelet-config`. Upstream #1084 rejected; keep until NVIDIA Kamaji/BFB removes the skew. Already-flashed cards need a new flavor + reflash to pick up H3 |
 | ServiceFunctionChain → DPUService | Mapping + Kind/conformance done; **dh5 lab PASS** (`lab-verify-sfc` — OPI `DPFReady=True`, HBN children Ready) |
 | Other vendor paths | Out of scope; use a separate vendor companion |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |

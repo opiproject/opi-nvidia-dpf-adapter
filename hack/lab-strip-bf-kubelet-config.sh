@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Strip Kubernetes 1.35-only kubelet config fields that crash BF BFB
-# kubelet 1.34.x after Kamaji join (clastix/kamaji#1062 / #1047).
+# Break-glass SSH strip for Kamaji kubelet 1.35-field skew (H3).
 #
-# Fields Kamaji may emit that 1.34 rejects:
+# Prefer the on-BF systemd timer delivered by DPUFlavor configFiles
+# (config/samples/dpuflavor-bf3-lab.yaml + FieldMapping). That path needs
+# no host SSH. Use this script only when the flavor unit is not on the
+# card yet (pre-H3 flash) or the timer failed.
+#
+# Fields Kamaji may emit that BF kubelet 1.34.x rejects:
 #   crashLoopBackOff.maxContainerRestartPeriod
 #   imagePullCredentialsVerificationPolicy
 #
@@ -60,5 +64,5 @@ PY
 log "restarting kubelet"
 "${RSH[@]}" "sudo systemctl restart kubelet && sleep 2 && systemctl is-active kubelet"
 log "done — check tenant: kubectl --kubeconfig <admin.conf> get nodes"
-echo "note: re-run if Kamaji rewrites config onto the node."
-echo "durable fix: newer NVIDIA Kamaji/BFB without 1.35-only fields for BF kubelet 1.34 (upstream #1084 was rejected)."
+echo "note: re-run if Kamaji rewrites config onto the node (H3 flavor timer also retries)."
+echo "prefer: DPUFlavor H3 timer (opi-strip-kubelet-1.35); durable upstream fix is newer Kamaji/BFB (#1084 rejected)."
