@@ -90,8 +90,8 @@ kubectl annotate dpuoperatorconfig dpu-operator-config \
 # Do NOT widen k3s service-node-port-range to include 6443
 sudo grep -n 'service-node-port-range' /etc/rancher/k3s/config.yaml || echo "ok"
 
-# Prefer LCM H1 (--ensure-dpu-cluster on the lab overlay): it labels
-# control-plane, installs/adopts Kamaji, and creates DPUCluster.
+# Prefer LCM H1 (--ensure-dpu-cluster on the lab overlay): it enables
+# kamajiClusterManager, installs/adopts Kamaji, and creates DPUCluster.
 # Break-glass below if bringing Kamaji up without the adapter:
 
 make lab-kamaji
@@ -323,7 +323,7 @@ Never use NodePort `6443` on k3s. Full narrative: GOAL-03 *How / why Kamaji*.
 ### Static → Kamaji cutover
 
 1. `make lab-kamaji`
-2. Patch `kamajiClusterManager.disable=false`, `staticClusterManager.disable=true`
+2. Patch `kamajiClusterManager.disable=false`, `staticClusterManager.disable=true` (the LCM does this when `--ensure-dpu-cluster` is set)
 3. Delete OPI `DataProcessingUnit` first, then static `DPUCluster` + kubeconfig secret
 4. Apply `dpucluster-kamaji-lab.yaml`; re-apply BF-3 sample
 

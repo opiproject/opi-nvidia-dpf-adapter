@@ -42,8 +42,10 @@ var DPFOperatorConfigGVK = schema.GroupVersionKind{
 }
 
 // EnsureDPFOperatorConfig creates the lab DPFOperatorConfig when absent.
-// Live objects are left alone. Terminating objects are unstuck so a recreate
-// can proceed. No-op when the CRD is not served yet or Client is nil.
+// A live object is left alone, except when this manager is ensuring a Kamaji
+// DPUCluster: then kamajiClusterManager is enabled and staticClusterManager
+// is disabled. Terminating objects are unstuck so a recreate can proceed.
+// No-op when the CRD is not served yet or Client is nil.
 func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe ClusterProbe) error {
 	if r == nil || r.Client == nil {
 		return nil
@@ -64,7 +66,7 @@ func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe Cl
 			// Apiserver finishes delete asynchronously; reconcile requeues.
 			return fmt.Errorf("DPFOperatorConfig %s still terminating after clearing finalizers", key.String())
 		}
-		return nil
+		return r.enableKamajiClusterManager(ctx, existing)
 	}
 	// Probe may claim the API is present (ReadyClusterProbe in tests) while
 	// the apiserver still lacks the CRD — treat that as not-yet-installed.
@@ -80,6 +82,30 @@ func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe Cl
 			return nil
 		}
 		return createErr
+	}
+	return nil
+}
+
+// enableKamajiClusterManager turns on the Kamaji controller when this
+// manager owns a DPUCluster. Other spec fields stay as they are.
+func (r *LifecycleManager) enableKamajiClusterManager(ctx context.Context, existing *unstructured.Unstructured) error {
+	if r.DPUCluster == nil || !r.DPUCluster.Enabled {
+		return nil
+	}
+	kamajiDisabled, kamajiFound, _ := unstructured.NestedBool(existing.Object, "spec", "kamajiClusterManager", "disable")
+	staticDisabled, staticFound, _ := unstructured.NestedBool(existing.Object, "spec", "staticClusterManager", "disable")
+	if kamajiFound && !kamajiDisabled && staticFound && staticDisabled {
+		return nil
+	}
+	base := existing.DeepCopy()
+	if err := unstructured.SetNestedField(existing.Object, false, "spec", "kamajiClusterManager", "disable"); err != nil {
+		return fmt.Errorf("set kamajiClusterManager.disable: %w", err)
+	}
+	if err := unstructured.SetNestedField(existing.Object, true, "spec", "staticClusterManager", "disable"); err != nil {
+		return fmt.Errorf("set staticClusterManager.disable: %w", err)
+	}
+	if err := r.Client.Patch(ctx, existing, client.MergeFrom(base)); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("enable Kamaji on DPFOperatorConfig: %w", err)
 	}
 	return nil
 }

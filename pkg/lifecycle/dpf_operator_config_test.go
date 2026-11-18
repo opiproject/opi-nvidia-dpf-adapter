@@ -83,6 +83,62 @@ func TestEnsureDPFOperatorConfigNoopWhenPresent(t *testing.T) {
 	}
 }
 
+func TestEnsureDPFOperatorConfigEnablesKamajiWhenEnsuringCluster(t *testing.T) {
+	sch := lcmScheme()
+	existing := newLabDPFOperatorConfig()
+	if err := unstructured.SetNestedField(existing.Object, true, "spec", "kamajiClusterManager", "disable"); err != nil {
+		t.Fatal(err)
+	}
+	if err := unstructured.SetNestedField(existing.Object, false, "spec", "staticClusterManager", "disable"); err != nil {
+		t.Fatal(err)
+	}
+	if err := unstructured.SetNestedField(existing.Object, "custom-argo", "spec", "overrides", "argoCDNamespace"); err != nil {
+		t.Fatal(err)
+	}
+	cl := fake.NewClientBuilder().WithScheme(sch).WithObjects(existing).Build()
+	r := &LifecycleManager{Client: cl, Scheme: sch, DPUCluster: &DPUClusterParams{Enabled: true}}
+	if err := r.EnsureDPFOperatorConfig(context.Background(), ReadyClusterProbe()); err != nil {
+		t.Fatal(err)
+	}
+	got := &unstructured.Unstructured{}
+	got.SetGroupVersionKind(DPFOperatorConfigGVK)
+	if err := cl.Get(context.Background(), types.NamespacedName{
+		Namespace: DefaultNamespace, Name: dpfOperatorConfigName,
+	}, got); err != nil {
+		t.Fatal(err)
+	}
+	kamajiDisable, _, _ := unstructured.NestedBool(got.Object, "spec", "kamajiClusterManager", "disable")
+	staticDisable, _, _ := unstructured.NestedBool(got.Object, "spec", "staticClusterManager", "disable")
+	argo, _, _ := unstructured.NestedString(got.Object, "spec", "overrides", "argoCDNamespace")
+	if kamajiDisable || !staticDisable || argo != "custom-argo" {
+		t.Fatalf("kamajiDisable=%v staticDisable=%v argo=%q", kamajiDisable, staticDisable, argo)
+	}
+}
+
+func TestEnsureDPFOperatorConfigLeavesKamajiDisabledWithoutFlag(t *testing.T) {
+	sch := lcmScheme()
+	existing := newLabDPFOperatorConfig()
+	if err := unstructured.SetNestedField(existing.Object, true, "spec", "kamajiClusterManager", "disable"); err != nil {
+		t.Fatal(err)
+	}
+	cl := fake.NewClientBuilder().WithScheme(sch).WithObjects(existing).Build()
+	r := &LifecycleManager{Client: cl, Scheme: sch}
+	if err := r.EnsureDPFOperatorConfig(context.Background(), ReadyClusterProbe()); err != nil {
+		t.Fatal(err)
+	}
+	got := &unstructured.Unstructured{}
+	got.SetGroupVersionKind(DPFOperatorConfigGVK)
+	if err := cl.Get(context.Background(), types.NamespacedName{
+		Namespace: DefaultNamespace, Name: dpfOperatorConfigName,
+	}, got); err != nil {
+		t.Fatal(err)
+	}
+	kamajiDisable, found, _ := unstructured.NestedBool(got.Object, "spec", "kamajiClusterManager", "disable")
+	if !found || !kamajiDisable {
+		t.Fatalf("kamajiClusterManager.disable=%v found=%v, want true", kamajiDisable, found)
+	}
+}
+
 func TestEnsureDPFOperatorConfigUnstickTerminating(t *testing.T) {
 	sch := lcmScheme()
 	stuck := newLabDPFOperatorConfig()

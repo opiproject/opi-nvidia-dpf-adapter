@@ -109,12 +109,8 @@ bash ./hack/lab-fix-multus-k3s.sh
 
 log "===== 5) Kamaji + DPUCluster (LCM H1) ====="
 # Lab overlay sets --ensure-dpu-cluster with VIP/bridge. LCM installs/adopts
-# Kamaji then creates dpu-cluster-1. Prefer that over make lab-kamaji / hand apply.
+# Kamaji, enables kamajiClusterManager, and creates dpu-cluster-1.
 # Break-glass: make lab-kamaji + config/samples/dpucluster-kamaji-lab.yaml.
-"$KUBECTL" -n "${DPF_NS}" patch dpfoperatorconfig dpfoperatorconfig --type merge \
-  -p '{"spec":{"kamajiClusterManager":{"disable":false},"staticClusterManager":{"disable":true}}}' \
-  2>/dev/null || true
-
 log "wait VendorDPUClusterReady / DPUCluster Ready + VIP ${VIP} on ${BR}"
 for i in $(seq 1 90); do
   phase="$("$KUBECTL" -n "${DPF_NS}" get dpucluster dpu-cluster-1 \

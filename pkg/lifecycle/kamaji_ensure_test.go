@@ -56,7 +56,7 @@ func kamajiParams() DPUClusterParams {
 
 func withLocalPathSC() *storagev1.StorageClass {
 	return &storagev1.StorageClass{
-		ObjectMeta: metav1.ObjectMeta{Name: KamajiStorageClass},
+		ObjectMeta:  metav1.ObjectMeta{Name: KamajiStorageClass},
 		Provisioner: "rancher.io/local-path",
 	}
 }
@@ -210,5 +210,60 @@ func TestEnsureKamajiLabelsControlPlane(t *testing.T) {
 	}
 	if got.Labels[controlPlaneLabel] != "true" {
 		t.Fatalf("labels=%v", got.Labels)
+	}
+}
+
+func TestEnsureKamajiLeavesWorkersUnlabeled(t *testing.T) {
+	worker := &corev1.Node{ObjectMeta: metav1.ObjectMeta{
+		Name:   "worker",
+		Labels: map[string]string{"node-role.kubernetes.io/worker": "true"},
+	}}
+	server := &corev1.Node{ObjectMeta: metav1.ObjectMeta{
+		Name:   "server",
+		Labels: map[string]string{masterRoleLabel: ""},
+	}}
+	tainted := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "tainted"}}
+	tainted.Spec.Taints = []corev1.Taint{{Key: controlPlaneLabel, Effect: corev1.TaintEffectNoSchedule}}
+	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
+		WithObjects(withLocalPathSC(), worker, server, tainted).Build()
+	r := &LifecycleManager{Client: cl, Helm: &MemoryHelmClient{}}
+	if _, err := r.EnsureKamaji(context.Background(), kamajiParams()); err != nil {
+		t.Fatal(err)
+	}
+	got := func(name string) map[string]string {
+		t.Helper()
+		n := &corev1.Node{}
+		if err := cl.Get(context.Background(), client.ObjectKey{Name: name}, n); err != nil {
+			t.Fatal(err)
+		}
+		return n.Labels
+	}
+	if _, ok := got("worker")[controlPlaneLabel]; ok {
+		t.Fatal("worker was labeled control-plane")
+	}
+	if got("server")[controlPlaneLabel] != "true" || got("tainted")[controlPlaneLabel] != "true" {
+		t.Fatalf("server=%v tainted=%v", got("server"), got("tainted"))
+	}
+}
+
+func TestEnsureKamajiDoesNotLabelAMultiNodeClusterWithoutAControlPlane(t *testing.T) {
+	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
+		WithObjects(
+			withLocalPathSC(),
+			&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a"}},
+			&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "b"}},
+		).Build()
+	r := &LifecycleManager{Client: cl, Helm: &MemoryHelmClient{}}
+	if _, err := r.EnsureKamaji(context.Background(), kamajiParams()); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a", "b"} {
+		n := &corev1.Node{}
+		if err := cl.Get(context.Background(), client.ObjectKey{Name: name}, n); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := n.Labels[controlPlaneLabel]; ok {
+			t.Fatalf("%s was labeled control-plane", name)
+		}
 	}
 }

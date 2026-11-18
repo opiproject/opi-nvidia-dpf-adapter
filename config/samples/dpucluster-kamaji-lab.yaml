@@ -9,6 +9,7 @@
 # Prerequisites (manual path):
 #   1) make lab-kamaji  (or hack/lab-install-kamaji.sh)
 #   2) DPFOperatorConfig kamajiClusterManager.disable=false, static disabled
+#      (the LCM sets this when --ensure-dpu-cluster is on)
 #   3) clusterEndpoint.keepalived required (NVIDIA Kamaji path)
 #
 # Do NOT:

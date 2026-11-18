@@ -32,16 +32,17 @@ import (
 
 const (
 	controlPlaneLabel = "node-role.kubernetes.io/control-plane"
+	masterRoleLabel   = "node-role.kubernetes.io/master"
 
 	// DPUClusterReadyConditionType reports Kamaji + DPUCluster progress (H1).
 	DPUClusterReadyConditionType = "VendorDPUClusterReady"
 
-	kamajiPhasePending           = "Pending"
-	kamajiPhaseInstalling        = "InstallingKamaji"
-	kamajiPhaseWaitingCluster    = "WaitingCluster"
-	kamajiPhaseReady             = "Ready"
-	kamajiPhaseUnmanagedPresent  = "UnmanagedKamajiPresent"
-	kamajiPhaseBlocked           = "Blocked"
+	kamajiPhasePending          = "Pending"
+	kamajiPhaseInstalling       = "InstallingKamaji"
+	kamajiPhaseWaitingCluster   = "WaitingCluster"
+	kamajiPhaseReady            = "Ready"
+	kamajiPhaseUnmanagedPresent = "UnmanagedKamajiPresent"
+	kamajiPhaseBlocked          = "Blocked"
 )
 
 var kamajiCRDGVK = schema.GroupVersionKind{
@@ -184,14 +185,41 @@ func (r *LifecycleManager) requireStorageClass(ctx context.Context, name string)
 	return err
 }
 
+// nodeIsControlPlane reports a node that already carries a control-plane
+// role. A worker in a multi-node cluster does not.
+func nodeIsControlPlane(node *corev1.Node) bool {
+	if node.Labels != nil {
+		if _, ok := node.Labels[controlPlaneLabel]; ok {
+			return true
+		}
+		if _, ok := node.Labels[masterRoleLabel]; ok {
+			return true
+		}
+	}
+	for _, taint := range node.Spec.Taints {
+		if taint.Key == controlPlaneLabel || taint.Key == masterRoleLabel {
+			return true
+		}
+	}
+	return false
+}
+
+// ensureControlPlaneLabels sets control-plane=true on nodes Kamaji and
+// keepalived select. A one-node cluster gets the label on that node, because
+// k3s often omits it. A larger cluster is labeled only on nodes that are
+// already control planes. Workers are left alone.
 func (r *LifecycleManager) ensureControlPlaneLabels(ctx context.Context) error {
 	list := &corev1.NodeList{}
 	if err := r.Client.List(ctx, list); err != nil {
 		return fmt.Errorf("list nodes for control-plane label: %w", err)
 	}
+	soleNode := len(list.Items) == 1
 	for i := range list.Items {
 		node := &list.Items[i]
 		if node.Labels[controlPlaneLabel] == "true" {
+			continue
+		}
+		if !soleNode && !nodeIsControlPlane(node) {
 			continue
 		}
 		base := node.DeepCopy()
