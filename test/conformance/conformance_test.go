@@ -47,6 +47,9 @@ type childSpec struct {
 	// so a vendor whose CRs nest what another vendor flattens is actually
 	// exercised rather than assumed.
 	wantFields map[string]any
+	// wantConfigFilePaths asserts those paths appear in spec.configFiles
+	// (H3: strip script + timer). Full raw bodies stay in mapping unit tests.
+	wantConfigFilePaths []string
 }
 
 // conformanceCase is one vendor-agnostic row: a mock OPI source, the mapping
@@ -182,7 +185,14 @@ spec:
 			{gvk: provDPU, name: "conf-bf3", ns: dpfNS, setReady: true},
 			// DPUFlavor has no status subresource: exposes no conditions and is
 			// treated as non-blocking by the mapping's readiness CEL.
-			{gvk: flavorGVK, name: "dpf-default-flavor", ns: dpfNS, setReady: false},
+			// H3: host BlueField DPU must emit the on-BF kubelet strip paths.
+			{
+				gvk: flavorGVK, name: "dpf-default-flavor", ns: dpfNS, setReady: false,
+				wantConfigFilePaths: []string{
+					"/usr/local/sbin/opi-strip-kubelet-1.35.sh",
+					"/etc/systemd/system/opi-strip-kubelet-1.35.timer",
+				},
+			},
 		},
 		expectReady:    true,
 		readyCondition: "DPFReady",
@@ -216,6 +226,7 @@ var _ = Describe("Hybrid translation conformance", func() {
 					obj := getObject(ch.gvk, types.NamespacedName{Name: ch.name, Namespace: ch.ns})
 					assertControllerOwnerRef(obj, tc.srcGVK.Kind, tc.srcNN.Name, uid)
 					assertFields(obj, ch.wantFields)
+					assertConfigFilePaths(obj, ch.wantConfigFilePaths)
 					if ch.setReady {
 						markChildReady(ch.gvk, types.NamespacedName{Name: ch.name, Namespace: ch.ns})
 					}
@@ -299,6 +310,31 @@ func assertFields(obj *unstructured.Unstructured, want map[string]any) {
 		Expect(err).NotTo(HaveOccurred(), "%s %s: reading %s", obj.GetKind(), obj.GetName(), path)
 		Expect(found).To(BeTrue(), "%s %s: mapping did not write %s", obj.GetKind(), obj.GetName(), path)
 		Expect(got).To(Equal(expected), "%s %s: %s", obj.GetKind(), obj.GetName(), path)
+	}
+}
+
+// assertConfigFilePaths checks that each path appears in spec.configFiles.
+func assertConfigFilePaths(obj *unstructured.Unstructured, want []string) {
+	GinkgoHelper()
+	if len(want) == 0 {
+		return
+	}
+	cf, found, err := unstructured.NestedSlice(obj.Object, "spec", "configFiles")
+	Expect(err).NotTo(HaveOccurred(), "%s %s: reading spec.configFiles", obj.GetKind(), obj.GetName())
+	Expect(found).To(BeTrue(), "%s %s: mapping did not write spec.configFiles", obj.GetKind(), obj.GetName())
+	have := map[string]bool{}
+	for _, item := range cf {
+		m, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if p, ok := m["path"].(string); ok {
+			have[p] = true
+		}
+	}
+	for _, path := range want {
+		Expect(have[path]).To(BeTrue(),
+			"%s %s: spec.configFiles missing path %s", obj.GetKind(), obj.GetName(), path)
 	}
 }
 

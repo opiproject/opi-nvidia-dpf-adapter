@@ -1,0 +1,61 @@
+# Shared helpers for lab-verify-*.sh (sourced, not executed).
+# Expects the caller to set: KUBECTL (optional), NS (optional).
+
+KUBECTL=${KUBECTL:-kubectl}
+NS=${NS:-dpf-operator-system}
+SFC_NAD=${SFC_NAD:-dpf-operator-system/mybrsfc}
+PING_IMAGE=${PING_IMAGE:-registry.k8s.io/e2e-test-images/agnhost:2.45}
+EXTERNAL_IP=${EXTERNAL_IP:-1.1.1.1}
+CHART_REPO=${CHART_REPO:-https://example.invalid/charts}
+CHART_NAME=${CHART_NAME:-parity-fw}
+CHART_VERSION=${CHART_VERSION:-0.1.0}
+ADAPTER_DIR=${ADAPTER_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
+
+PASS=0
+FAIL=0
+
+ok() { echo "PASS  $*"; PASS=$((PASS + 1)); }
+bad() { echo "FAIL  $*"; FAIL=$((FAIL + 1)); }
+
+need() {
+  if "$@" >/dev/null 2>&1; then ok "$*"; else bad "$*"; fi
+}
+
+lab_verify_summary() {
+  echo
+  echo "PASSED=$PASS FAILED=$FAIL"
+  if [ "$FAIL" -ne 0 ]; then
+    return 1
+  fi
+  return 0
+}
+
+# Exit 1 if no DPF DPU is Ready. Does not create or delete a DPU.
+require_ready_dpu() {
+  if $KUBECTL get dpu -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.phase}{"\n"}{end}' | grep -q Ready; then
+    ok "a DPF DPU is Ready"
+    return 0
+  fi
+  bad "a DPF DPU is Ready — stop. Bringing a card up installs an OS."
+  echo "PASSED=$PASS FAILED=$FAIL"
+  return 1
+}
+
+# First Ready (or any) DPF DPU name in NS.
+lab_dpf_dpu_name() {
+  local name
+  name=$($KUBECTL get dpu -n "$NS" --field-selector=status.phase=Ready -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+  if [ -z "$name" ]; then
+    name=$($KUBECTL get dpu -n "$NS" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+  fi
+  printf '%s' "$name"
+}
+
+# First host (non-DPU-side) DataProcessingUnit name, preferring nvidia-bluefield-*.
+lab_host_dpu_name() {
+  local host_crs dpu_name
+  host_crs=$($KUBECTL get dataprocessingunit -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.isDpuSide}{"\n"}{end}' 2>/dev/null | awk 'NF && $2 != "true" {print $1}' || true)
+  dpu_name=$(printf '%s\n' "$host_crs" | grep '^nvidia-bluefield-' | head -n1 || true)
+  [ -n "$dpu_name" ] || dpu_name=$(printf '%s\n' "$host_crs" | head -n1)
+  printf '%s' "$dpu_name"
+}

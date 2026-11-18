@@ -295,8 +295,20 @@ lab-milestone-01-cluster: ## One-shot: DPF + Kamaji + DPU cluster Ready. Reflash
 lab-milestone-02-ping: ## One-shot: host pod and DPU-cluster pod ping each other. Requires milestone 1.
 	bash ./hack/lab-milestone-02-ping.sh
 
+.PHONY: lab-verify-detection
+lab-verify-detection: ## Phase A (A10): VP, dpu=true, host DPU Ready/DPFReady. Does not create a DPU.
+	bash ./hack/lab-verify-detection.sh
+
+.PHONY: lab-verify-vf-attach
+lab-verify-vf-attach: ## Phase B (B8): pods on openshift.io/dpu, VF, ping, delete. Does not reflash.
+	bash ./hack/lab-verify-vf-attach.sh
+
+.PHONY: lab-verify-sfc-chain
+lab-verify-sfc-chain: ## Phase C (C7): chart SFC emit + delete restores default chain. Does not reflash.
+	bash ./hack/lab-verify-sfc-chain.sh
+
 .PHONY: lab-verify-parity
-lab-verify-parity: ## Later OPI SFC check. Not milestone 1 or 2. Does not reflash.
+lab-verify-parity: ## Host fixes + detection + vf-attach + sfc-chain. Does not reflash.
 	bash ./hack/lab-verify-parity.sh
 
 .PHONY: lab-fix-multus-k3s
