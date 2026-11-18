@@ -51,6 +51,57 @@ lab_dpf_dpu_name() {
   printf '%s' "$name"
 }
 
+# Host pod that asks for one openshift.io/dpu device on default-sriov-net.
+# extra is an additional metadata label line, or empty.
+apply_host_dpu_pod() {
+  local name="$1"
+  local extra="${2:-}"
+  local labels="    app: parity-dpu"
+  if [ -n "$extra" ]; then
+    labels="${labels}
+    ${extra}"
+  fi
+  cat <<EOF | $KUBECTL apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ${name}
+  namespace: default
+  labels:
+${labels}
+  annotations:
+    k8s.v1.cni.cncf.io/networks: default-sriov-net
+spec:
+  containers:
+  - name: a
+    image: ${PING_IMAGE}
+    command: ["sleep", "3600"]
+    resources:
+      requests:
+        openshift.io/dpu: "1"
+      limits:
+        openshift.io/dpu: "1"
+EOF
+}
+
+wait_pod_ready() {
+  local name="$1"
+  local timeout="${2:-180s}"
+  if $KUBECTL wait --for=condition=Ready "pod/${name}" -n default --timeout="$timeout" >/dev/null 2>&1; then
+    ok "pod ${name} Ready"
+    return 0
+  fi
+  bad "pod ${name} Ready"
+  return 1
+}
+
+# First IPv4 address on a pod interface, without the prefix length.
+pod_iface_ip() {
+  local ns="$1" pod="$2" dev="$3"
+  $KUBECTL exec -n "$ns" "$pod" -- ip -4 -o addr show dev "$dev" 2>/dev/null \
+    | awk 'NR==1 { split($4, a, "/"); print a[1] }'
+}
+
 # First host (non-DPU-side) DataProcessingUnit name, preferring nvidia-bluefield-*.
 lab_host_dpu_name() {
   local host_crs dpu_name

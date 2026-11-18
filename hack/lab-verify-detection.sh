@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Phase A lab checks (A10): VendorProvider, dpu=true, daemon-created host
-# DataProcessingUnit, Ready/DPFReady, daemon restart keeps the DPF DPU.
+# Phase A checks on a card that is already DPF Ready: VendorProvider, the
+# adapter manager and its one VSP, dpu=true, the daemon-created host
+# DataProcessingUnit, Ready/DPFReady, and a daemon restart that keeps the DPU.
+#
+# The fresh install, where dpu=true is absent until the flavor gate opens,
+# is make lab-milestone-01-cluster with ALLOW_OS_INSTALL=1. This script
+# does not install an OS.
 #
 # Does not create a DataProcessingUnit. Refuses to proceed if no DPF DPU is Ready.
-# Does not reflash or delete a DPU.
+# Does not reflash or delete a DPU. It does delete the dpu-daemon pod once.
 #
 # Usage:
 #   KUBECTL=kubectl bash hack/lab-verify-detection.sh
@@ -31,6 +36,21 @@ if $KUBECTL get pods -A -l app=dpu-daemon --no-headers 2>/dev/null | grep -q Run
   ok "dpu-daemon is Running"
 else
   bad "dpu-daemon is Running"
+fi
+
+mgr=$($KUBECTL get pods -A -l control-plane=controller-manager -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.status.phase}{"\n"}{end}' 2>/dev/null || true)
+if printf '%s\n' "$mgr" | grep 'opi-nvidia-dpf-adapter-system ' | grep -q ' Running$'; then
+  ok "adapter manager is Running"
+else
+  bad "adapter manager is Running"
+fi
+
+vsp_lines=$($KUBECTL get pods -A -l app.kubernetes.io/component=vsp --no-headers 2>/dev/null || true)
+vsp_count=$(printf '%s\n' "$vsp_lines" | grep -c . || true)
+if [ "$vsp_count" = "1" ] && printf '%s\n' "$vsp_lines" | grep -q '^opi-nvidia-dpf-adapter-system ' && ! printf '%s\n' "$vsp_lines" | grep -q '^openshift-dpu-operator '; then
+  ok "one VSP, owned by the adapter"
+else
+  bad "one VSP, owned by the adapter (found ${vsp_count}: $(printf '%s' "$vsp_lines" | tr '\n' ' '))"
 fi
 
 host_crs=$($KUBECTL get dataprocessingunit -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.isDpuSide}{"\n"}{end}' 2>/dev/null | awk 'NF && $2 != "true" {print $1}' || true)

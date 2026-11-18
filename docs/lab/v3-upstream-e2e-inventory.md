@@ -8,12 +8,12 @@ recorded under V2 (`lab-verify-*`) over re-running the same scenario.
 |---|---|---|
 | Webhook: invalid name, create, update | **Do not run on dh5.** Creates/updates live `DpuOperatorConfig`. | Skip; use unit/Kind coverage elsewhere. |
 | Host workload pods start | Already covered. | Passed as `parity-a` / `parity-b` in `lab-verify-vf-attach` / former parity session. Record, do not re-run for V3. |
-| Traffic between pods | **Run** after C7. | Milestone 2 was host↔DPU ping, not host-pod↔host-pod. Use VF addresses printed by vf-attach. |
-| SFC creates network function | Chart path already covered. | Parity / `lab-verify-sfc-chain` uses Helm chart. Upstream uses an image — **record chart variant**; do not force image NF onto BlueField. |
-| Pod to pod through function | Image path: defer. Chart path: optional after C7 if chart NF is runnable. | NVIDIA chart NF may not schedule a pod (parity asserts no empty-image pod). |
-| Pod to function | Same as above. | Needs a live NF dataplane; chart-only emit is not enough. |
-| Function to external | Same as above. | |
-| Pod to external | Partially covered. | `parity-a` → `EXTERNAL_IP` in vf-attach. Upstream “through function” still open. |
+| Traffic between pods | Covered by `lab-verify-vf-attach` (net1 ping) once that script passes. | Milestone 2 remains host↔DPU ping. |
+| SFC creates network function | Chart path is in `lab-verify-sfc-chain`. | Upstream uses an image — **record chart variant**; do not force image NF onto BlueField. |
+| Pod to pod through function | In `lab-verify-sfc-chain` while the SFC has replaced the default chain. | Needs a chart that forwards. The default `CHART_REPO` is a placeholder. |
+| Pod to function | In `lab-verify-sfc-chain`, from the host pod to the tenant function `net0`. | Needs `TENANT_KUBECONFIG` and a running function pod. |
+| Function to external | In `lab-verify-sfc-chain`, from the tenant function pod. | Same requirement. |
+| Pod to external | In `lab-verify-vf-attach`, and again in `lab-verify-sfc-chain` while the SFC is applied. | The second ping is the path through the function. |
 | Network function deleted | Chart path covered. | SFC delete restores default chain in `lab-verify-sfc-chain`. |
 | More SFCs than resources | **Run only when B8 is in scope.** | Creates an extra chain then deletes one; needs attach path healthy. |
 

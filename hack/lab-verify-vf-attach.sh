@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Phase B lab checks (B8): default chain/p0, dpu-cni, two pods on
-# openshift.io/dpu, host VF interface, external ping, delete removes VF,
+# openshift.io/dpu, host VF interface Ready, pod-to-pod and external
+# pings, one pod past the VF count stays Pending, delete removes the VF,
 # VSP restart keeps held interfaces.
 #
 # Requires a card that is already DPF Ready. Does not reflash or delete a DPU.
@@ -39,61 +40,32 @@ else
 fi
 
 echo "== pod attach (dpu-daemon installs dpu-cni; the check above must pass first) =="
-cat <<EOF | $KUBECTL apply -f - >/dev/null
-apiVersion: v1
-kind: Pod
-metadata:
-  name: parity-a
-  namespace: default
-  annotations:
-    k8s.v1.cni.cncf.io/networks: default-sriov-net
-spec:
-  containers:
-  - name: a
-    image: ${PING_IMAGE}
-    command: ["sleep", "3600"]
-    resources:
-      requests:
-        openshift.io/dpu: "1"
-      limits:
-        openshift.io/dpu: "1"
-EOF
-if $KUBECTL wait --for=condition=Ready pod/parity-a -n default --timeout=180s >/dev/null 2>&1; then
-  ok "pod parity-a Ready on openshift.io/dpu"
-else
-  bad "pod parity-a Ready on openshift.io/dpu"
-fi
+cleanup_extra_pods() {
+  $KUBECTL delete pod -n default -l opi.nvidia.com/parity-extra=true --wait=false >/dev/null 2>&1 || true
+}
+trap cleanup_extra_pods EXIT
 
-cat <<EOF | $KUBECTL apply -f - >/dev/null
-apiVersion: v1
-kind: Pod
-metadata:
-  name: parity-b
-  namespace: default
-  annotations:
-    k8s.v1.cni.cncf.io/networks: default-sriov-net
-spec:
-  containers:
-  - name: b
-    image: ${PING_IMAGE}
-    command: ["sleep", "3600"]
-    resources:
-      requests:
-        openshift.io/dpu: "1"
-      limits:
-        openshift.io/dpu: "1"
-EOF
-if $KUBECTL wait --for=condition=Ready pod/parity-b -n default --timeout=180s >/dev/null 2>&1; then
-  ok "pod parity-b Ready"
-else
-  bad "pod parity-b Ready"
-fi
+apply_host_dpu_pod parity-a
+wait_pod_ready parity-a || true
+apply_host_dpu_pod parity-b
+wait_pod_ready parity-b || true
 
 vf_before=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
-if [ "${vf_before:-0}" != "0" ]; then
-  ok "a host VF DPUServiceInterface exists ($vf_before)"
+vf_ready=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true -o jsonpath='{range .items[*]}{.status.phase}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>/dev/null || true)
+if [ "${vf_before:-0}" != "0" ] && printf '%s\n' "$vf_ready" | grep -Eqw 'Ready|True'; then
+  ok "a host VF DPUServiceInterface is Ready ($vf_before)"
 else
-  bad "a host VF DPUServiceInterface exists"
+  bad "a host VF DPUServiceInterface is Ready (count=${vf_before:-0})"
+fi
+
+ip_a=$(pod_iface_ip default parity-a net1 || true)
+ip_b=$(pod_iface_ip default parity-b net1 || true)
+echo "-- VF addresses --"
+echo "parity-a net1=${ip_a:-missing} parity-b net1=${ip_b:-missing}"
+if [ -n "$ip_a" ] && [ -n "$ip_b" ] && $KUBECTL exec -n default parity-b -- ping -c 1 -W 3 -I net1 "$ip_a" >/dev/null 2>&1; then
+  ok "parity-b reaches parity-a on net1 ($ip_a)"
+else
+  bad "parity-b reaches parity-a on net1 (${ip_a:-missing} from ${ip_b:-missing})"
 fi
 
 if $KUBECTL exec -n default parity-a -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null 2>&1; then
@@ -101,9 +73,41 @@ if $KUBECTL exec -n default parity-a -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null
 else
   bad "parity-a reaches $EXTERNAL_IP (spoof check, trust, link state, and max tx rate may be EPERM; record and continue)"
 fi
-echo "-- VF addresses (use these for pod-to-pod) --"
-$KUBECTL exec -n default parity-a -- ip -4 addr 2>/dev/null || true
-$KUBECTL exec -n default parity-b -- ip -4 addr 2>/dev/null || true
+
+node=$($KUBECTL get pod parity-a -n default -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)
+alloc=$($KUBECTL get node "$node" -o jsonpath='{.status.allocatable.openshift\.io/dpu}' 2>/dev/null || true)
+case "$alloc" in
+  ''|*[!0-9]*) bad "openshift.io/dpu allocatable on ${node:-unknown} (${alloc:-missing})"; alloc=0 ;;
+esac
+if [ "${alloc:-0}" -ge 2 ]; then
+  extra=$((alloc - 1))
+  n=1
+  while [ "$n" -le "$extra" ]; do
+    apply_host_dpu_pod "parity-extra-$n" 'opi.nvidia.com/parity-extra: "true"'
+    n=$((n + 1))
+  done
+  pending=0
+  i=0
+  while [ "$i" -lt 18 ]; do
+    pending=$($KUBECTL get pods -n default -l opi.nvidia.com/parity-extra=true --no-headers 2>/dev/null | awk '$3=="Pending"{c++} END{print c+0}')
+    [ "${pending:-0}" -ge 1 ] && break
+    sleep 5
+    i=$((i + 1))
+  done
+  a_ok=false
+  b_ok=false
+  $KUBECTL get pod parity-a -n default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True && a_ok=true
+  $KUBECTL get pod parity-b -n default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True && b_ok=true
+  dpu_phase=$($KUBECTL get dpu -n "$NS" -o jsonpath='{.items[0].status.phase}' 2>/dev/null || true)
+  if [ "${pending:-0}" -ge 1 ] && [ "$a_ok" = true ] && [ "$b_ok" = true ] && [ "$dpu_phase" = "Ready" ]; then
+    ok "one pod past ${alloc} VFs stays Pending; parity-a and parity-b stay Ready"
+  else
+    bad "one pod past ${alloc} VFs stays Pending (pending=${pending:-0}, parity-a=${a_ok}, parity-b=${b_ok}, dpu=${dpu_phase})"
+  fi
+  $KUBECTL delete pod -n default -l opi.nvidia.com/parity-extra=true --wait=true >/dev/null 2>&1 || true
+  sleep 5
+  vf_before=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+fi
 
 # Delete parity-b before VSP restart. dpu-daemon caches the BridgePort
 # gRPC dial from Init; after a VSP bounce that conn is dead and

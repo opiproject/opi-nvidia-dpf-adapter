@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Phase C lab checks (C7): SFC emits chart service and interfaces, no
-# empty-image pod, delete restores the default chain.
+# Phase C lab checks (C7): SFC emits the chart service, interfaces, and
+# stitched chain; host pods reach each other and the external address
+# while that chain has replaced the default; the function pod is reachable
+# and can ping out; delete restores the default chain. No empty-image pod
+# is created on the host cluster.
 #
 # Requires a card that is already DPF Ready. Does not reflash or delete a DPU.
+# CHART_REPO must be a chart that forwards between its two interfaces.
+# The default repository is a placeholder and the traffic checks fail on it.
+# TENANT_KUBECONFIG defaults to /tmp/dpu-cluster.kubeconfig.
 #
 # Optional:
 #   SFC_NAD=dpf-operator-system/mybrsfc-lab
@@ -22,6 +28,32 @@ echo "== lab-verify-sfc-chain (no BFB change, no DPU delete) =="
 require_ready_dpu || exit 1
 
 dpf_dpu=$(lab_dpf_dpu_name)
+TENANT_KUBECONFIG=${TENANT_KUBECONFIG:-/tmp/dpu-cluster.kubeconfig}
+
+cleanup_sfc() {
+  $KUBECTL delete servicefunctionchain parity-sfc -n default --wait=false >/dev/null 2>&1 || true
+  $KUBECTL delete pod parity-sfc-a parity-sfc-b -n default --wait=false >/dev/null 2>&1 || true
+}
+trap cleanup_sfc EXIT
+
+echo "== host pods for the chain =="
+apply_host_dpu_pod parity-sfc-a
+apply_host_dpu_pod parity-sfc-b
+wait_pod_ready parity-sfc-a || true
+wait_pod_ready parity-sfc-b || true
+i=0
+vf_n=0
+while [ "$i" -lt 12 ]; do
+  vf_n=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+  [ "${vf_n:-0}" -ge 2 ] && break
+  sleep 5
+  i=$((i + 1))
+done
+if [ "${vf_n:-0}" -ge 2 ]; then
+  ok "two host VF interfaces exist before the SFC ($vf_n)"
+else
+  bad "two host VF interfaces exist before the SFC ($vf_n)"
+fi
 
 echo "== service function chain =="
 cat <<EOF | $KUBECTL apply -f - >/dev/null
@@ -40,7 +72,13 @@ spec:
       name: ${CHART_NAME}
       version: ${CHART_VERSION}
 EOF
-sleep 5
+i=0
+while [ "$i" -lt 12 ]; do
+  $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1 && \
+    $KUBECTL get dpuservicechain parity-sfc -n default >/dev/null 2>&1 && break
+  sleep 5
+  i=$((i + 1))
+done
 if $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1; then
   ok "SFC emitted DPUService parity-fw"
 else
@@ -51,11 +89,58 @@ if $KUBECTL get dpuserviceinterface parity-fw-in -n default >/dev/null 2>&1 && $
 else
   bad "SFC emitted in and out interfaces"
 fi
-pods=$($KUBECTL get pods -A --no-headers 2>/dev/null | grep -c parity-fw || true)
-if [ "${pods:-0}" = "0" ]; then
-  ok "chart network function did not create an empty-image pod"
+if $KUBECTL get dpuservicechain parity-sfc -n default >/dev/null 2>&1; then
+  ok "SFC emitted chain parity-sfc"
 else
-  bad "chart network function created a pod"
+  bad "SFC emitted chain parity-sfc"
+fi
+if [ -z "$dpf_dpu" ]; then
+  bad "default chain yielded while the SFC is applied (no DPU name)"
+elif $KUBECTL get dpuservicechain "opi-default-$dpf_dpu" -n "$NS" >/dev/null 2>&1; then
+  bad "default chain yielded while the SFC is applied"
+else
+  ok "default chain yielded while the SFC is applied"
+fi
+
+named=$($KUBECTL get pods -A --no-headers 2>/dev/null | grep -c parity-fw || true)
+if [ "${named:-0}" = "0" ]; then
+  ok "chart network function did not create an empty-image pod on the host"
+else
+  bad "chart network function created a host pod (name matches=${named:-0})"
+fi
+
+ip_a=$(pod_iface_ip default parity-sfc-a net1 || true)
+ip_b=$(pod_iface_ip default parity-sfc-b net1 || true)
+if [ -n "$ip_a" ] && [ -n "$ip_b" ] && $KUBECTL exec -n default parity-sfc-b -- ping -c 1 -W 3 -I net1 "$ip_a" >/dev/null 2>&1; then
+  ok "pod reaches pod through the function ($ip_a)"
+else
+  bad "pod reaches pod through the function (${ip_a:-missing} from ${ip_b:-missing})"
+fi
+if $KUBECTL exec -n default parity-sfc-a -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null 2>&1; then
+  ok "pod reaches external through the function ($EXTERNAL_IP)"
+else
+  bad "pod reaches external through the function ($EXTERNAL_IP)"
+fi
+
+nf_pod=""
+nf_ns=""
+if [ -r "$TENANT_KUBECONFIG" ]; then
+  nf_pod=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l dpuservice.dpu.nvidia.com/name=parity-fw -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+  nf_ns=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l dpuservice.dpu.nvidia.com/name=parity-fw -o jsonpath='{.items[0].metadata.namespace}' 2>/dev/null || true)
+fi
+nf_ip=""
+if [ -n "$nf_pod" ]; then
+  nf_ip=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" exec -n "$nf_ns" "$nf_pod" -- ip -4 -o addr show dev net0 2>/dev/null | awk 'NR==1 { split($4, a, "/"); print a[1] }')
+fi
+if [ -n "$nf_ip" ] && $KUBECTL exec -n default parity-sfc-a -- ping -c 1 -W 3 -I net1 "$nf_ip" >/dev/null 2>&1; then
+  ok "pod reaches the function ($nf_ip)"
+else
+  bad "pod reaches the function (${nf_ip:-no function address}; tenant kubeconfig ${TENANT_KUBECONFIG})"
+fi
+if [ -n "$nf_pod" ] && $KUBECTL --kubeconfig="$TENANT_KUBECONFIG" exec -n "$nf_ns" "$nf_pod" -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null 2>&1; then
+  ok "function reaches external ($EXTERNAL_IP)"
+else
+  bad "function reaches external (${nf_pod:-no function pod})"
 fi
 
 $KUBECTL delete servicefunctionchain parity-sfc -n default --wait=true >/dev/null 2>&1 || true
@@ -70,6 +155,7 @@ if $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1; then
 else
   ok "SFC delete removed DPUService parity-fw"
 fi
+$KUBECTL delete pod parity-sfc-a parity-sfc-b -n default --wait=false >/dev/null 2>&1 || true
 
 echo "This script did not delete a DPF DPU and did not change a BFB."
 lab_verify_summary || exit 1
