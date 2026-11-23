@@ -1,5 +1,0 @@
-NAMESPACE             NAME                                  TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)                  AGE
-default               dpu-cluster-1-hbn                     ClusterIP   10.96.56.61   <none>        8765/TCP                 4h40m
-default               kubernetes                            ClusterIP   10.96.0.1     <none>        443/TCP                  7h53m
-dpf-operator-system   dpu-cluster-1-node-problem-detector   ClusterIP   10.96.187.2   <none>        20257/TCP                7h53m
-kube-system           kube-dns                              ClusterIP   10.96.0.10    <none>        53/UDP,53/TCP,9153/TCP   7h53m
