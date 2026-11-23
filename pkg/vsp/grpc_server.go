@@ -250,6 +250,18 @@ func (s *Server) Start(ctx context.Context) error {
 
 	s.Log.Info("serving vendor plugin", "socket", s.SocketPath)
 
+	if s.ServeDataPlane {
+		// Open the data-plane listener with the process, not on the first Init.
+		// The host daemon calls Init once and keeps its connection to the address
+		// Init returned. After a VSP restart that connection redials the same
+		// address, so the listener has to be back without a second Init. Ping
+		// stays Unavailable until the DPF DPU is Ready. If the listen fails here,
+		// Init tries again.
+		if _, _, err := s.ensureTCP(); err != nil {
+			s.Log.Error(err, "data-plane listener did not start; Init will retry")
+		}
+	}
+
 	go func() {
 		<-ctx.Done()
 		s.grpcServer.GracefulStop()
