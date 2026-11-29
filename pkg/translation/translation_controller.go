@@ -123,7 +123,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		log.Error(err, "mapping apply failed")
 		return ctrl.Result{}, err
 	}
-	r.overlayChain(ctx, src, emitted)
+	stitchRequeue := r.overlayChain(ctx, src, emitted)
 	pruneAllowed, err := mapping.ShouldPrune(r.Spec, src.Object)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -181,6 +181,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 
 	if err := r.mirrorStatus(ctx, src); err != nil {
 		return ctrl.Result{}, fmt.Errorf("mirror status: %w", err)
+	}
+	if stitchRequeue > 0 {
+		return ctrl.Result{RequeueAfter: stitchRequeue}, nil
 	}
 	return ctrl.Result{}, nil
 }
@@ -688,6 +691,15 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 	crd.SetGroupVersionKind(crdGVK())
 	b = b.Watches(cfg, handler.EnqueueRequestsFromMapFunc(r.enqueueIfLCMReady))
 	b = b.Watches(crd, handler.EnqueueRequestsFromMapFunc(r.enqueueIfTargetCRD))
+	// Host-VF / p0 interfaces are not owned by the SFC; watch them so
+	// overlayChain re-stitches when pods attach or the uplink appears.
+	if r.Spec.Metadata.Name == "servicefunctionchain" {
+		ifc := &unstructured.Unstructured{}
+		ifc.SetGroupVersionKind(schema.GroupVersionKind{
+			Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface",
+		})
+		b = b.Watches(ifc, handler.EnqueueRequestsFromMapFunc(r.enqueueSFCsForHostInterface))
+	}
 	return b.Complete(r)
 }
 

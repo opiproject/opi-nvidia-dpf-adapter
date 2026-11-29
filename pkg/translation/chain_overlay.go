@@ -18,28 +18,37 @@ package translation
 
 import (
 	"context"
+	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	"github.com/sknrao/opi-nvidia-dpf-adapter/pkg/dataplane"
 )
 
+// chainStitchRequeue is how long to wait when host VFs or p0 are not ready
+// for Stitch. The SFC mapping leaves a NF-only switch until then.
+const chainStitchRequeue = 15 * time.Second
+
 // overlayChain replaces the mapping's per-function switches with the
 // stitched graph when this cluster has one Ready DPU, its host VFs, and
 // p0. The same field owner writes the result. A stitch that is not ready
-// leaves the mapping switches in place.
-func (r *Reconciler) overlayChain(ctx context.Context, src *unstructured.Unstructured, emitted []*unstructured.Unstructured) {
+// leaves the mapping switches in place and returns a requeue delay.
+func (r *Reconciler) overlayChain(ctx context.Context, src *unstructured.Unstructured, emitted []*unstructured.Unstructured) time.Duration {
 	if r.Spec == nil || r.Spec.Metadata.Name != "servicefunctionchain" {
-		return
+		return 0
 	}
 	log := logf.FromContext(ctx)
 	dpu := r.chooseDPU(ctx, src)
 	if dpu == nil {
-		return
+		log.Info("chain stitch skipped", "reason", "no single Ready DPU")
+		return chainStitchRequeue
 	}
 	for _, obj := range emitted {
 		if obj.GetKind() != "DPUServiceInterface" {
@@ -55,20 +64,58 @@ func (r *Reconciler) overlayChain(ctx context.Context, src *unstructured.Unstruc
 		}
 	}
 	if chain == nil {
-		return
+		return 0
 	}
 	vfs, uplink, err := r.stitchPorts(ctx, dpu)
 	if err != nil {
 		log.Info("chain stitch skipped", "error", err.Error())
-		return
+		return chainStitchRequeue
 	}
-	switches, ok := dataplane.Stitch(vfs, chartFunctions(src), uplink)
+	fns := chartFunctions(src)
+	switches, ok := dataplane.Stitch(vfs, fns, uplink)
 	if !ok {
-		return
+		log.Info("chain stitch skipped",
+			"reason", "Stitch returned ok=false",
+			"hostVFs", len(vfs),
+			"functions", len(fns),
+			"uplinkLabels", len(uplink),
+			"dpu", dpu.GetName(),
+		)
+		return chainStitchRequeue
 	}
 	if err := unstructured.SetNestedSlice(chain.Object, switches, "spec", "template", "spec", "template", "spec", "switches"); err != nil {
 		log.Info("chain stitch skipped", "error", err.Error())
+		return chainStitchRequeue
 	}
+	log.Info("chain stitch applied", "hostVFs", len(vfs), "functions", len(fns), "switches", len(switches))
+	return 0
+}
+
+// enqueueSFCsForHostInterface requeues every ServiceFunctionChain when a
+// host-VF or p0 interface changes so overlayChain can stitch.
+func (r *Reconciler) enqueueSFCsForHostInterface(ctx context.Context, obj client.Object) []reconcile.Request {
+	if r.Spec == nil || r.Spec.Metadata.Name != "servicefunctionchain" {
+		return nil
+	}
+	labels := obj.GetLabels()
+	if labels["opi.nvidia.com/host-vf"] != "true" && labels["opi.nvidia.com/uplink"] != "p0" {
+		return nil
+	}
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(schema.GroupVersionKind{
+		Group: r.Spec.Source.Group, Version: r.Spec.Source.Version, Kind: r.Spec.Source.Kind + "List",
+	})
+	if err := r.List(ctx, list); err != nil {
+		return nil
+	}
+	out := make([]reconcile.Request, 0, len(list.Items))
+	for i := range list.Items {
+		item := &list.Items[i]
+		out = append(out, reconcile.Request{NamespacedName: types.NamespacedName{
+			Namespace: item.GetNamespace(), Name: item.GetName(),
+		}})
+	}
+	return out
 }
 
 // yieldDefaultChain removes opi-default-<dpu> after the service chain

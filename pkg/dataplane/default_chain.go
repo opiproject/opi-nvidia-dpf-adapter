@@ -252,8 +252,13 @@ func DefaultChain(namespace, dpu string, switches []any) *unstructured.Unstructu
 }
 
 // TemplateLabels reads the labels DPF copies onto the projected interface.
+// Prefer the nested DPF shape (spec.template.spec.template.metadata.labels);
+// fall back to the flatter spec.template.metadata.labels some writers use.
 func TemplateLabels(obj *unstructured.Unstructured) PortLabel {
 	raw, _, _ := unstructured.NestedStringMap(obj.Object, "spec", "template", "spec", "template", "metadata", "labels")
+	if len(raw) == 0 {
+		raw, _, _ = unstructured.NestedStringMap(obj.Object, "spec", "template", "metadata", "labels")
+	}
 	if len(raw) == 0 {
 		return nil
 	}

@@ -12,6 +12,7 @@
 #
 # Optional:
 #   SFC_NAD=dpf-operator-system/mybrsfc-lab
+#   SFC_NS=dpf-operator-system   # must match host VF / p0 namespace (default chain)
 #   CHART_REPO=oci://registry-1.docker.io/sknrao CHART_NAME=parity-fw CHART_VERSION=0.1.0
 #   (push first: REGISTRY=docker.io/sknrao make lab-push-parity-fw-chart)
 #
@@ -30,6 +31,10 @@ require_ready_dpu || exit 1
 
 dpf_dpu=$(lab_dpf_dpu_name)
 TENANT_KUBECONFIG=${TENANT_KUBECONFIG:-/tmp/dpu-cluster.kubeconfig}
+# Host VFs and p0 live in dpf-operator-system. An SFC in default emits its
+# DPUServiceChain there too, and DPF leaves ServiceChainSetReady=False
+# (L2 never programs). Keep the OPI SFC next to the default chain.
+SFC_NS=${SFC_NS:-$NS}
 
 # Multus on the DPU tenant resolves SFC_NAD there — not on the host API.
 # Host-only apply of mybrsfc-lab leaves the NF pod stuck ContainerCreating.
@@ -77,6 +82,7 @@ EOF
 }
 
 cleanup_sfc() {
+  $KUBECTL delete servicefunctionchain parity-sfc -n "$SFC_NS" --wait=false >/dev/null 2>&1 || true
   $KUBECTL delete servicefunctionchain parity-sfc -n default --wait=false >/dev/null 2>&1 || true
   $KUBECTL delete pod parity-sfc-a parity-sfc-b -n default --wait=false >/dev/null 2>&1 || true
 }
@@ -104,13 +110,13 @@ else
   bad "two host VF interfaces exist before the SFC ($vf_n)"
 fi
 
-echo "== service function chain =="
+echo "== service function chain (namespace ${SFC_NS}) =="
 cat <<EOF | $KUBECTL apply -f - >/dev/null
 apiVersion: config.openshift.io/v1
 kind: ServiceFunctionChain
 metadata:
   name: parity-sfc
-  namespace: default
+  namespace: ${SFC_NS}
   annotations:
     dpu.nvidia.com/sfc-nad: ${SFC_NAD}
 spec:
@@ -123,25 +129,63 @@ spec:
 EOF
 i=0
 while [ "$i" -lt 12 ]; do
-  $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1 && \
-    $KUBECTL get dpuservicechain parity-sfc -n default >/dev/null 2>&1 && break
+  $KUBECTL get dpuservice parity-fw -n "$SFC_NS" >/dev/null 2>&1 && \
+    $KUBECTL get dpuservicechain parity-sfc -n "$SFC_NS" >/dev/null 2>&1 && break
   sleep 5
   i=$((i + 1))
 done
-if $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1; then
+if $KUBECTL get dpuservice parity-fw -n "$SFC_NS" >/dev/null 2>&1; then
   ok "SFC emitted DPUService parity-fw"
 else
   bad "SFC emitted DPUService parity-fw"
 fi
-if $KUBECTL get dpuserviceinterface parity-fw-in -n default >/dev/null 2>&1 && $KUBECTL get dpuserviceinterface parity-fw-out -n default >/dev/null 2>&1; then
+if $KUBECTL get dpuserviceinterface parity-fw-in -n "$SFC_NS" >/dev/null 2>&1 && $KUBECTL get dpuserviceinterface parity-fw-out -n "$SFC_NS" >/dev/null 2>&1; then
   ok "SFC emitted in and out interfaces"
 else
   bad "SFC emitted in and out interfaces"
 fi
-if $KUBECTL get dpuservicechain parity-sfc -n default >/dev/null 2>&1; then
+if $KUBECTL get dpuservicechain parity-sfc -n "$SFC_NS" >/dev/null 2>&1; then
   ok "SFC emitted chain parity-sfc"
 else
   bad "SFC emitted chain parity-sfc"
+fi
+# Kick reconcile so overlayChain sees host VFs (pods were created first, but
+# the first translate can race before VF CRs exist / before the watch fires).
+$KUBECTL annotate servicefunctionchain parity-sfc -n "$SFC_NS" \
+  "opi.nvidia.com/stitch-kick=$(date +%s)" --overwrite >/dev/null 2>&1 || true
+i=0
+stitched=false
+while [ "$i" -lt 36 ]; do
+  switches=$($KUBECTL get dpuservicechain parity-sfc -n "$SFC_NS" \
+    -o jsonpath='{.spec.template.spec.template.spec.switches}' 2>/dev/null || true)
+  if printf '%s' "$switches" | grep -q 'opi.nvidia.com/host-vf'; then
+    stitched=true
+    break
+  fi
+  sleep 5
+  i=$((i + 1))
+done
+if [ "$stitched" = true ]; then
+  ok "chain stitched host VFs through the function"
+else
+  bad "chain stitched host VFs through the function (still NF-only switches)"
+fi
+# DPF must Ready the chain before L2 exists (default-ns chains stay Pending).
+i=0
+chain_ready=false
+while [ "$i" -lt 36 ]; do
+  if $KUBECTL get dpuservicechain parity-sfc -n "$SFC_NS" \
+      -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True; then
+    chain_ready=true
+    break
+  fi
+  sleep 5
+  i=$((i + 1))
+done
+if [ "$chain_ready" = true ]; then
+  ok "DPUServiceChain parity-sfc Ready"
+else
+  bad "DPUServiceChain parity-sfc Ready (ServiceChainSet still pending — wrong namespace?)"
 fi
 if [ -z "$dpf_dpu" ]; then
   bad "default chain yielded while the SFC is applied (no DPU name)"
@@ -163,7 +207,7 @@ echo "== wait for DPUService Ready + tenant NF pod =="
 i=0
 ds_ready=false
 while [ "$i" -lt 60 ]; do
-  if $KUBECTL get dpuservice parity-fw -n default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True; then
+  if $KUBECTL get dpuservice parity-fw -n "$SFC_NS" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True; then
     ds_ready=true
     break
   fi
@@ -221,7 +265,7 @@ if [ -n "$ip_a" ] && [ -n "$ip_b" ] && $KUBECTL exec -n default parity-sfc-b -- 
 else
   bad "pod reaches pod through the function (${ip_a:-missing} from ${ip_b:-missing})"
 fi
-if $KUBECTL exec -n default parity-sfc-a -- ping -c 1 -W 3 "$EXTERNAL_IP" >/dev/null 2>&1; then
+if $KUBECTL exec -n default parity-sfc-a -- ping -c 1 -W 3 -I net1 "$EXTERNAL_IP" >/dev/null 2>&1; then
   ok "pod reaches external through the function ($EXTERNAL_IP)"
 else
   bad "pod reaches external through the function ($EXTERNAL_IP)"
@@ -247,14 +291,27 @@ else
   bad "function reaches external (${nf_pod:-no function pod})"
 fi
 
-$KUBECTL delete servicefunctionchain parity-sfc -n default --wait=true >/dev/null 2>&1 || true
-sleep 5
+$KUBECTL delete servicefunctionchain parity-sfc -n "$SFC_NS" --wait=true >/dev/null 2>&1 || true
+i=0
+while [ "$i" -lt 36 ]; do
+  $KUBECTL get dpuservice parity-fw -n "$SFC_NS" >/dev/null 2>&1 || break
+  sleep 5
+  i=$((i + 1))
+done
+i=0
+while [ "$i" -lt 24 ]; do
+  if [ -n "$dpf_dpu" ] && $KUBECTL get dpuservicechain "opi-default-$dpf_dpu" -n "$NS" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 5
+  i=$((i + 1))
+done
 if [ -n "$dpf_dpu" ] && $KUBECTL get dpuservicechain "opi-default-$dpf_dpu" -n "$NS" >/dev/null 2>&1; then
   ok "default chain returned after the SFC was deleted"
 else
   bad "default chain returned after the SFC was deleted"
 fi
-if $KUBECTL get dpuservice parity-fw -n default >/dev/null 2>&1; then
+if $KUBECTL get dpuservice parity-fw -n "$SFC_NS" >/dev/null 2>&1; then
   bad "SFC delete removed DPUService parity-fw"
 else
   ok "SFC delete removed DPUService parity-fw"
