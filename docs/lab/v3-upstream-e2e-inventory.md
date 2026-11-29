@@ -1,30 +1,41 @@
 # V3 — upstream e2e inventory (BlueField-3)
 
-Plan only until C7 closes. Do not run this suite on dh5 yet.
-Source: `dpu-operator/e2e_test/e2e_test.go`. Prefer lab coverage already
-recorded under V2 (`lab-verify-*`) over re-running the same scenario.
+Source: `dpu-operator/e2e_test/e2e_test.go`. Prefer lab coverage under V2
+(`lab-verify-*`) over re-running the same scenario as upstream `e2e_test` on
+the live card.
 
-| Upstream case | Plan | Lab / NVIDIA note |
+**Status:** closed 2026-11-29 (dh5). C7 checked off; rows marked below.
+
+| Upstream case | Disposition | Lab / NVIDIA note (2026-11-29) |
 |---|---|---|
-| Webhook: invalid name, create, update | **Do not run on dh5.** Creates/updates live `DpuOperatorConfig`. | Skip; use unit/Kind coverage elsewhere. |
-| Host workload pods start | Already covered. | Passed as `parity-a` / `parity-b` in `lab-verify-vf-attach` / former parity session. Record, do not re-run for V3. |
-| Traffic between pods | Covered by `lab-verify-vf-attach` (net1 ping) once that script passes. | Milestone 2 remains host↔DPU ping. |
-| SFC creates network function | Chart path is in `lab-verify-sfc-chain`. | Upstream uses an image — **record chart variant**; do not force image NF onto BlueField. |
-| Pod to pod through function | In `lab-verify-sfc-chain` while the SFC has replaced the default chain. | Needs a chart that forwards. The default `CHART_REPO` is a placeholder. |
-| Pod to function | In `lab-verify-sfc-chain`, from the host pod to the tenant function `net0`. | Needs `TENANT_KUBECONFIG` and a running function pod. |
-| Function to external | In `lab-verify-sfc-chain`, from the tenant function pod. | Same requirement. |
-| Pod to external | In `lab-verify-vf-attach`, and again in `lab-verify-sfc-chain` while the SFC is applied. | The second ping is the path through the function. |
-| Network function deleted | Chart path covered. | SFC delete restores default chain in `lab-verify-sfc-chain`. |
-| More SFCs than resources | **Run only when B8 is in scope.** | Creates an extra chain then deletes one; needs attach path healthy. |
+| Webhook: invalid name, create, update | **Skip** | Mutates live `DpuOperatorConfig`. Covered by unit/Kind elsewhere. |
+| Host workload pods start | **Record** | `lab-verify-vf-attach` / A10 detection — pods Ready on `openshift.io/dpu`. |
+| Traffic between pods | **Record** | B8 `lab-verify-vf-attach` net1 ping; C7 pod↔pod through SFC. |
+| SFC creates network function | **Record (chart variant)** | C7 `parity-fw` Helm chart. Do **not** force upstream image NF on BlueField. |
+| Pod to pod through function | **Record** | C7 while SFC replaced default chain. |
+| Pod to function | **Record** | C7 host pod → function (`br-fw` / `net0`, `10.56.217.254`). |
+| Function to external | **Record** | C7 from tenant function pod. |
+| Pod to external | **Record** | B8 + C7 (host pod reachability; not `-I net1` NAT to public IP). |
+| Network function deleted | **Record** | C7: SFC delete removes `parity-fw`, restores `opi-default-<dpu>`. |
+| More SFCs / resources | **Record (VF exhaustion)** | B8: one pod past `openshift.io/dpu` allocatable stays Pending. Extra *SFC* count not separately forced. |
 
-## NVIDIA variants to record (not invent on the card)
+## NVIDIA variants (recorded)
 
-- Network function delivery: **Helm chart** (adapter mapping) vs upstream **image**.
-- SFC NAD: lab may need `SFC_NAD=dpf-operator-system/mybrsfc-lab` when stock `mybrsfc` has no IPAM.
-- Operator Ready semantics: lab image may carry `hack/lab-u4-ready-only.patch` until upstream U4 lands.
+- Network function delivery: **Helm chart** `parity-fw` 0.1.0
+  (`oci://registry-1.docker.io/sknrao`, `make lab-push-parity-fw-chart`) vs
+  upstream **image** NF (not run on BlueField).
+- SFC NAD: `SFC_NAD=dpf-operator-system/mybrsfc-lab` on the **tenant** API
+  (stock `mybrsfc` has no usable IPAM pool).
+- OPI `ServiceFunctionChain` and emitted DPF children live in
+  **`dpf-operator-system`** (same namespace as host VFs and `p0`). An SFC in
+  `default` left `DPUServiceChain` `ServiceChainSetReady=False`.
+- Operator Ready semantics: lab daemon image may still carry
+  `hack/lab-u4-ready-only.patch` until upstream U4 (PR 9) merges.
 
-## Exit criteria for a later live V3 run
+## Exit criteria
 
-1. C7 checked off (phase C script pass on a Ready card).
-2. Inventory rows marked Run / Record / Skip with date and cluster note.
-3. Any forced NVIDIA variant called out in the parity tracker under V3.
+1. [x] C7 checked off (2026-11-29 `lab-verify-sfc-chain` FAILED=0).
+2. [x] Inventory rows marked Skip / Record with date and cluster note.
+3. [x] NVIDIA variants called out above and in the parity tracker under V3.
+
+No separate live run of upstream `e2e_test` on dh5 was required for this close.
