@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -89,8 +90,25 @@ func TestWritableHelmSettingsUsesTmp(t *testing.T) {
 	if settings.RepositoryCache == "" || settings.RepositoryConfig == "" {
 		t.Fatalf("empty helm paths: %+v", settings)
 	}
+	if settings.RegistryConfig == "" {
+		t.Fatal("empty helm registry config path")
+	}
 	if _, err := os.Stat(settings.RepositoryCache); err != nil {
 		t.Fatalf("repository cache missing: %v", err)
+	}
+}
+
+func TestSDKHelmClientLoadChartOCISetsRegistryClient(t *testing.T) {
+	t.Setenv("HELM_CACHE_HOME", t.TempDir())
+	t.Setenv("HELM_CONFIG_HOME", t.TempDir())
+	helm := NewSDKHelmClient(nil, nil)
+	cfg := DefaultKamajiInstallConfig()
+	_, err := helm.loadChart(cfg)
+	if err == nil {
+		t.Fatal("expected remote OCI lookup to fail without a live registry")
+	}
+	if strings.Contains(err.Error(), "missing registry client") {
+		t.Fatalf("OCI locate must set a registry client, got %v", err)
 	}
 }
 

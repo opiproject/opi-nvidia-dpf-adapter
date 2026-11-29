@@ -28,6 +28,7 @@ import (
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/chart/loader"
 	"helm.sh/helm/v3/pkg/cli"
+	"helm.sh/helm/v3/pkg/registry"
 	"helm.sh/helm/v3/pkg/release"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/client-go/discovery"
@@ -305,6 +306,14 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 	if strings.HasPrefix(cfg.ChartRepo, "oci://") {
 		// OCI charts are located by the full oci:// reference (helm CLI style).
 		ref = cfg.ChartRepo
+		regClient, err := registry.NewClient(
+			registry.ClientOptWriter(os.Stderr),
+			registry.ClientOptCredentialsFile(settings.RegistryConfig),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("helm registry client: %w", err)
+		}
+		pathOpts.RegistryClient = regClient
 	} else {
 		pathOpts.RepoURL = cfg.ChartRepo
 	}
