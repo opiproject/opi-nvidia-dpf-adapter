@@ -18,7 +18,8 @@ serviceDaemonSet:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 1
-  labels: {}
+  labels:
+    dpuservice.dpu.nvidia.com/name: parity-fw
   annotations: {}
   nodeSelector: {}
   # Two SFs: mapping emits parity-fw-in (net0) and parity-fw-out (net1).

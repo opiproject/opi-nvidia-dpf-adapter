@@ -31,11 +31,59 @@ require_ready_dpu || exit 1
 dpf_dpu=$(lab_dpf_dpu_name)
 TENANT_KUBECONFIG=${TENANT_KUBECONFIG:-/tmp/dpu-cluster.kubeconfig}
 
+# Multus on the DPU tenant resolves SFC_NAD there — not on the host API.
+# Host-only apply of mybrsfc-lab leaves the NF pod stuck ContainerCreating.
+ensure_tenant_sfc_nad() {
+  local nad_ns nad_name
+  nad_ns=${SFC_NAD%%/*}
+  nad_name=${SFC_NAD#*/}
+  if [ -z "$nad_ns" ] || [ -z "$nad_name" ] || [ "$nad_ns" = "$SFC_NAD" ]; then
+    bad "SFC_NAD is namespace/name (got ${SFC_NAD})"
+    return 1
+  fi
+  if [ ! -r "$TENANT_KUBECONFIG" ]; then
+    bad "tenant kubeconfig readable ($TENANT_KUBECONFIG)"
+    return 1
+  fi
+  $KUBECTL --kubeconfig="$TENANT_KUBECONFIG" create namespace "$nad_ns" \
+    --dry-run=client -o yaml 2>/dev/null \
+    | $KUBECTL --kubeconfig="$TENANT_KUBECONFIG" apply -f - >/dev/null 2>&1 || true
+  cat <<EOF | $KUBECTL --kubeconfig="$TENANT_KUBECONFIG" apply -f - >/dev/null
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: ${nad_name}
+  namespace: ${nad_ns}
+  annotations:
+    k8s.v1.cni.cncf.io/resourceName: nvidia.com/bf_sf
+spec:
+  config: |
+    {
+      "cniVersion": "0.4.0",
+      "name": "${nad_name}",
+      "type": "ovs",
+      "mtu": 1500,
+      "bridge": "br-sfc",
+      "interface_type": "dpdk"
+    }
+EOF
+  if $KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get network-attachment-definitions.k8s.cni.cncf.io \
+      "$nad_name" -n "$nad_ns" >/dev/null 2>&1; then
+    ok "tenant SFC NAD ${nad_ns}/${nad_name}"
+    return 0
+  fi
+  bad "tenant SFC NAD ${nad_ns}/${nad_name}"
+  return 1
+}
+
 cleanup_sfc() {
   $KUBECTL delete servicefunctionchain parity-sfc -n default --wait=false >/dev/null 2>&1 || true
   $KUBECTL delete pod parity-sfc-a parity-sfc-b -n default --wait=false >/dev/null 2>&1 || true
 }
 trap cleanup_sfc EXIT
+
+echo "== tenant SFC NAD =="
+ensure_tenant_sfc_nad || true
 
 echo "== host pods for the chain =="
 apply_host_dpu_pod parity-sfc-a
@@ -110,6 +158,62 @@ else
   bad "chart network function created a host pod (name matches=${named:-0})"
 fi
 
+# DPF/Argo can take minutes after the DPUService object exists.
+echo "== wait for DPUService Ready + tenant NF pod =="
+i=0
+ds_ready=false
+while [ "$i" -lt 60 ]; do
+  if $KUBECTL get dpuservice parity-fw -n default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null | grep -q True; then
+    ds_ready=true
+    break
+  fi
+  sleep 5
+  i=$((i + 1))
+done
+if [ "$ds_ready" = true ]; then
+  ok "DPUService parity-fw Ready"
+else
+  bad "DPUService parity-fw Ready (still pending after wait)"
+fi
+
+lab_find_nf_pod() {
+  nf_pod=""
+  nf_ns=""
+  [ -r "$TENANT_KUBECONFIG" ] || return 0
+  # Prefer DPF label; fall back to chart app label / release name prefix.
+  for _sel in \
+      'dpuservice.dpu.nvidia.com/name=parity-fw' \
+      'app.kubernetes.io/name=parity-fw'; do
+    nf_pod=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l "$_sel" \
+      --field-selector=status.phase=Running \
+      -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+    nf_ns=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l "$_sel" \
+      --field-selector=status.phase=Running \
+      -o jsonpath='{.items[0].metadata.namespace}' 2>/dev/null || true)
+    [ -n "$nf_pod" ] && return 0
+  done
+  # Last resort: Argo release name on Kamaji clusters.
+  nf_pod=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A --no-headers 2>/dev/null \
+    | awk '/parity-fw/ && $4=="Running" {print $2; exit}')
+  nf_ns=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A --no-headers 2>/dev/null \
+    | awk '/parity-fw/ && $4=="Running" {print $1; exit}')
+}
+
+i=0
+nf_pod=""
+nf_ns=""
+while [ "$i" -lt 60 ]; do
+  lab_find_nf_pod
+  [ -n "$nf_pod" ] && break
+  sleep 5
+  i=$((i + 1))
+done
+if [ -n "$nf_pod" ]; then
+  ok "tenant NF pod Running ($nf_ns/$nf_pod)"
+else
+  bad "tenant NF pod Running (none found; check Argo app dpu-cluster-*-parity-fw)"
+fi
+
 ip_a=$(pod_iface_ip default parity-sfc-a net1 || true)
 ip_b=$(pod_iface_ip default parity-sfc-b net1 || true)
 if [ -n "$ip_a" ] && [ -n "$ip_b" ] && $KUBECTL exec -n default parity-sfc-b -- ping -c 1 -W 3 -I net1 "$ip_a" >/dev/null 2>&1; then
@@ -123,12 +227,6 @@ else
   bad "pod reaches external through the function ($EXTERNAL_IP)"
 fi
 
-nf_pod=""
-nf_ns=""
-if [ -r "$TENANT_KUBECONFIG" ]; then
-  nf_pod=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l dpuservice.dpu.nvidia.com/name=parity-fw -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
-  nf_ns=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" get pods -A -l dpuservice.dpu.nvidia.com/name=parity-fw -o jsonpath='{.items[0].metadata.namespace}' 2>/dev/null || true)
-fi
 nf_ip=""
 if [ -n "$nf_pod" ]; then
   # parity-fw puts labAddress on br-fw; fall back to net0 for older charts.
