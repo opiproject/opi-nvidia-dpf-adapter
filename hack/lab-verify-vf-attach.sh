@@ -117,8 +117,22 @@ if [ "${alloc:-0}" -ge 2 ]; then
     bad "one pod past ${alloc} VFs stays Pending (pending=${pending:-0}, parity-a=${a_ok}, parity-b=${b_ok}, dpu=${dpu_phase})"
   fi
   $KUBECTL delete pod -n default -l opi.nvidia.com/parity-extra=true --wait=true >/dev/null 2>&1 || true
-  sleep 5
-  vf_before=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+  # Extras can leave host-VF CRs briefly. Wait until only parity-a/b remain
+  # (count==2); otherwise VSP orphan GC on restart drops leftovers and the
+  # hold check falsely fails (e.g. 2 -> 1).
+  i=0
+  vf_before=0
+  while [ "$i" -lt 24 ]; do
+    vf_before=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+    [ "${vf_before:-0}" -eq 2 ] && break
+    sleep 5
+    i=$((i + 1))
+  done
+  if [ "${vf_before:-0}" -eq 2 ]; then
+    ok "host VF interfaces settled to parity-a and parity-b after extras deleted"
+  else
+    bad "host VF interfaces settled to parity-a and parity-b after extras deleted (count=${vf_before:-0})"
+  fi
 fi
 
 # Delete parity-b before VSP restart. dpu-daemon caches the BridgePort
@@ -126,9 +140,15 @@ fi
 # DeleteBridgePort errors are ignored → host-VF CR leak. (Proper fix:
 # reconnect-on-error in HostSideManager.)
 $KUBECTL delete pod parity-b -n default --wait=true >/dev/null 2>&1 || true
-sleep 5
-vf_left=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
-if [ "${vf_left:-0}" -lt "${vf_before:-0}" ]; then
+i=0
+vf_left=0
+while [ "$i" -lt 12 ]; do
+  vf_left=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
+  [ "${vf_left:-0}" -eq 1 ] && break
+  sleep 5
+  i=$((i + 1))
+done
+if [ "${vf_left:-0}" -lt "${vf_before:-0}" ] && [ "${vf_left:-0}" -eq 1 ]; then
   ok "deleting parity-b removed a host VF interface"
 else
   bad "deleting parity-b removed a host VF interface ($vf_before -> $vf_left)"
@@ -141,7 +161,7 @@ if [ -n "$vsp" ]; then
   $KUBECTL delete pod -n "$vsp_ns" "$vsp" --wait=true >/dev/null 2>&1 || true
   sleep 5
   held_after=$($KUBECTL get dpuserviceinterface -A -l opi.nvidia.com/host-vf=true --no-headers 2>/dev/null | wc -l | tr -d ' ')
-  if [ "$held_after" = "$held_before" ] && [ "${held_before:-0}" != "0" ]; then
+  if [ "$held_after" = "$held_before" ] && [ "${held_before:-0}" -eq 1 ]; then
     ok "VSP restart kept interfaces held by pods"
   else
     bad "VSP restart kept interfaces held by pods ($held_before -> $held_after)"

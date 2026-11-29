@@ -1,0 +1,8 @@
+apiVersion: v2
+name: parity-fw
+description: Lab SFC network function — bridge DPF-injected net0/net1 (C5/C7)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+annotations:
+  dpu.nvidia.com/doca-version: ">=2.9.0"

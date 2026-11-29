@@ -66,7 +66,7 @@ dh5 is the value this tree ships with.
 | Argo application namespaces | `argocd,dpf-operator-system` | The Helm set in `hack/lab-prepare-cluster.sh` |
 | Ping chart | `oci://registry-1.docker.io/sknrao`, chart `ping-sf`, `0.1.0` | `config/samples/lab-vf-sf-ping/07-ping-sf-dpuservice.yaml`. Milestone 2 only |
 | Ping addresses | host `10.10.10.2/24`, DPU `10.10.10.1/24` | `HOST_IP` and `DPU_IP` for `lab-milestone-02-ping` |
-| Parity chart | Placeholder repo until you set `CHART_REPO`, `CHART_NAME`, `CHART_VERSION` | `hack/lab-verify-parity.sh` |
+| Parity / C7 chart | `oci://registry-1.docker.io/sknrao`, chart `parity-fw`, `0.1.0` | `make lab-push-parity-fw-chart`; override `CHART_REPO` / `CHART_NAME` / `CHART_VERSION` on `lab-verify-sfc-chain` |
 | Ready-status patch | `hack/lab-u4-ready-only.patch` on the lab operator branch only | Not part of PR 7 or PR 8 |
 
 ## k3s only

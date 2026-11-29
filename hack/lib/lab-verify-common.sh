@@ -6,7 +6,9 @@ NS=${NS:-dpf-operator-system}
 SFC_NAD=${SFC_NAD:-dpf-operator-system/mybrsfc}
 PING_IMAGE=${PING_IMAGE:-registry.k8s.io/e2e-test-images/agnhost:2.45}
 EXTERNAL_IP=${EXTERNAL_IP:-1.1.1.1}
-CHART_REPO=${CHART_REPO:-https://example.invalid/charts}
+# Default matches make lab-push-parity-fw-chart with REGISTRY=docker.io/sknrao.
+# Override when the chart lives elsewhere. example.invalid is intentionally gone.
+CHART_REPO=${CHART_REPO:-oci://registry-1.docker.io/sknrao}
 CHART_NAME=${CHART_NAME:-parity-fw}
 CHART_VERSION=${CHART_VERSION:-0.1.0}
 ADAPTER_DIR=${ADAPTER_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}

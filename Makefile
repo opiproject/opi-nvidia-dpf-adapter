@@ -327,6 +327,10 @@ lab-spike-nvidia-dataplane: ## Lab: S1-S6 data-plane spike evidence (ACTIVE=1 ad
 lab-push-ping-sf-chart: ## Lab: helm package+push ping-sf chart (needs REGISTRY=docker.io/<user>).
 	bash ./hack/lab-push-ping-sf-chart.sh
 
+.PHONY: lab-push-parity-fw-chart
+lab-push-parity-fw-chart: ## Lab: helm package+push parity-fw chart for C7 (needs REGISTRY=docker.io/<user>).
+	bash ./hack/lab-push-parity-fw-chart.sh
+
 .PHONY: lab-strip-bf-kubelet-config
 lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
 	bash ./hack/lab-strip-bf-kubelet-config.sh

@@ -1,0 +1,29 @@
+image:
+  repository: nicolaka/netshoot
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Optional address on the lab bridge so C7 can ping the function on net0.
+# Leave empty to skip. Must be on the same L2 as host VF whereabouts when
+# the stitched chain puts host pods and the NF on one broadcast domain.
+labAddress: "10.56.217.254/24"
+
+podSecurityContext: {}
+
+securityContext:
+  privileged: true
+
+serviceDaemonSet:
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  labels: {}
+  annotations: {}
+  nodeSelector: {}
+  # Two SFs: mapping emits parity-fw-in (net0) and parity-fw-out (net1).
+  resources:
+    nvidia.com/bf_sf: "2"
+
+tolerations: []
+imagePullSecrets: []

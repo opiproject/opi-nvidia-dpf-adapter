@@ -12,7 +12,8 @@
 #
 # Optional:
 #   SFC_NAD=dpf-operator-system/mybrsfc-lab
-#   CHART_REPO=... CHART_NAME=parity-fw CHART_VERSION=0.1.0
+#   CHART_REPO=oci://registry-1.docker.io/sknrao CHART_NAME=parity-fw CHART_VERSION=0.1.0
+#   (push first: REGISTRY=docker.io/sknrao make lab-push-parity-fw-chart)
 #
 # Usage:
 #   KUBECTL=kubectl bash hack/lab-verify-sfc-chain.sh
@@ -130,7 +131,12 @@ if [ -r "$TENANT_KUBECONFIG" ]; then
 fi
 nf_ip=""
 if [ -n "$nf_pod" ]; then
-  nf_ip=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" exec -n "$nf_ns" "$nf_pod" -- ip -4 -o addr show dev net0 2>/dev/null | awk 'NR==1 { split($4, a, "/"); print a[1] }')
+  # parity-fw puts labAddress on br-fw; fall back to net0 for older charts.
+  for _dev in br-fw net0; do
+    nf_ip=$($KUBECTL --kubeconfig="$TENANT_KUBECONFIG" exec -n "$nf_ns" "$nf_pod" -- \
+      ip -4 -o addr show dev "$_dev" 2>/dev/null | awk 'NR==1 { split($4, a, "/"); print a[1] }')
+    [ -n "$nf_ip" ] && break
+  done
 fi
 if [ -n "$nf_ip" ] && $KUBECTL exec -n default parity-sfc-a -- ping -c 1 -W 3 -I net1 "$nf_ip" >/dev/null 2>&1; then
   ok "pod reaches the function ($nf_ip)"

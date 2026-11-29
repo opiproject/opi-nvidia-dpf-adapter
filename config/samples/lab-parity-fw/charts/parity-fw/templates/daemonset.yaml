@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "parity-fw.fullname" . }}
+  labels:
+    {{- include "parity-fw.labels" . | nindent 4 }}
+    {{- with .Values.serviceDaemonSet.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    {{- with .Values.serviceDaemonSet.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  {{- with .Values.serviceDaemonSet.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "parity-fw.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- with .Values.serviceDaemonSet.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "parity-fw.selectorLabels" . | nindent 8 }}
+        {{- with .Values.serviceDaemonSet.labels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- if not (empty .Values.serviceDaemonSet.nodeSelector) }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            {{- toYaml .Values.serviceDaemonSet.nodeSelector | nindent 12 }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: net
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              # DPF injects net0 (in) and net1 (out). Bridge them so the
+              # stitched SFC can forward host VF traffic through the NF.
+              for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                ip link show net0 >/dev/null 2>&1 && ip link show net1 >/dev/null 2>&1 && break
+                sleep 2
+              done
+              ip link set net0 up || true
+              ip link set net1 up || true
+              ip link add name br-fw type bridge 2>/dev/null || true
+              ip link set net0 master br-fw || true
+              ip link set net1 master br-fw || true
+              ip link set br-fw up || true
+              {{- if .Values.labAddress }}
+              # C7 pings the function via net0; address the bridge so that
+              # check has a target. Prefer br-fw; fall back to net0.
+              ip addr replace {{ .Values.labAddress }} dev br-fw 2>/dev/null \
+                || ip addr replace {{ .Values.labAddress }} dev net0 || true
+              {{- end }}
+              exec sleep infinity
+          {{- with .Values.serviceDaemonSet.resources }}
+          resources:
+            limits:
+              {{- toYaml . | nindent 14 }}
+            requests:
+              {{- toYaml . | nindent 14 }}
+          {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
