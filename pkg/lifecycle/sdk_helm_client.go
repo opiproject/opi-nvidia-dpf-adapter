@@ -301,7 +301,10 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 	if err != nil {
 		return nil, err
 	}
-	pathOpts := action.ChartPathOptions{Version: cfg.ChartVersion}
+	// Helm v3 keeps registryClient unexported on ChartPathOptions; Install
+	// exposes SetRegistryClient, which is required for oci:// LocateChart.
+	pathClient := action.NewInstall(&action.Configuration{})
+	pathClient.Version = cfg.ChartVersion
 	ref := cfg.ChartName
 	if strings.HasPrefix(cfg.ChartRepo, "oci://") {
 		// OCI charts are located by the full oci:// reference (helm CLI style).
@@ -313,11 +316,11 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 		if err != nil {
 			return nil, fmt.Errorf("helm registry client: %w", err)
 		}
-		pathOpts.RegistryClient = regClient
+		pathClient.SetRegistryClient(regClient)
 	} else {
-		pathOpts.RepoURL = cfg.ChartRepo
+		pathClient.RepoURL = cfg.ChartRepo
 	}
-	chartPath, err := pathOpts.LocateChart(ref, settings)
+	chartPath, err := pathClient.ChartPathOptions.LocateChart(ref, settings)
 	if err != nil {
 		return nil, err
 	}
