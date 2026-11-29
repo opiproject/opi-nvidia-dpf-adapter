@@ -106,13 +106,17 @@ func TestSDKHelmClientLoadChartOCISetsRegistryClient(t *testing.T) {
 	if !strings.HasPrefix(cfg.ChartRepo, "oci://") {
 		t.Fatalf("kamaji pin must stay OCI, got %q", cfg.ChartRepo)
 	}
-	_, err := helm.loadChart(cfg)
-	if err == nil {
-		t.Fatal("expected remote OCI lookup to fail without network / chart access")
+	ch, err := helm.loadChart(cfg)
+	if err != nil {
+		// Offline / blocked registry is OK; Helm's nil-client path is not.
+		if strings.Contains(err.Error(), "missing registry client") {
+			t.Fatalf("OCI load must construct a registry client, got %v", err)
+		}
+		t.Logf("OCI load failed without registry-client bug (acceptable offline): %v", err)
+		return
 	}
-	// The whole point of downloadOCIChart: never hit Helm's nil-client path.
-	if strings.Contains(err.Error(), "missing registry client") {
-		t.Fatalf("OCI load must construct a registry client, got %v", err)
+	if ch.Metadata.Name != cfg.ChartName {
+		t.Fatalf("chart name %q, want %q", ch.Metadata.Name, cfg.ChartName)
 	}
 }
 
@@ -139,12 +143,16 @@ func TestDownloadOCIChartRequiresRegistryClientPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = downloadOCIChart("oci://ghcr.io/nvidia/charts/kamaji", "1.4.0", settings)
-	if err == nil {
-		t.Fatal("expected download to fail in unit test environment")
+	saved, err := downloadOCIChart("oci://ghcr.io/nvidia/charts/kamaji", "1.4.0", settings)
+	if err != nil {
+		if strings.Contains(err.Error(), "missing registry client") {
+			t.Fatalf("downloadOCIChart must not omit RegistryClient, got %v", err)
+		}
+		t.Logf("OCI download failed without registry-client bug (acceptable offline): %v", err)
+		return
 	}
-	if strings.Contains(err.Error(), "missing registry client") {
-		t.Fatalf("downloadOCIChart must not omit RegistryClient, got %v", err)
+	if strings.TrimSpace(saved) == "" {
+		t.Fatal("empty chart path from successful OCI download")
 	}
 }
 
