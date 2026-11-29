@@ -55,6 +55,13 @@ echo "OK Hub ${IMG}"
 make deploy IMG="${IMG}"
 "$KUBECTL" -n opi-nvidia-dpf-adapter-system rollout status \
   deploy/opi-nvidia-dpf-adapter-controller-manager --timeout=300s
+# dpu-operator deploy recreates OPI CRDs (including VendorProvider). If the
+# adapter started while those CRDs were absent, initial VP ensure can no-op.
+# Bounce once here so VP registration always runs after CRDs exist.
+"$KUBECTL" -n opi-nvidia-dpf-adapter-system rollout restart \
+  deploy/opi-nvidia-dpf-adapter-controller-manager
+"$KUBECTL" -n opi-nvidia-dpf-adapter-system rollout status \
+  deploy/opi-nvidia-dpf-adapter-controller-manager --timeout=300s
 "$KUBECTL" get nodefeaturerule opi-nvidia-bluefield-profile >/dev/null
 
 log "===== 3) DpuOperatorConfig (LCM → DPF) ====="
