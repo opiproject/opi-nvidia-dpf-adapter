@@ -39,6 +39,18 @@ else
   bad "dpu-cni is installed — dpu-daemon copies it into the host CNI dir when it starts; check its logs (kubectl -n openshift-dpu-operator logs -l app=dpu-daemon) and that Multus reads that dir"
 fi
 
+# dpu-cni applies spoofchk, trust, link_state, min_tx_rate, and max_tx_rate only
+# when the NAD sets them. The mlx5 VF refuses all five (Operation not permitted),
+# so the attach NAD must leave them unset. See docs/configuration.md.
+nad_cfg=$($KUBECTL get network-attachment-definitions.k8s.cni.cncf.io default-sriov-net -n default -o jsonpath='{.spec.config}' 2>/dev/null || true)
+if [ -z "$nad_cfg" ]; then
+  bad "default-sriov-net exists and has a config"
+elif printf '%s' "$nad_cfg" | grep -Eq '"(spoofchk|trust|link_state|min_tx_rate|max_tx_rate)"'; then
+  bad "default-sriov-net leaves spoofchk, trust, link_state, min_tx_rate, and max_tx_rate unset (the mlx5 VF refuses them)"
+else
+  ok "default-sriov-net leaves spoofchk, trust, link_state, min_tx_rate, and max_tx_rate unset"
+fi
+
 echo "== pod attach (dpu-daemon installs dpu-cni; the check above must pass first) =="
 cleanup_extra_pods() {
   $KUBECTL delete pod -n default -l opi.nvidia.com/parity-extra=true --wait=false >/dev/null 2>&1 || true

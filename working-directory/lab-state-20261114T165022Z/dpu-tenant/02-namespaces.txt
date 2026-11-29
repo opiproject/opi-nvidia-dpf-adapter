@@ -1,6 +1,0 @@
-NAME                  STATUS   AGE
-default               Active   7h53m
-dpf-operator-system   Active   7h53m
-kube-node-lease       Active   7h53m
-kube-public           Active   7h53m
-kube-system           Active   7h53m

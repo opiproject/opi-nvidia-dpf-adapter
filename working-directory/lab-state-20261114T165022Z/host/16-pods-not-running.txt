@@ -1,4 +1,0 @@
-NAMESPACE     NAME                             READY   STATUS      RESTARTS        AGE
-kube-system   helm-install-multus-728sp        0/1     Completed   0               169m
-kube-system   helm-install-traefik-crd-h6sl6   0/1     Completed   0               2d10h
-kube-system   helm-install-traefik-pxf44       0/1     Completed   2 (2d10h ago)   2d10h

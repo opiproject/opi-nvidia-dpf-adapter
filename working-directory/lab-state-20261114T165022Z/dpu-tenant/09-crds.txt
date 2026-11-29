@@ -1,8 +1,0 @@
-NAME                                             CREATED AT
-cidrpools.nv-ipam.nvidia.com                     2026-11-14T08:57:06Z
-ippools.nv-ipam.nvidia.com                       2026-11-14T08:57:06Z
-network-attachment-definitions.k8s.cni.cncf.io   2026-11-14T08:57:05Z
-servicechains.svc.dpu.nvidia.com                 2026-11-14T08:57:07Z
-servicechainsets.svc.dpu.nvidia.com              2026-11-14T08:57:07Z
-serviceinterfaces.svc.dpu.nvidia.com             2026-11-14T08:57:07Z
-serviceinterfacesets.svc.dpu.nvidia.com          2026-11-14T08:57:07Z

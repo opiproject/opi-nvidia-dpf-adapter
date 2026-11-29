@@ -29,6 +29,24 @@ DPUCluster reports Ready and the DPUFlavor exists. On the lab overlay those
 are `dpu-cluster-1` and `dpf-lab-ovs-flavor` in `dpf-operator-system`. Label
 the node by hand only when NFD is not installed.
 
+## Not supported on BlueField-3
+
+These VF attributes cannot be set on a BlueField-3 host VF. The mlx5 driver
+returns `Operation not permitted` for each. `dpu-cni` applies one only when the
+attach NAD sets it, so leave all of them unset in `default-sriov-net`, and in any
+NAD that attaches to an `openshift.io/dpu` device:
+
+| NAD option | Result on BlueField-3 |
+|---|---|
+| `spoofchk` | Not permitted |
+| `trust` | Not permitted |
+| `link_state` | Not permitted |
+| `min_tx_rate` | Not permitted |
+| `max_tx_rate` | Not permitted |
+
+The default `default-sriov-net` sets none of these. A VF MAC and `vlan` 0 are
+accepted. `make lab-verify-vf-attach` fails if the NAD sets any of the five.
+
 ## Lab-specific
 
 Change these for another host, another registry, or another OOB network.
