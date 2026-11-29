@@ -103,12 +103,48 @@ func TestSDKHelmClientLoadChartOCISetsRegistryClient(t *testing.T) {
 	t.Setenv("HELM_CONFIG_HOME", t.TempDir())
 	helm := NewSDKHelmClient(nil, nil)
 	cfg := DefaultKamajiInstallConfig()
+	if !strings.HasPrefix(cfg.ChartRepo, "oci://") {
+		t.Fatalf("kamaji pin must stay OCI, got %q", cfg.ChartRepo)
+	}
 	_, err := helm.loadChart(cfg)
 	if err == nil {
-		t.Fatal("expected remote OCI lookup to fail without a live registry")
+		t.Fatal("expected remote OCI lookup to fail without network / chart access")
+	}
+	// The whole point of downloadOCIChart: never hit Helm's nil-client path.
+	if strings.Contains(err.Error(), "missing registry client") {
+		t.Fatalf("OCI load must construct a registry client, got %v", err)
+	}
+}
+
+func TestNewHelmRegistryClient(t *testing.T) {
+	t.Setenv("HELM_CACHE_HOME", t.TempDir())
+	t.Setenv("HELM_CONFIG_HOME", t.TempDir())
+	settings, err := writableHelmSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := newHelmRegistryClient(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client == nil {
+		t.Fatal("nil registry client")
+	}
+}
+
+func TestDownloadOCIChartRequiresRegistryClientPath(t *testing.T) {
+	t.Setenv("HELM_CACHE_HOME", t.TempDir())
+	t.Setenv("HELM_CONFIG_HOME", t.TempDir())
+	settings, err := writableHelmSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = downloadOCIChart("oci://ghcr.io/nvidia/charts/kamaji", "1.4.0", settings)
+	if err == nil {
+		t.Fatal("expected download to fail in unit test environment")
 	}
 	if strings.Contains(err.Error(), "missing registry client") {
-		t.Fatalf("OCI locate must set a registry client, got %v", err)
+		t.Fatalf("downloadOCIChart must not omit RegistryClient, got %v", err)
 	}
 }
 

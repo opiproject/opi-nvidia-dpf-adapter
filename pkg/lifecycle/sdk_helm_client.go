@@ -28,6 +28,8 @@ import (
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/chart/loader"
 	"helm.sh/helm/v3/pkg/cli"
+	"helm.sh/helm/v3/pkg/downloader"
+	"helm.sh/helm/v3/pkg/getter"
 	"helm.sh/helm/v3/pkg/registry"
 	"helm.sh/helm/v3/pkg/release"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -301,26 +303,19 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Helm v3 keeps registryClient unexported on ChartPathOptions; Install
-	// exposes SetRegistryClient, which is required for oci:// LocateChart.
-	pathClient := action.NewInstall(&action.Configuration{})
-	pathClient.Version = cfg.ChartVersion
-	ref := cfg.ChartName
-	if strings.HasPrefix(cfg.ChartRepo, "oci://") {
-		// OCI charts are located by the full oci:// reference (helm CLI style).
-		ref = cfg.ChartRepo
-		regClient, err := registry.NewClient(
-			registry.ClientOptWriter(os.Stderr),
-			registry.ClientOptCredentialsFile(settings.RegistryConfig),
-		)
-		if err != nil {
-			return nil, fmt.Errorf("helm registry client: %w", err)
-		}
-		pathClient.SetRegistryClient(regClient)
+	var chartPath string
+	if registry.IsOCI(cfg.ChartRepo) {
+		// Use ChartDownloader with an exported RegistryClient. Do not use
+		// action.ChartPathOptions.LocateChart alone: its registryClient field
+		// is unexported in helm v3.18 and is easy to leave nil ("missing
+		// registry client"). This matches helm pull's OCI path (pkg/action/pull.go).
+		chartPath, err = downloadOCIChart(cfg.ChartRepo, cfg.ChartVersion, settings)
 	} else {
+		pathClient := action.NewInstall(&action.Configuration{})
+		pathClient.Version = cfg.ChartVersion
 		pathClient.RepoURL = cfg.ChartRepo
+		chartPath, err = pathClient.LocateChart(cfg.ChartName, settings)
 	}
-	chartPath, err := pathClient.ChartPathOptions.LocateChart(ref, settings)
 	if err != nil {
 		return nil, err
 	}
@@ -332,6 +327,46 @@ func (s *SDKHelmClient) loadChart(cfg InstallConfig) (*chart.Chart, error) {
 		return nil, fmt.Errorf("resolved chart name %q, want %q", ch.Metadata.Name, cfg.ChartName)
 	}
 	return ch, nil
+}
+
+func downloadOCIChart(repo, version string, settings *cli.EnvSettings) (string, error) {
+	regClient, err := newHelmRegistryClient(settings)
+	if err != nil {
+		return "", err
+	}
+	dest := filepath.Join(settings.RepositoryCache, "oci-charts")
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		return "", fmt.Errorf("oci chart cache %s: %w", dest, err)
+	}
+	dl := downloader.ChartDownloader{
+		Out:     os.Stderr,
+		Verify:  downloader.VerifyNever,
+		Getters: getter.All(settings),
+		Options: []getter.Option{
+			getter.WithRegistryClient(regClient),
+		},
+		RegistryClient:   regClient,
+		RepositoryConfig: settings.RepositoryConfig,
+		RepositoryCache:  settings.RepositoryCache,
+	}
+	saved, _, err := dl.DownloadTo(repo, version, dest)
+	if err != nil {
+		return "", err
+	}
+	return saved, nil
+}
+
+func newHelmRegistryClient(settings *cli.EnvSettings) (*registry.Client, error) {
+	regClient, err := registry.NewClient(
+		registry.ClientOptDebug(settings.Debug),
+		registry.ClientOptEnableCache(true),
+		registry.ClientOptWriter(os.Stderr),
+		registry.ClientOptCredentialsFile(settings.RegistryConfig),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("helm registry client: %w", err)
+	}
+	return regClient, nil
 }
 
 // writableHelmSettings points Helm cache/config at /tmp so LocateChart works
