@@ -99,7 +99,9 @@ verify-api: ## Fail if mappings write fields the pinned CRDs do not have, or a B
 
 .PHONY: manifests
 manifests: generate-rbac controller-gen ## Generate WebhookConfiguration, ClusterRole and CustomResourceDefinition objects.
-	"$(CONTROLLER_GEN)" rbac:roleName=manager-role crd webhook $(CONTROLLER_GEN_PATH_FLAGS) output:crd:artifacts:config=config/crd/bases
+	"$(CONTROLLER_GEN)" rbac:roleName=manager-role crd webhook $(CONTROLLER_GEN_PATH_FLAGS) \
+		output:crd:artifacts:config=config/crd/bases \
+		output:rbac:dir=config/rbac
 
 .PHONY: generate
 generate: controller-gen ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.

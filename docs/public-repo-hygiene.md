@@ -2,15 +2,17 @@
 
 This repository is public. Do not commit:
 
-- Lab / site IP addresses or OOB endpoints
 - SSH key names or credentials
 - Real BlueField serial numbers
+- Personal workstation hostnames
+
+Reference lab topology IPs documented in [github.com/opiproject/lab](https://github.com/opiproject/lab) (OOB VIP, ping nets, etc.) are allowed in docs and scripts.
 
 ## Enforcement
 
 | Mechanism | What it does |
 |-----------|----------------|
-| `scripts/check-no-private-data.sh` | `git grep` denylist (subnets, key-name patterns, known serials) |
+| `scripts/check-no-private-data.sh` | `git grep` denylist (key-name patterns, known serials, personal hostnames) |
 | `make check-no-private-data` | Runs that script |
 | `make lint` | Depends on `check-no-private-data` |
 | `.github/workflows/lint.yml` | Runs `make check-no-private-data` on every push/PR, then full lint |

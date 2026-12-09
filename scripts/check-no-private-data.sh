@@ -16,9 +16,10 @@ set -euo pipefail
 self='scripts/check-no-private-data.sh'
 
 # Each entry: <description>|<extended regex>
+#
+# Lab IPs from github.com/opiproject/lab (OOB VIP, ping nets, etc.) are public
+# reference topology — do not denylist RFC1918/link-local address literals.
 patterns=(
-  'lab subnet address|(^|[^0-9.])(172\.2[0-9]|10\.7\.8)\.[0-9]{1,3}\.[0-9]{1,3}'
-  'link-local address|(^|[^0-9.])169\.254\.[0-9]{1,3}\.[0-9]{1,3}'
   'lab SSH key name|[A-Za-z0-9_-]*_lab_key'
   'personal workstation hostname|Kartikeys?-MacBook'
   'real NVIDIA card serial|MT25066004A1'

@@ -88,8 +88,8 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to create "+dpfNamespace)
 
-		By("deploying the controller-manager and mock VSP")
-		cmd = exec.Command("make", "deploy", fmt.Sprintf("IMG=%s", managerImage))
+		By("deploying the controller-manager and mock VSP (kind profile: no NFD CRDs)")
+		cmd = exec.Command("make", "deploy", "DEPLOY_PROFILE=kind", fmt.Sprintf("IMG=%s", managerImage))
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to deploy the controller-manager")
 	})
@@ -108,7 +108,7 @@ var _ = Describe("Manager", Ordered, func() {
 		_, _ = utils.Run(cmd)
 
 		By("undeploying the controller-manager and mock VSP")
-		cmd = exec.Command("make", "undeploy")
+		cmd = exec.Command("make", "undeploy", "DEPLOY_PROFILE=kind")
 		_, _ = utils.Run(cmd)
 
 		By("uninstalling OPI and DPF CRDs")

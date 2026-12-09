@@ -82,6 +82,7 @@ rules:
   - dataprocessingunits/status
   - dpuoperatorconfigs/status
   - servicefunctionchains/status
+  - vendorproviders/status
   verbs:
   - get
   - patch
@@ -106,14 +107,6 @@ rules:
   - patch
   - update
   - watch
-- apiGroups:
-  - config.openshift.io
-  resources:
-  - vendorproviders/status
-  verbs:
-  - get
-  - patch
-  - update
 - apiGroups:
   - operator.dpu.nvidia.com
   resources:
