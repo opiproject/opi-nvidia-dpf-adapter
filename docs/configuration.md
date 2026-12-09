@@ -3,7 +3,9 @@
 What stays the same on every BlueField-3 install, and what you change before
 `make platform-prepare` on a machine that is not dh5.
 
-The commands are in [user-guide-milestones.md](user-guide-milestones.md).
+Developer steps, scripts, and the full parameter list:
+[developer-workflow.md](developer-workflow.md).
+dh5 paste runbook: [user-guide-milestones.md](user-guide-milestones.md).
 
 ## Generic
 
@@ -76,7 +78,7 @@ dh5 is k3s. These are not required on a cluster whose CNI bin directory is
 
 | What | Why | Where |
 |---|---|---|
-| Multus via the rke2-multus HelmChart | A thick Multus primary under `/etc/cni/net.d` made the node NotReady | `scripts/platform/fix-multus-k3s.sh`, [lab/lab-multus-k3s.md](lab/lab-multus-k3s.md) |
+| Multus via the rke2-multus HelmChart | A thick Multus primary under `/etc/cni/net.d` made the node NotReady | `scripts/platform/fix-multus-k3s.sh`, [hardware/multus-k3s.md](hardware/multus-k3s.md) |
 | whereabouts `v0.9.4` in `/opt/cni/bin` and `/var/lib/rancher/k3s/data/cni` | `default-sriov-net` uses whereabouts. k3s Multus reads the data dir | `scripts/platform/install-whereabouts.sh` |
 | `dpu-daemon` `runAsUser: 0` | The image is uid 65532 and cannot write `dpu-cni` into a root-owned `/opt/cni/bin` | `scripts/platform/patch-dpu-daemon.sh` |
 | Extra hostPath mounts of `/opt/cni` and the k3s CNI dir | The daemon runs IPAM with `CNI_PATH=/opt/cni/bin`, but the stock mount is host `/opt/cni` at `/var/lib/cni` | Same script |

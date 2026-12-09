@@ -1,10 +1,18 @@
 # Image URL to use all building/pushing image targets (local/dev default).
 IMG ?= controller:latest
 
-# Public release coordinates (make release / release-image / release-manifests).
-# Override any of these; IMG wins when set explicitly on the command line for release targets.
+# Registry used for developer (test) images and for public release.
+# Developers usually override: REGISTRY=docker.io/<user>
 REGISTRY ?= quay.io/opi
 IMAGE_NAME ?= nvidia-dpf-adapter
+
+# Developer / hardware-test image (not a public release). Build+push before bring-up.
+# DEV_IMAGE_NAME defaults to the repo-style name used on personal registries.
+DEV_TAG ?= dev
+DEV_IMAGE_NAME ?= opi-nvidia-dpf-adapter
+DEV_IMG ?= $(REGISTRY)/$(DEV_IMAGE_NAME):$(DEV_TAG)
+
+# Public release coordinates (make release / release-image / release-manifests).
 VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo latest)
 RELEASE_IMG ?= $(REGISTRY)/$(IMAGE_NAME):$(VERSION)
 # release-* uses RELEASE_IMG unless the caller set IMG to a non-default value.
@@ -290,6 +298,25 @@ platform-prepare: ## Root on host: cert-manager, Argo, NFD, br-dpu, Multus, wher
 .PHONY: platform-fix-multus
 platform-fix-multus: ## Multus on k3s via rke2-multus HelmChart (see docs/hardware/multus-k3s.md).
 	bash ./scripts/platform/fix-multus-k3s.sh
+
+##@ Adapter (developer)
+
+# Build and publish a test image to your registry, then deploy it to the cluster.
+# This is NOT make release (Quay / versioned public publish). Docs: docs/developer-workflow.md
+.PHONY: adapter-build-push
+adapter-build-push: ## Build+push adapter test image (REGISTRY + DEV_TAG, or IMG=...).
+	@img="$(if $(filter controller:latest,$(IMG)),$(DEV_IMG),$(IMG))"; \
+	echo "Building and pushing $${img}"; \
+	$(MAKE) docker-build docker-push IMG="$${img}"
+
+.PHONY: adapter-deploy
+adapter-deploy: ## Deploy adapter from IMG (default DEV_IMG). Hardware VSP profile.
+	@img="$(if $(filter controller:latest,$(IMG)),$(DEV_IMG),$(IMG))"; \
+	echo "Deploying $${img}"; \
+	$(MAKE) deploy IMG="$${img}"
+
+.PHONY: adapter-build-deploy
+adapter-build-deploy: adapter-build-push adapter-deploy ## Build+push test image, then deploy (before hardware-bringup).
 
 ##@ Bring-up
 

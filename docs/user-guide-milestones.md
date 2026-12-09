@@ -1,9 +1,18 @@
 # Fresh hardware bring-up
 
+**Developers only** (not end users of dpu-operator). Prefer the ordered
+overview in [developer-workflow.md](developer-workflow.md); this page is the
+dh5 paste runbook.
+
 Run this on dh5, as root, from `~/opi-nvidia-dpf-adapter`.
 Images go to `docker.io/sknrao`. Operator images are tagged `:dev`.
 The adapter image is `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e`.
-Another lab: change the values in [configuration.md](configuration.md) first.
+Another site: change the values in [configuration.md](configuration.md) first.
+
+Before milestone 1, explicitly build and push the adapter test image when
+you are iterating on this repo (`make adapter-build-push` / step 3 in the
+developer workflow). `hardware-bringup` can also build it if Hub lacks the
+tag; do not rely on that when you need a known fresh digest.
 
 ## What this run covers
 

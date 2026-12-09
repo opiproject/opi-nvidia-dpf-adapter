@@ -4,6 +4,13 @@ Companion operator that translates OPI cluster objects into NVIDIA DPF
 objects. NVIDIA-specific code lives **here**, not in-tree in
 [`opiproject/dpu-operator`](https://github.com/opiproject/dpu-operator).
 
+## Who this repo is for
+
+| | |
+|---|---|
+| **Developers / contributors** | You are in the right place. Build test images, run BlueField bring-up and parity, cut releases. Start at [docs/developer-workflow.md](docs/developer-workflow.md). |
+| **End users of the DPU Operator** | Do **not** install from this tree. Install [`dpu-operator`](https://github.com/opiproject/dpu-operator) and point `NvidiaDpfAdapterImage` at a **released** adapter image (see [docs/release.md](docs/release.md)). |
+
 Implementation contract:
 [docs/hybrid-integration-design.md](docs/hybrid-integration-design.md).
 
@@ -13,61 +20,54 @@ OPI ServiceFunctionChain --FieldMapping YAML-->  DPUService + DPUServiceInterfac
 DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 ```
 
+## Developer path (short)
+
+Full detail: [docs/developer-workflow.md](docs/developer-workflow.md).
+
+```text
+platform-prepare
+    → operator-build-push          # sibling dpu-operator tree
+    → adapter-build-push           # THIS repo → your registry (test tag)
+    → adapter-deploy
+    → hardware-bringup
+    → verify-parity
+    → verify-host-dpu-ping         # optional
+    → release                      # optional; public Quay
+```
+
+```sh
+# Example: build and publish a test adapter image, then deploy it
+REGISTRY=docker.io/<user> DEV_TAG=spi-sfc-e2e make adapter-build-deploy
+
+# Hardware bring-up (after platform-prepare + operator images)
+ALLOW_OS_INSTALL=1 REGISTRY=docker.io/<user> \
+  DPU_OPERATOR_DIR=~/dpu-operator \
+  IMG=docker.io/<user>/opi-nvidia-dpf-adapter:spi-sfc-e2e \
+  make hardware-bringup
+
+make verify-parity
+```
+
+`adapter-build-push` is for **developer / hardware testing**.  
+`make release VERSION=vX.Y.Z` is for **public** multi-arch publish ([docs/release.md](docs/release.md)).
+
+Site-specific values: [docs/configuration.md](docs/configuration.md).  
+dh5 paste runbook: [docs/user-guide-milestones.md](docs/user-guide-milestones.md).
+
 ## Binaries
 
 | Binary | Role |
 |---|---|
 | `cmd/main.go` | Cluster translator + LCM. Loads `config/mappings/*.yaml`, watches OPI GVKs, SSA-applies DPF GVKs. |
 | `cmd/vsp` | Node plugin. Enumerates BlueField hardware, annotates `DataProcessingUnit`, serves the daemon unix-socket gRPC. |
-## Hardware bring-up (BlueField)
-
-**Run this:** [docs/user-guide-milestones.md](docs/user-guide-milestones.md)
-(`hardware-bringup` → `verify-parity` → optional `verify-host-dpu-ping`).
-`dpu-daemon` creates the host `DataProcessingUnit`; do not hand-apply
-`dataprocessingunit-bf3-hardware.yaml` on that path.
-
-Older M1–M3 write-ups are in `docs/hardware/` and are historical reference only.
-Site-specific values: [docs/configuration.md](docs/configuration.md).
-
-**Release (Quay):** see [docs/release.md](docs/release.md).
-
-```sh
-docker login quay.io
-make release VERSION=v0.1.0
-# → quay.io/opi/nvidia-dpf-adapter:v0.1.0 + dist/install.yaml
-```
-
-**What / why / roadmap (TSC):** [docs/adapter-overview.md](docs/adapter-overview.md).
-
-Applying a `DpuOperatorConfig` with NVIDIA lifecycle annotations runs LCM
-`EnsureInstalled`, which installs the pinned Helm chart when absent
-(`SDKHelmClient` + Helm Go SDK). Prerequisites (cert-manager, Argo CD)
-must already be present or LCM reports `Blocked`.
 
 Pinned chart: `dpf-operator` **v26.4.0** from
 `https://helm.ngc.nvidia.com/nvidia/doca` into namespace
 `dpf-operator-system` (see `config/versions.yaml`).
 
-## Quick start
+## Local / Kind quick checks
 
-Prerequisites: Go 1.26+, Docker, kubectl, a cluster with OPI CRDs.
-
-```sh
-go run ./cmd/main.go --mapping-dir=config/mappings --metrics-bind-address=0
-
-kubectl apply -f config/samples/dpuoperatorconfig-nvidia.yaml
-kubectl apply -f config/samples/dataprocessingunit.yaml
-```
-
-Deploy from an image:
-
-```sh
-make docker-build docker-push IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
-make deploy IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
-# Default DEPLOY_PROFILE=hardware (hardware VSP). Kind/CI: make deploy-kind IMG=...
-```
-
-## Tests
+Prerequisites: Go 1.26+, Docker, kubectl.
 
 ```sh
 go test ./pkg/lifecycle/ ./pkg/mapping/ ./pkg/translation/ ./pkg/discovery/ ./pkg/vsp/ -count=1
@@ -75,9 +75,17 @@ make verify-api
 make test-e2e   # Kind; needs Docker
 ```
 
+Kind mock deploy (not BlueField):
+
+```sh
+make docker-build IMG=opi-nvidia-dpf-adapter:dev
+make deploy-kind IMG=opi-nvidia-dpf-adapter:dev
+```
+
 ## Docs
 
-See [docs/README.md](docs/README.md).
+See [docs/README.md](docs/README.md). Overview / roadmap:
+[docs/adapter-overview.md](docs/adapter-overview.md).
 
 ## License
 
