@@ -42,7 +42,7 @@ Done in that pass (do not re-open without cause):
 |---|---|
 | `config/samples/service-chain-direct-children.yaml` | Delete or assert in a test |
 | Kubebuilder `TODO(user)` in `cmd/main.go`, `config/manager/manager.yaml`, e2e suite | Resolve or delete |
-| Copyright “Kartikey Gupta” vs module `github.com/sknrao/...` | Ownership decision; normalize headers/`PROJECT`/schema `$id` together |
+| Copyright headers vs module `github.com/sknrao/...` | Ownership decision; normalize headers/`PROJECT`/schema `$id` together |
 | BF2 / dh2 Observe sample | Keep only if BF2 Observe remains a supported regression |
 | OPI CRD fixture still enums `nvidia\|amd` | Leave until upstream OPI drops `amd`; companion already rejects `amd` |
 | TSC proposal mentions of Intel/Marvell | Keep — those are Path A in core `dpu-operator`, not this companion |

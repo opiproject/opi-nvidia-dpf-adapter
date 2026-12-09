@@ -81,6 +81,6 @@ See [docs/README.md](docs/README.md).
 
 ## License
 
-Copyright 2026 Kartikey Gupta.
+Copyright 2026.
 
 Licensed under the Apache License, Version 2.0.
