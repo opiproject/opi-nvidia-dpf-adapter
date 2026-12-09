@@ -71,15 +71,15 @@ var requiredDPFControllers = []namedDeploy{
 // Primary Argo name matches an in-namespace Helm release; fallbacks cover
 // the dh2 lab (argocd/argo-cd-argocd-server) and short chart names.
 var requiredPrereqControllers = []namedDeploy{
-	{Namespace: "cert-manager", Name: "cert-manager"},
+	{Namespace: DepCertManager, Name: DepCertManager},
 	{Namespace: DefaultNamespace, Name: "argo-cd-argocd-server"},
 }
 
 var argoDeployFallbacks = []namedDeploy{
-	{Namespace: "argocd", Name: "argo-cd-argocd-server"},
-	{Namespace: "argo-cd", Name: "argo-cd-argocd-server"},
-	{Namespace: "argocd", Name: "argocd-server"},
-	{Namespace: "argo-cd", Name: "argocd-server"},
+	{Namespace: argoCDNamespaceLab, Name: "argo-cd-argocd-server"},
+	{Namespace: DepArgoCD, Name: "argo-cd-argocd-server"},
+	{Namespace: argoCDNamespaceLab, Name: "argocd-server"},
+	{Namespace: DepArgoCD, Name: "argocd-server"},
 }
 
 // OperatorStatus is Installing, Ready, or Degraded after a real look at
@@ -126,7 +126,7 @@ func observeNVIDIA(ctx context.Context, probe ClusterProbe) OperatorStatus {
 }
 
 func observePrereqs(ctx context.Context, probe ClusterProbe) []ResourceCheck {
-	cert := probe.Deployment(ctx, "cert-manager", "cert-manager")
+	cert := probe.Deployment(ctx, DepCertManager, DepCertManager)
 	argo := probe.Deployment(ctx, DefaultNamespace, "argo-cd-argocd-server")
 	if !argo.Present {
 		for _, fb := range argoDeployFallbacks {
@@ -138,7 +138,7 @@ func observePrereqs(ctx context.Context, probe ClusterProbe) []ResourceCheck {
 		}
 	}
 	if argo.Name == "" {
-		argo.Name = "argo-cd"
+		argo.Name = DepArgoCD
 	}
 	return []ResourceCheck{cert, argo}
 }

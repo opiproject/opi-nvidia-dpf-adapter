@@ -39,7 +39,7 @@ const (
 )
 
 var dpuClusterGVK = schema.GroupVersionKind{
-	Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUCluster",
+	Group: nvidiaProvisioningGroup, Version: "v1alpha1", Kind: "DPUCluster",
 }
 
 // LabDPUCluster renders the Kamaji DPUCluster from flags (H1).
@@ -61,7 +61,7 @@ func LabDPUCluster(p DPUClusterParams) *unstructured.Unstructured {
 		maxNodes = defaultDPUClusterMaxNodes
 	}
 	u := &unstructured.Unstructured{Object: map[string]any{
-		"spec": map[string]any{
+		string(IntentSpec): map[string]any{
 			"type":     "kamaji",
 			"maxNodes": maxNodes,
 			"clusterEndpoint": map[string]any{
@@ -70,7 +70,7 @@ func LabDPUCluster(p DPUClusterParams) *unstructured.Unstructured {
 					"vip":             p.VIP,
 					"virtualRouterID": int64(vrrp),
 					"nodeSelector": map[string]any{
-						controlPlaneLabel: "true",
+						controlPlaneLabel: annotationTrue,
 					},
 				},
 			},
@@ -101,10 +101,10 @@ func (r *LifecycleManager) EnsureDPUCluster(
 		return fmt.Errorf("dpu-cluster-vip and dpu-cluster-bridge are required when ensure-dpu-cluster is set")
 	}
 	if !r.kamajiCRDPresent(ctx) {
-		return fmt.Errorf("Kamaji TenantControlPlane CRD not present yet")
+		return fmt.Errorf("kamaji TenantControlPlane CRD not present yet")
 	}
 	desired := LabDPUCluster(p)
-	raw, err := json.Marshal(desired.Object["spec"])
+	raw, err := json.Marshal(desired.Object[string(IntentSpec)])
 	if err != nil {
 		return fmt.Errorf("hash DPUCluster spec: %w", err)
 	}
@@ -129,9 +129,9 @@ func (r *LifecycleManager) EnsureDPUCluster(
 	key := types.NamespacedName{Namespace: desired.GetNamespace(), Name: desired.GetName()}
 	existing := &unstructured.Unstructured{}
 	existing.SetGroupVersionKind(dpuClusterGVK)
-	err = r.Client.Get(ctx, key, existing)
+	err = r.Get(ctx, key, existing)
 	if apierrors.IsNotFound(err) || meta.IsNoMatchError(err) {
-		if createErr := r.Client.Create(ctx, desired); createErr != nil {
+		if createErr := r.Create(ctx, desired); createErr != nil {
 			if meta.IsNoMatchError(createErr) {
 				return fmt.Errorf("DPUCluster CRD not served yet (is Kamaji/DPF ready?): %w", createErr)
 			}
@@ -145,9 +145,9 @@ func (r *LifecycleManager) EnsureDPUCluster(
 	if existing.GetAnnotations()[dpuClusterSpecHashAnnotation] == hash && len(existing.GetOwnerReferences()) > 0 {
 		return nil
 	}
-	existing.Object["spec"] = desired.Object["spec"]
+	existing.Object[string(IntentSpec)] = desired.Object[string(IntentSpec)]
 	existing.SetAnnotations(desired.GetAnnotations())
 	existing.SetOwnerReferences(desired.GetOwnerReferences())
 	existing.SetLabels(desired.GetLabels())
-	return r.Client.Update(ctx, existing)
+	return r.Update(ctx, existing)
 }

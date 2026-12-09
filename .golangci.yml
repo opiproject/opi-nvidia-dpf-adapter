@@ -35,6 +35,14 @@ linters:
           deny:
             - pkg: sort
               desc: Should be replaced with slices package
+    goconst:
+      # Unstructured K8s maps repeat field names; require meaningful duplication.
+      min-len: 4
+      min-occurrences: 5
+      ignore-string-values:
+        - "(?i)^(spec|status|metadata|type|true|false|reason|message|key|name|default|ports|disable|enabled|ready|unknown|v1alpha1|lasttransitiontime|matchexpressions|exists|noschedule|operator|lifecycle|translate)$"
+    gocyclo:
+      min-complexity: 35
     revive:
       rules:
         - name: comment-spacings
@@ -59,6 +67,9 @@ linters:
         path: internal/*
       - linters:
           - goconst
+          - gocyclo
+          - lll
+          - modernize
         path: _test\.go
       # Struct tags cannot use named constants.
       - linters:

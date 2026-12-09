@@ -39,7 +39,7 @@ func TestLoadPoolSkipsVF0AndDoesNotWriteNumVFs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dev, "sriov_numvfs"), []byte("4\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		target := filepath.Join(root, "bus", "pci", "devices", "0000:0d:00."+string(rune('1'+i)))
 		// virtfnN -> sibling directory. Use a relative link the way sysfs does.
 		name := "0000:0d:01." + string(rune('0'+i))

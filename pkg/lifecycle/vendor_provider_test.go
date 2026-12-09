@@ -61,7 +61,7 @@ func TestSetVendorProviderAvailable(t *testing.T) {
 	if len(conds) != 1 {
 		t.Fatalf("conditions=%v", conds)
 	}
-	m := conds[0].(map[string]interface{})
+	m := conds[0].(map[string]any)
 	if m["type"] != vendorProviderAvailable || m["status"] != "True" || m["reason"] != "Running" {
 		t.Fatalf("condition=%v", m)
 	}
@@ -70,7 +70,7 @@ func TestSetVendorProviderAvailable(t *testing.T) {
 	if len(conds) != 1 {
 		t.Fatalf("want replace not append: %v", conds)
 	}
-	m = conds[0].(map[string]interface{})
+	m = conds[0].(map[string]any)
 	if m["status"] != "False" || m["reason"] != "Degraded" {
 		t.Fatalf("condition=%v", m)
 	}

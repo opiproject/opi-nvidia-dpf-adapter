@@ -28,7 +28,7 @@ import (
 func vspClusterRole(t *testing.T) rbacv1.ClusterRole {
 	t.Helper()
 	raw := strings.ReplaceAll(string(readRepoFile(t, "config", "vsp", "rbac.yaml")), "\r\n", "\n")
-	for _, doc := range strings.Split(raw, "\n---\n") {
+	for doc := range strings.SplitSeq(raw, "\n---\n") {
 		var role rbacv1.ClusterRole
 		if err := yaml.Unmarshal([]byte(doc), &role); err != nil {
 			t.Fatal(err)

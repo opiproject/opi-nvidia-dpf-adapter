@@ -91,10 +91,12 @@ func EnsureVendorProviderNVIDIA(ctx context.Context, c client.Client) error {
 		}
 		return err
 	}
-	_ = unstructured.SetNestedStringSlice(obj.Object, []string{"lifecycle", "translate"}, "spec", "capabilities")
-	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, "spec", "vendor")
-	_ = unstructured.SetNestedField(obj.Object, "", "spec", "endpoint")
-	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), "spec", "detection")
+	_ = unstructured.SetNestedStringSlice(
+		obj.Object, []string{"lifecycle", "translate"}, string(IntentSpec), "capabilities",
+	)
+	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, string(IntentSpec), "vendor")
+	_ = unstructured.SetNestedField(obj.Object, "", string(IntentSpec), "endpoint")
+	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), string(IntentSpec), "detection")
 	if err := c.Update(ctx, obj); err != nil {
 		if vendorProviderAPIUnavailable(err) {
 			return nil
@@ -115,10 +117,12 @@ func newVendorProviderNVIDIASpec() *unstructured.Unstructured {
 	obj := &unstructured.Unstructured{}
 	obj.SetGroupVersionKind(VendorProviderGVK)
 	obj.SetName(vendorProviderNVIDIAName)
-	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, "spec", "vendor")
-	_ = unstructured.SetNestedStringSlice(obj.Object, []string{"lifecycle", "translate"}, "spec", "capabilities")
-	_ = unstructured.SetNestedField(obj.Object, "", "spec", "endpoint")
-	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), "spec", "detection")
+	_ = unstructured.SetNestedField(obj.Object, vendorProviderNVIDIAName, string(IntentSpec), "vendor")
+	_ = unstructured.SetNestedStringSlice(
+		obj.Object, []string{"lifecycle", "translate"}, string(IntentSpec), "capabilities",
+	)
+	_ = unstructured.SetNestedField(obj.Object, "", string(IntentSpec), "endpoint")
+	_ = unstructured.SetNestedMap(obj.Object, nvidiaDetection(), string(IntentSpec), "detection")
 	return obj
 }
 
@@ -140,18 +144,18 @@ func setVendorProviderAvailable(obj *unstructured.Unstructured, available bool, 
 	if !available {
 		status = string(metav1.ConditionFalse)
 	}
-	conds, _, _ := unstructured.NestedSlice(obj.Object, "status", "conditions")
+	conds, _, _ := unstructured.NestedSlice(obj.Object, statusKey, "conditions")
 	now := metav1.Now().UTC().Format("2006-01-02T15:04:05Z")
-	entry := map[string]interface{}{
+	entry := map[string]any{
 		"type":               vendorProviderAvailable,
-		"status":             status,
+		statusKey:            status,
 		"reason":             reason,
 		"message":            message,
 		"lastTransitionTime": now,
 	}
 	found := false
 	for i := range conds {
-		m, ok := conds[i].(map[string]interface{})
+		m, ok := conds[i].(map[string]any)
 		if !ok {
 			continue
 		}
@@ -164,5 +168,5 @@ func setVendorProviderAvailable(obj *unstructured.Unstructured, available bool, 
 	if !found {
 		conds = append(conds, entry)
 	}
-	_ = unstructured.SetNestedSlice(obj.Object, conds, "status", "conditions")
+	_ = unstructured.SetNestedSlice(obj.Object, conds, statusKey, "conditions")
 }

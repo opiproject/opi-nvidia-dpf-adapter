@@ -164,7 +164,7 @@ func (r *LifecycleManager) kamajiCRDPresent(ctx context.Context) bool {
 	crd.SetGroupVersionKind(schema.GroupVersionKind{
 		Group: "apiextensions.k8s.io", Version: "v1", Kind: "CustomResourceDefinition",
 	})
-	err := r.Client.Get(ctx, client.ObjectKey{Name: "tenantcontrolplanes.kamaji.clastix.io"}, crd)
+	err := r.Get(ctx, client.ObjectKey{Name: "tenantcontrolplanes.kamaji.clastix.io"}, crd)
 	return err == nil
 }
 
@@ -178,7 +178,7 @@ func dpuClusterNeedsRequeue(rep DPUClusterReport) bool {
 
 func (r *LifecycleManager) requireStorageClass(ctx context.Context, name string) error {
 	sc := &storagev1.StorageClass{}
-	err := r.Client.Get(ctx, client.ObjectKey{Name: name}, sc)
+	err := r.Get(ctx, client.ObjectKey{Name: name}, sc)
 	if apierrors.IsNotFound(err) || meta.IsNoMatchError(err) {
 		return fmt.Errorf("StorageClass %q not found (needed for Kamaji etcd PVC)", name)
 	}
@@ -210,13 +210,13 @@ func nodeIsControlPlane(node *corev1.Node) bool {
 // already control planes. Workers are left alone.
 func (r *LifecycleManager) ensureControlPlaneLabels(ctx context.Context) error {
 	list := &corev1.NodeList{}
-	if err := r.Client.List(ctx, list); err != nil {
+	if err := r.List(ctx, list); err != nil {
 		return fmt.Errorf("list nodes for control-plane label: %w", err)
 	}
 	soleNode := len(list.Items) == 1
 	for i := range list.Items {
 		node := &list.Items[i]
-		if node.Labels[controlPlaneLabel] == "true" {
+		if node.Labels[controlPlaneLabel] == annotationTrue {
 			continue
 		}
 		if !soleNode && !nodeIsControlPlane(node) {
@@ -226,8 +226,8 @@ func (r *LifecycleManager) ensureControlPlaneLabels(ctx context.Context) error {
 		if node.Labels == nil {
 			node.Labels = map[string]string{}
 		}
-		node.Labels[controlPlaneLabel] = "true"
-		if err := r.Client.Patch(ctx, node, client.MergeFrom(base)); err != nil {
+		node.Labels[controlPlaneLabel] = annotationTrue
+		if err := r.Patch(ctx, node, client.MergeFrom(base)); err != nil {
 			return fmt.Errorf("label node %s control-plane=true: %w", node.Name, err)
 		}
 	}
@@ -241,24 +241,24 @@ func (r *LifecycleManager) ObserveDPUCluster(ctx context.Context, p DPUClusterPa
 	}
 	name, ns := p.Name, p.Namespace
 	if name == "" {
-		name = "dpu-cluster-1"
+		name = defaultDPUClusterName
 	}
 	if ns == "" {
 		ns = DefaultNamespace
 	}
 	obj := &unstructured.Unstructured{}
 	obj.SetGroupVersionKind(schema.GroupVersionKind{
-		Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUCluster",
+		Group: nvidiaProvisioningGroup, Version: "v1alpha1", Kind: "DPUCluster",
 	})
-	err := r.Client.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj)
+	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj)
 	if apierrors.IsNotFound(err) || meta.IsNoMatchError(err) {
 		return DPUClusterReport{Phase: kamajiPhaseWaitingCluster, Message: "DPUCluster not found yet"}
 	}
 	if err != nil {
 		return DPUClusterReport{Phase: kamajiPhaseBlocked, Message: err.Error()}
 	}
-	phase, _, _ := unstructured.NestedString(obj.Object, "status", "phase")
-	if phase == "Ready" {
+	phase, _, _ := unstructured.NestedString(obj.Object, statusKey, "phase")
+	if phase == kamajiPhaseReady {
 		return DPUClusterReport{Phase: kamajiPhaseReady, Ready: true, Message: "DPUCluster Ready"}
 	}
 	if phase == "" {

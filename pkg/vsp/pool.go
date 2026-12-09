@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -58,7 +58,11 @@ func (p VFPool) Size() int { return len(p.VFs) }
 // It does not write sriov_numvfs.
 func (p VFPool) checkCount(requested int) (int, error) {
 	if requested > p.Size() {
-		return 0, fmt.Errorf("requested %d VFs but the pool has %d usable VFs (VF0 is reserved; sriov_numvfs is not written)", requested, p.Size())
+		return 0, fmt.Errorf(
+			"requested %d VFs but the pool has %d usable VFs (VF0 is reserved; sriov_numvfs is not written)",
+			requested,
+			p.Size(),
+		)
 	}
 	return p.Size(), nil
 }
@@ -115,7 +119,7 @@ func lowestPFWithVFs(root string) (string, error) {
 	if len(candidates) == 0 {
 		return "", fmt.Errorf("no NVIDIA PF with sriov_numvfs >= 2 under %s", dir)
 	}
-	sort.Strings(candidates)
+	slices.Sort(candidates)
 	return candidates[0], nil
 }
 

@@ -44,6 +44,11 @@ const (
 	typeKey   = "type"
 )
 
+const (
+	nvidiaProvisioningGroup = "provisioning.dpu.nvidia.com"
+	nvidiaSvcGroup          = "svc.dpu.nvidia.com"
+)
+
 // annSource records provenance when Kubernetes GC cannot follow an owner
 // reference (namespaced owner of a cluster-scoped or cross-namespace child).
 const (
@@ -97,7 +102,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if err := r.Get(ctx, req.NamespacedName, src); err != nil {
 		if errors.IsNotFound(err) {
 			if r.Spec.Ownership == mapping.OwnershipAnnotation {
-				return r.reapAbsent(ctx, req.NamespacedName.Name, req.NamespacedName.Namespace)
+				return r.reapAbsent(ctx, req.Name, req.Namespace)
 			}
 			return ctrl.Result{}, nil
 		}
@@ -696,7 +701,7 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 	if r.Spec.Metadata.Name == "servicefunctionchain" {
 		ifc := &unstructured.Unstructured{}
 		ifc.SetGroupVersionKind(schema.GroupVersionKind{
-			Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface",
+			Group: nvidiaSvcGroup, Version: "v1alpha1", Kind: "DPUServiceInterface",
 		})
 		b = b.Watches(ifc, handler.EnqueueRequestsFromMapFunc(r.enqueueSFCsForHostInterface))
 	}

@@ -21,7 +21,7 @@ const (
 
 // dpfObject builds a DPUCluster (phase set) or a DPUFlavor (phase ignored).
 func dpfObject(gvk schema.GroupVersionKind, name, phase string) *unstructured.Unstructured {
-	u := &unstructured.Unstructured{Object: map[string]interface{}{}}
+	u := &unstructured.Unstructured{Object: map[string]any{}}
 	u.SetGroupVersionKind(gvk)
 	u.SetName(name)
 	u.SetNamespace(gateNS)

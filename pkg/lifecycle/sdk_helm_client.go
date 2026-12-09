@@ -19,8 +19,10 @@ package lifecycle
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -397,12 +399,12 @@ func writableHelmSettings() (*cli.EnvSettings, error) {
 }
 
 func (s *SDKHelmClient) actionConfig(namespace string) (*action.Configuration, error) {
-	getter := &restConfigGetter{cfg: rest.CopyConfig(s.RESTConfig), namespace: namespace}
+	restGetter := &restConfigGetter{cfg: rest.CopyConfig(s.RESTConfig), namespace: namespace}
 	actionCfg := new(action.Configuration)
-	log := func(format string, v ...interface{}) {
+	log := func(format string, v ...any) {
 		_, _ = fmt.Fprintf(os.Stderr, "helm: "+format+"\n", v...)
 	}
-	if err := actionCfg.Init(getter, namespace, "secret", log); err != nil {
+	if err := actionCfg.Init(restGetter, namespace, "secret", log); err != nil {
 		return nil, err
 	}
 	return actionCfg, nil
@@ -426,9 +428,7 @@ func helmReleaseFromSDK(rel *release.Release) HelmRelease {
 		Status:    rel.Info.Status.String(),
 		Labels:    map[string]string{},
 	}
-	for k, v := range rel.Labels {
-		out.Labels[k] = v
-	}
+	maps.Copy(out.Labels, rel.Labels)
 	if rel.Chart != nil && rel.Chart.Metadata != nil {
 		out.ChartName = rel.Chart.Metadata.Name
 		out.ChartVersion = rel.Chart.Metadata.Version
@@ -437,8 +437,7 @@ func helmReleaseFromSDK(rel *release.Release) HelmRelease {
 }
 
 func findRevisionByChartVersion(revs []*release.Release, chartVersion string) (int, error) {
-	for i := len(revs) - 1; i >= 0; i-- {
-		rel := revs[i]
+	for _, rel := range slices.Backward(revs) {
 		if rel == nil || rel.Chart == nil || rel.Chart.Metadata == nil {
 			continue
 		}

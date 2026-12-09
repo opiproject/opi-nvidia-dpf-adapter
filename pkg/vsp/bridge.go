@@ -81,7 +81,10 @@ func parseHostVF(name string) (pf, vf int, err error) {
 	return pf, vf, nil
 }
 
-func (b *bridgeServer) CreateBridgePort(ctx context.Context, in *evpn.CreateBridgePortRequest) (*evpn.BridgePort, error) {
+func (b *bridgeServer) CreateBridgePort(
+	ctx context.Context,
+	in *evpn.CreateBridgePortRequest,
+) (*evpn.BridgePort, error) {
 	name := ""
 	if in.GetBridgePort() != nil {
 		name = in.GetBridgePort().GetName()
@@ -118,7 +121,10 @@ func (b *bridgeServer) CreateBridgePort(ctx context.Context, in *evpn.CreateBrid
 	return &evpn.BridgePort{Name: name, Spec: in.GetBridgePort().GetSpec()}, nil
 }
 
-func (b *bridgeServer) DeleteBridgePort(ctx context.Context, in *evpn.DeleteBridgePortRequest) (*emptypb.Empty, error) {
+func (b *bridgeServer) DeleteBridgePort(
+	ctx context.Context,
+	in *evpn.DeleteBridgePortRequest,
+) (*emptypb.Empty, error) {
 	pf, vf, err := parseHostVF(in.GetName())
 	if err != nil {
 		if in.GetAllowMissing() {

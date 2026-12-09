@@ -39,7 +39,11 @@ const chainStitchRequeue = 15 * time.Second
 // stitched graph when this cluster has one Ready DPU, its host VFs, and
 // p0. The same field owner writes the result. A stitch that is not ready
 // leaves the mapping switches in place and returns a requeue delay.
-func (r *Reconciler) overlayChain(ctx context.Context, src *unstructured.Unstructured, emitted []*unstructured.Unstructured) time.Duration {
+func (r *Reconciler) overlayChain(
+	ctx context.Context,
+	src *unstructured.Unstructured,
+	emitted []*unstructured.Unstructured,
+) time.Duration {
 	if r.Spec == nil || r.Spec.Metadata.Name != "servicefunctionchain" {
 		return 0
 	}
@@ -82,7 +86,11 @@ func (r *Reconciler) overlayChain(ctx context.Context, src *unstructured.Unstruc
 		)
 		return chainStitchRequeue
 	}
-	if err := unstructured.SetNestedSlice(chain.Object, switches, "spec", "template", "spec", "template", "spec", "switches"); err != nil {
+	if err := unstructured.SetNestedSlice(
+		chain.Object,
+		switches,
+		"spec", "template", "spec", "template", "spec", "switches",
+	); err != nil {
 		log.Info("chain stitch skipped", "error", err.Error())
 		return chainStitchRequeue
 	}
@@ -138,7 +146,7 @@ func (r *Reconciler) yieldDefaultChain(ctx context.Context, src *unstructured.Un
 func (r *Reconciler) chooseDPU(ctx context.Context, src *unstructured.Unstructured) *unstructured.Unstructured {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{
-		Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUList",
+		Group: nvidiaProvisioningGroup, Version: "v1alpha1", Kind: "DPUList",
 	})
 	if err := r.List(ctx, list); err != nil {
 		return nil
@@ -164,10 +172,13 @@ func (r *Reconciler) chooseDPU(ctx context.Context, src *unstructured.Unstructur
 	return &ready[0]
 }
 
-func (r *Reconciler) stitchPorts(ctx context.Context, dpu *unstructured.Unstructured) ([]dataplane.PortLabel, dataplane.PortLabel, error) {
+func (r *Reconciler) stitchPorts(
+	ctx context.Context,
+	dpu *unstructured.Unstructured,
+) ([]dataplane.PortLabel, dataplane.PortLabel, error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{
-		Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterfaceList",
+		Group: nvidiaSvcGroup, Version: "v1alpha1", Kind: "DPUServiceInterfaceList",
 	})
 	if err := r.List(ctx, list, client.InNamespace(dpu.GetNamespace())); err != nil {
 		return nil, nil, err

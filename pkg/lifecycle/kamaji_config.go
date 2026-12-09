@@ -105,7 +105,7 @@ func KamajiHelmValues(storageClass string) map[string]any {
 						map[string]any{
 							"matchExpressions": []any{
 								map[string]any{
-									"key":      "node-role.kubernetes.io/control-plane",
+									"key":      controlPlaneLabel,
 									"operator": "Exists",
 								},
 							},
@@ -121,7 +121,7 @@ func KamajiHelmValues(storageClass string) map[string]any {
 				"effect":   "NoSchedule",
 			},
 			map[string]any{
-				"key":      "node-role.kubernetes.io/control-plane",
+				"key":      controlPlaneLabel,
 				"operator": "Exists",
 				"effect":   "NoSchedule",
 			},
@@ -145,7 +145,7 @@ func KamajiHelmValues(storageClass string) map[string]any {
 							map[string]any{
 								"matchExpressions": []any{
 									map[string]any{
-										"key":      "node-role.kubernetes.io/control-plane",
+										"key":      controlPlaneLabel,
 										"operator": "Exists",
 									},
 								},
@@ -161,7 +161,7 @@ func KamajiHelmValues(storageClass string) map[string]any {
 					"effect":   "NoSchedule",
 				},
 				map[string]any{
-					"key":      "node-role.kubernetes.io/control-plane",
+					"key":      controlPlaneLabel,
 					"operator": "Exists",
 					"effect":   "NoSchedule",
 				},

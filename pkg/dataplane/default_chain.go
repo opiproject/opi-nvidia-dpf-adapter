@@ -17,9 +17,11 @@ limitations under the License.
 package dataplane
 
 import (
+	"cmp"
 	"context"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -137,7 +139,7 @@ func (r *DefaultChainReconciler) hostVFPorts(ctx context.Context, namespace, dpu
 		n, _ := strconv.Atoi(strings.TrimPrefix(labels["vf"], "pf0vf"))
 		rows = append(rows, labeled{idx: n, label: labels})
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].idx < rows[j].idx })
+	slices.SortFunc(rows, func(a, b labeled) int { return cmp.Compare(a.idx, b.idx) })
 	out := make([]PortLabel, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, row.label)
@@ -263,15 +265,18 @@ func TemplateLabels(obj *unstructured.Unstructured) PortLabel {
 		return nil
 	}
 	out := PortLabel{}
-	for k, v := range raw {
-		out[k] = v
-	}
+	maps.Copy(out, raw)
 	return out
 }
 
 func applyUnstructured(ctx context.Context, c client.Client, obj *unstructured.Unstructured) error {
 	obj.SetManagedFields(nil)
-	if err := c.Apply(ctx, client.ApplyConfigurationFromUnstructured(obj), client.ForceOwnership, client.FieldOwner(fieldOwner)); err != nil {
+	if err := c.Apply(
+		ctx,
+		client.ApplyConfigurationFromUnstructured(obj),
+		client.ForceOwnership,
+		client.FieldOwner(fieldOwner),
+	); err != nil {
 		return fmt.Errorf("apply %s/%s: %w", obj.GetKind(), obj.GetName(), err)
 	}
 	return nil

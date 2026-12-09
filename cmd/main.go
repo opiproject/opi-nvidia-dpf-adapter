@@ -130,7 +130,8 @@ func main() {
 	var dpuClusterStorageClass string
 	var dpuClusterVRRPID int
 	flag.BoolVar(&ensureDPUCluster, "ensure-dpu-cluster", false,
-		"Install/adopt pinned Kamaji and create the default Kamaji DPUCluster. Requires --dpu-cluster-vip and --dpu-cluster-bridge.")
+		"Install/adopt pinned Kamaji and create the default Kamaji DPUCluster. "+
+			"Requires --dpu-cluster-vip and --dpu-cluster-bridge.")
 	flag.StringVar(&dpuClusterName, "dpu-cluster-name", "dpu-cluster-1",
 		"Name of the DPUCluster created when --ensure-dpu-cluster is set.")
 	flag.StringVar(&dpuClusterNamespace, "dpu-cluster-namespace", "dpf-operator-system",
@@ -370,7 +371,9 @@ func main() {
 		os.Exit(1)
 	}
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "provisioning.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPU"})
-	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface"})
+	ensureGVK(scheme, schema.GroupVersionKind{
+		Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceInterface",
+	})
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "svc.dpu.nvidia.com", Version: "v1alpha1", Kind: "DPUServiceChain"})
 	ensureGVK(scheme, schema.GroupVersionKind{Group: "config.openshift.io", Version: "v1", Kind: "ServiceFunctionChain"})
 	if err := (&dataplane.DefaultChainReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {

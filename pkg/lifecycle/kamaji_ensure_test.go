@@ -61,10 +61,10 @@ func withLocalPathSC() *storagev1.StorageClass {
 	}
 }
 
-func withControlPlaneNode(name string) *corev1.Node {
+func withControlPlaneNode() *corev1.Node {
 	return &corev1.Node{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   name,
+			Name:   "n1",
 			Labels: map[string]string{controlPlaneLabel: "true"},
 		},
 	}
@@ -117,7 +117,7 @@ func TestKamajiConfigMatchesVersionsYAML(t *testing.T) {
 
 func TestEnsureKamajiFreshInstall(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
-		WithObjects(withLocalPathSC(), withControlPlaneNode("n1")).Build()
+		WithObjects(withLocalPathSC(), withControlPlaneNode()).Build()
 	mem := &MemoryHelmClient{}
 	r := &LifecycleManager{Client: cl, Helm: mem}
 	rep, err := r.EnsureKamaji(context.Background(), kamajiParams())
@@ -138,7 +138,7 @@ func TestEnsureKamajiFreshInstall(t *testing.T) {
 
 func TestEnsureKamajiAlreadyPresentOwned(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
-		WithObjects(withLocalPathSC(), withControlPlaneNode("n1")).Build()
+		WithObjects(withLocalPathSC(), withControlPlaneNode()).Build()
 	cfg := DefaultKamajiInstallConfig()
 	mem := &MemoryHelmClient{rels: map[string]HelmRelease{
 		releaseKey(KamajiNamespace, KamajiReleaseName): OwnedRelease(cfg),
@@ -158,7 +158,7 @@ func TestEnsureKamajiAlreadyPresentOwned(t *testing.T) {
 
 func TestEnsureKamajiMissingStorageClass(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
-		WithObjects(withControlPlaneNode("n1")).Build()
+		WithObjects(withControlPlaneNode()).Build()
 	r := &LifecycleManager{Client: cl, Helm: &MemoryHelmClient{}}
 	rep, err := r.EnsureKamaji(context.Background(), kamajiParams())
 	if err == nil {
@@ -171,7 +171,7 @@ func TestEnsureKamajiMissingStorageClass(t *testing.T) {
 
 func TestEnsureKamajiUnmanagedWithCRD(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(kamajiTestScheme(t)).
-		WithObjects(withLocalPathSC(), withControlPlaneNode("n1")).Build()
+		WithObjects(withLocalPathSC(), withControlPlaneNode()).Build()
 	mem := &MemoryHelmClient{rels: map[string]HelmRelease{
 		releaseKey(KamajiNamespace, KamajiReleaseName): {
 			Name: KamajiReleaseName, Namespace: KamajiNamespace,

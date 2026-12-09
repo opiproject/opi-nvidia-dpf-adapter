@@ -36,7 +36,8 @@ const (
 	ReleaseOwner       = "opi-nvidia-dpf-adapter"
 	// DefaultBFBURL is the firmware bundle for the pinned DPF release
 	// (config/versions.yaml dpf.bfbURL). --vsp-bfb-url overrides it.
-	DefaultBFBURL = "https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb"
+	DefaultBFBURL = "https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/" +
+		"bf-bundle-3.4.0-92_26.04_ubuntu-24.04_prod.bfb"
 
 	helmArgsAnnotation = "lifecycle.opi.nvidia.com/helm-args"
 	helmSetAnnotation  = "lifecycle.opi.nvidia.com/helm-set"

@@ -192,7 +192,7 @@ func nvidiaDPUStalled(phase, method, rebootPhase string, powerCycle bool) bool {
 	}
 	// The last agent discovery can outlive the reset. Completed provisioning
 	// must take precedence over that historical method.
-	if strings.EqualFold(strings.TrimSpace(phase), "Ready") {
+	if strings.EqualFold(strings.TrimSpace(phase), kamajiPhaseReady) {
 		return false
 	}
 	switch strings.ToLower(strings.TrimSpace(phase)) {

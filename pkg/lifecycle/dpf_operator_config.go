@@ -57,7 +57,7 @@ func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe Cl
 	key := types.NamespacedName{Namespace: DefaultNamespace, Name: dpfOperatorConfigName}
 	existing := &unstructured.Unstructured{}
 	existing.SetGroupVersionKind(DPFOperatorConfigGVK)
-	err := r.Client.Get(ctx, key, existing)
+	err := r.Get(ctx, key, existing)
 	if err == nil {
 		if ts := existing.GetDeletionTimestamp(); ts != nil && !ts.IsZero() {
 			if clearErr := r.unstickDPFOperatorConfig(ctx, existing); clearErr != nil {
@@ -77,7 +77,7 @@ func (r *LifecycleManager) EnsureDPFOperatorConfig(ctx context.Context, probe Cl
 		return err
 	}
 
-	if createErr := r.Client.Create(ctx, newLabDPFOperatorConfig()); createErr != nil {
+	if createErr := r.Create(ctx, newLabDPFOperatorConfig()); createErr != nil {
 		if meta.IsNoMatchError(createErr) || apierrors.IsNotFound(createErr) {
 			return nil
 		}
@@ -92,19 +92,27 @@ func (r *LifecycleManager) enableKamajiClusterManager(ctx context.Context, exist
 	if r.DPUCluster == nil || !r.DPUCluster.Enabled {
 		return nil
 	}
-	kamajiDisabled, kamajiFound, _ := unstructured.NestedBool(existing.Object, "spec", "kamajiClusterManager", "disable")
-	staticDisabled, staticFound, _ := unstructured.NestedBool(existing.Object, "spec", "staticClusterManager", "disable")
+	kamajiDisabled, kamajiFound, _ := unstructured.NestedBool(
+		existing.Object, string(IntentSpec), "kamajiClusterManager", "disable",
+	)
+	staticDisabled, staticFound, _ := unstructured.NestedBool(
+		existing.Object, string(IntentSpec), "staticClusterManager", "disable",
+	)
 	if kamajiFound && !kamajiDisabled && staticFound && staticDisabled {
 		return nil
 	}
 	base := existing.DeepCopy()
-	if err := unstructured.SetNestedField(existing.Object, false, "spec", "kamajiClusterManager", "disable"); err != nil {
+	if err := unstructured.SetNestedField(
+		existing.Object, false, string(IntentSpec), "kamajiClusterManager", "disable",
+	); err != nil {
 		return fmt.Errorf("set kamajiClusterManager.disable: %w", err)
 	}
-	if err := unstructured.SetNestedField(existing.Object, true, "spec", "staticClusterManager", "disable"); err != nil {
+	if err := unstructured.SetNestedField(
+		existing.Object, true, string(IntentSpec), "staticClusterManager", "disable",
+	); err != nil {
 		return fmt.Errorf("set staticClusterManager.disable: %w", err)
 	}
-	if err := r.Client.Patch(ctx, existing, client.MergeFrom(base)); err != nil && !apierrors.IsNotFound(err) {
+	if err := r.Patch(ctx, existing, client.MergeFrom(base)); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("enable Kamaji on DPFOperatorConfig: %w", err)
 	}
 	return nil
@@ -115,7 +123,7 @@ func (r *LifecycleManager) unstickDPFOperatorConfig(ctx context.Context, obj *un
 	// finish the delete; LCM does not need (or have) delete RBAC.
 	base := obj.DeepCopy()
 	obj.SetFinalizers(nil)
-	if err := r.Client.Patch(ctx, obj, client.MergeFrom(base)); err != nil && !apierrors.IsNotFound(err) {
+	if err := r.Patch(ctx, obj, client.MergeFrom(base)); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("clear DPFOperatorConfig finalizers: %w", err)
 	}
 	return nil
@@ -123,7 +131,7 @@ func (r *LifecycleManager) unstickDPFOperatorConfig(ctx context.Context, obj *un
 
 func newLabDPFOperatorConfig() *unstructured.Unstructured {
 	u := &unstructured.Unstructured{Object: map[string]any{
-		"spec": map[string]any{
+		string(IntentSpec): map[string]any{
 			"overrides": map[string]any{
 				"argoCDNamespace": argoCDNamespaceLab,
 			},
