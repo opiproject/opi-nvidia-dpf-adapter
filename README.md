@@ -9,7 +9,7 @@ objects. NVIDIA-specific code lives **here**, not in-tree in
 | | |
 |---|---|
 | **Developers / contributors** | You are in the right place. Build test images, run BlueField bring-up and parity, cut releases. Start at [docs/developer-workflow.md](docs/developer-workflow.md). |
-| **End users of the DPU Operator** | Do **not** install from this tree. Install [`dpu-operator`](https://github.com/opiproject/dpu-operator) and point `NvidiaDpfAdapterImage` at a **released** adapter image (see [docs/release.md](docs/release.md)). |
+| **End users of the DPU Operator** | Do **not** install from this tree. Follow [docs/install.md](docs/install.md): install [`dpu-operator`](https://github.com/opiproject/dpu-operator), set `NvidiaDpfAdapterImage`, apply `DpuOperatorConfig` with `vendor: nvidia`. |
 
 Implementation contract:
 [docs/hybrid-integration-design.md](docs/hybrid-integration-design.md).

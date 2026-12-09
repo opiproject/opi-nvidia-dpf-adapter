@@ -25,5 +25,8 @@ jobs:
 
       - name: Check linter configuration
         run: make lint-config
+      # R3: fail PRs that introduce private host/network details or real serials.
+      - name: Check no private data
+        run: make check-no-private-data
       - name: Run linter
         run: make lint

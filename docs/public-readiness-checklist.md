@@ -8,7 +8,7 @@ Assume **dpu-operator patches are merged**.
 | 2 | Automatic `br-sfc` flows + VF↔SF ping | `make verify-host-dpu-ping` → chain Ready, `fail_mode=secure`, ping 10.10.10.2→.1 | **Done** |
 | 3 | Lab bridge cleanup | Lab only — not a release task | — |
 | 4 | Images | **Use proper version tags** via `make release VERSION=v0.1.0` ([release.md](release.md)); not tags like `:spi-sfc-e2e` | Pending |
-| 5 | OPI docs | How to enable NVIDIA + which image tag | Pending |
+| 5 | OPI docs | End-user path: [install.md](install.md); developer path: [developer-workflow.md](developer-workflow.md) | **Done** (R1) |
 | 6 | Support matrix | BF-3 / k3s 1.36 / DPF 26.4 / known limits | Pending |
 
 ---

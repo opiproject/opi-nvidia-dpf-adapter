@@ -1,11 +1,10 @@
 # Docs
 
-**This tree is for developers**, not end users of the DPU Operator.
-End users install [`dpu-operator`](https://github.com/opiproject/dpu-operator)
-and set `NvidiaDpfAdapterImage` to a released adapter tag.
+**End users:** [install.md](install.md) — dpu-operator + `NvidiaDpfAdapterImage` +
+`DpuOperatorConfig` (do not `make deploy` this tree).
 
-**Developer entry point:** [developer-workflow.md](developer-workflow.md)
-(includes **scripts called per step** and **all site-specific parameters**).
+**Developers:** [developer-workflow.md](developer-workflow.md)
+(scripts per step + site-specific parameters).
 
 | Step | Command | Primary script(s) |
 |---|---|---|
@@ -24,7 +23,9 @@ Do **not** hand-apply `dataprocessingunit-bf3-hardware.yaml` on the bring-up pat
 
 | Doc | What it covers |
 |---|---|
-| [developer-workflow.md](developer-workflow.md) | **Start here.** Audience + ordered developer steps |
+| [install.md](install.md) | **End users.** Prereqs → operator → config → attach → SFC → teardown |
+| [developer-workflow.md](developer-workflow.md) | **Developers.** Ordered steps, scripts, parameters |
+| [public-repo-hygiene.md](public-repo-hygiene.md) | What must not be committed; CI check |
 | [user-guide-milestones.md](user-guide-milestones.md) | dh5 paste runbook (detailed) |
 | [configuration.md](configuration.md) | What you change per site, and what you leave alone |
 | [release.md](release.md) | Public Quay publish (`make release`) |
