@@ -1,15 +1,26 @@
-# Image URL to use all building/pushing image targets
+# Image URL to use all building/pushing image targets (local/dev default).
 IMG ?= controller:latest
+
+# Public release coordinates (make release / release-image / release-manifests).
+# Override any of these; IMG wins when set explicitly on the command line for release targets.
+REGISTRY ?= quay.io/opi
+IMAGE_NAME ?= nvidia-dpf-adapter
+VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo latest)
+RELEASE_IMG ?= $(REGISTRY)/$(IMAGE_NAME):$(VERSION)
+# release-* uses RELEASE_IMG unless the caller set IMG to a non-default value.
+RELEASE_PUSH_IMG = $(if $(filter controller:latest,$(IMG)),$(RELEASE_IMG),$(IMG))
+PLATFORMS ?= linux/amd64,linux/arm64
+
 # DEPLOY_PROFILE selects the kustomize root for deploy/undeploy.
-#   lab  (default) — manager renders the hardware VSP; NFD BlueField label rule
-#   kind           — mock VSP for kind/CI (config/default)
-DEPLOY_PROFILE ?= lab
+#   hardware (default) — manager renders the hardware VSP; NFD BlueField label rule
+#   kind               — mock VSP for kind/CI (config/default)
+DEPLOY_PROFILE ?= hardware
 ifeq ($(DEPLOY_PROFILE),kind)
 DEPLOY_KUSTOMIZE_DIR ?= config/default
-else ifeq ($(DEPLOY_PROFILE),lab)
-DEPLOY_KUSTOMIZE_DIR ?= config/overlays/lab
+else ifeq ($(DEPLOY_PROFILE),hardware)
+DEPLOY_KUSTOMIZE_DIR ?= config/overlays/hardware
 else
-$(error Unknown DEPLOY_PROFILE=$(DEPLOY_PROFILE); use lab or kind)
+$(error Unknown DEPLOY_PROFILE=$(DEPLOY_PROFILE); use hardware or kind)
 endif
 # YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
 YEAR ?= $(shell date +%Y)
@@ -56,11 +67,11 @@ help: ## Display this help.
 
 .PHONY: generate-rbac
 generate-rbac: ## Generate the translation controller's RBAC markers from config/mappings.
-	go run ./hack/gen-rbac
+	go run ./tools/gen-rbac
 
 .PHONY: verify-rbac
 verify-rbac: ## Fail if the generated RBAC markers are stale.
-	go run ./hack/gen-rbac -check
+	go run ./tools/gen-rbac -check
 
 # Exclude ./third_party/... — nested go.mod stubs break controller-gen
 # (missing go.sum / "lstat ... no such file" when paths are mis-quoted).
@@ -84,7 +95,7 @@ manifests: generate-rbac controller-gen ## Generate WebhookConfiguration, Cluste
 
 .PHONY: generate
 generate: controller-gen ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.
-	"$(CONTROLLER_GEN)" object:headerFile="hack/boilerplate.go.txt",year=$(YEAR) $(CONTROLLER_GEN_PATH_FLAGS)
+	"$(CONTROLLER_GEN)" object:headerFile="tools/boilerplate.go.txt",year=$(YEAR) $(CONTROLLER_GEN_PATH_FLAGS)
 
 .PHONY: fmt
 fmt: ## Run go fmt against code.
@@ -142,13 +153,12 @@ test-e2e: setup-test-e2e manifests generate fmt vet ## Run the e2e tests. Expect
 cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
 	@$(KIND) delete cluster --name $(KIND_CLUSTER)
 
-.PHONY: check-no-lab-details
-check-no-lab-details: ## Fail if private lab details or real serials are tracked.
-	@chmod +x ./hack/check-no-lab-details.sh
-	./hack/check-no-lab-details.sh
+.PHONY: check-no-private-data
+check-no-private-data: ## Fail if private access details or real serials are tracked.
+	bash ./scripts/check-no-private-data.sh
 
 .PHONY: lint
-lint: check-no-lab-details verify-rbac verify-api verify-manifests golangci-lint ## Run golangci-lint linter
+lint: check-no-private-data verify-rbac verify-api verify-manifests golangci-lint ## Run golangci-lint linter
 	"$(GOLANGCI_LINT)" run
 
 .PHONY: lint-fix
@@ -188,13 +198,8 @@ docker-build: check-docker-context ## Build docker image with the manager, VSP, 
 docker-push: ## Push docker image with the manager.
 	$(CONTAINER_TOOL) push ${IMG}
 
-# PLATFORMS defines the target platforms for the manager image be built to provide support to multiple
-# architectures. (i.e. make docker-buildx IMG=myregistry/mypoperator:0.0.1). To use this option you need to:
-# - be able to use docker buildx. More info: https://docs.docker.com/build/buildx/
-# - have enabled BuildKit. More info: https://docs.docker.com/develop/develop-images/build_enhancements/
-# - be able to push the image to your registry (i.e. if you do not set a valid value via IMG=<myregistry/image:<tag>> then the export will fail)
-# To adequately provide solutions that are compatible with multiple platforms, you should consider using this option.
-PLATFORMS ?= linux/arm64,linux/amd64,linux/s390x,linux/ppc64le
+# PLATFORMS is set with the release defaults above (linux/amd64,linux/arm64).
+# Override for extra arches when needed (e.g. PLATFORMS=linux/amd64,linux/arm64,linux/s390x).
 .PHONY: docker-buildx
 docker-buildx: ## Build and push docker image for the manager for cross-platform support
 	# copy existing Dockerfile and insert --platform=${BUILDPLATFORM} into Dockerfile.cross, and preserve the original Dockerfile
@@ -233,11 +238,11 @@ uninstall: manifests kustomize ## Uninstall CRDs from the K8s cluster specified 
 # directory (it tries to apply kustomization.yaml as a cluster object).
 # Kustomization stamps Helm ownership so LCM install can adopt the seed.
 .PHONY: install-dpf-crds
-install-dpf-crds: kustomize ## Install vendored NVIDIA DPF CRD fixtures (lab seed).
+install-dpf-crds: kustomize ## Install vendored NVIDIA DPF CRD fixtures (hardware seed).
 	"$(KUSTOMIZE)" build test/e2e/crds/dpf | "$(KUBECTL)" apply --server-side --force-conflicts -f -
 
 .PHONY: deploy
-deploy: manifests kustomize install-dpf-crds ## Deploy controller (DEPLOY_PROFILE=lab hardware VSP default; kind for mock).
+deploy: manifests kustomize install-dpf-crds ## Deploy controller (DEPLOY_PROFILE=hardware hardware VSP default; kind for mock).
 	cd config/manager && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	cd config/vsp && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" apply -f -
@@ -250,106 +255,134 @@ deploy-kind: ## Deploy mock VSP profile for kind/CI.
 undeploy: kustomize ## Undeploy controller (same DEPLOY_PROFILE as deploy).
 	"$(KUSTOMIZE)" build $(DEPLOY_KUSTOMIZE_DIR) | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
 
-# Lab scripts: always `bash ./hack/...` (never chmod +x) so git mode stays clean on dh5.
-.PHONY: lab-k3s-join-surface
-lab-k3s-join-surface: ## One-shot: kubeadm-join surface on lab k3s (cluster-info, token, RBAC, optional Argo).
-	bash ./hack/lab-k3s-kubeadm-join-surface.sh
+# Contributor scripts: always `bash ./scripts/...` (never chmod +x) so git mode stays clean.
 
-.PHONY: lab-kamaji
-lab-kamaji: ## Install Kamaji (DPF 26.4 prereq) for lab Kamaji-backed DPUCluster.
-	bash ./hack/lab-install-kamaji.sh
+##@ Platform
 
-.PHONY: lab-fix-argo-app-namespaces
-lab-fix-argo-app-namespaces: ## Set Argo application.namespaces=argocd,dpf-operator-system (no brackets).
-	bash ./hack/lab-fix-argo-app-namespaces.sh
+.PHONY: platform-k3s-join-surface
+platform-k3s-join-surface: ## One-shot: kubeadm-join surface on k3s (cluster-info, token, RBAC, optional Argo).
+	bash ./scripts/platform/k3s-kubeadm-join-surface.sh
 
-.PHONY: lab-verify-operational-prereqs
-lab-verify-operational-prereqs: ## Read-only: Multus + Argo namespaces + lab OVS flavor.
-	bash ./hack/lab-verify-operational-prereqs.sh
+.PHONY: platform-kamaji
+platform-kamaji: ## Install Kamaji (DPF 26.4 prereq) for Kamaji-backed DPUCluster.
+	bash ./scripts/platform/install-kamaji.sh
 
-.PHONY: lab-verify-sfc
-lab-verify-sfc: ## Apply lab SFC sample; wait for DPUService graph + DPFReady.
-	bash ./hack/lab-verify-sfc.sh
+.PHONY: platform-fix-argo-namespaces
+platform-fix-argo-namespaces: ## Set Argo application.namespaces=argocd,dpf-operator-system (no brackets).
+	bash ./scripts/platform/fix-argo-app-namespaces.sh
 
-.PHONY: lab-vf-sf-ping
-lab-vf-sf-ping: ## LEGACY (refuses unless ALLOW_LEGACY=1). Use lab-milestone-02-ping.
-	bash ./hack/lab-vf-sf-ping.sh
+.PHONY: platform-verify-prereqs
+platform-verify-prereqs: ## Read-only: Multus + Argo namespaces + OVS flavor.
+	bash ./scripts/platform/verify-operational-prereqs.sh
 
-.PHONY: lab-install-whereabouts
-lab-install-whereabouts: ## Root on dh5: whereabouts binary + CRDs/DS for default-sriov-net.
-	bash ./hack/lab-install-whereabouts.sh
+.PHONY: platform-install-whereabouts
+platform-install-whereabouts: ## Root on host: whereabouts binary + CRDs/DS for default-sriov-net.
+	bash ./scripts/platform/install-whereabouts.sh
 
-.PHONY: lab-patch-dpu-daemon
-lab-patch-dpu-daemon: ## Patch dpu-daemon runAsUser=0 + CNI hostPaths for whereabouts IPAM.
-	bash ./hack/lab-patch-dpu-daemon.sh
+.PHONY: platform-patch-dpu-daemon
+platform-patch-dpu-daemon: ## Patch dpu-daemon runAsUser=0 + CNI hostPaths for whereabouts IPAM.
+	bash ./scripts/platform/patch-dpu-daemon.sh
 
-.PHONY: lab-prepare-cluster
-lab-prepare-cluster: ## Root on dh5: cert-manager, Argo, NFD, br-dpu, Multus, whereabouts. Not DPF or the DPU.
-	bash ./hack/lab-prepare-cluster.sh
+.PHONY: platform-prepare
+platform-prepare: ## Root on host: cert-manager, Argo, NFD, br-dpu, Multus, whereabouts. Not DPF or the DPU.
+	bash ./scripts/platform/prepare-cluster.sh
 
-.PHONY: lab-milestone-01-cluster
-lab-milestone-01-cluster: ## One-shot: DPF + Kamaji + DPU cluster Ready. Reflash only with ALLOW_OS_INSTALL=1.
-	bash ./hack/lab-milestone-01-cluster.sh
+.PHONY: platform-fix-multus
+platform-fix-multus: ## Multus on k3s via rke2-multus HelmChart (see docs/hardware/multus-k3s.md).
+	bash ./scripts/platform/fix-multus-k3s.sh
 
-.PHONY: lab-milestone-02-ping
-lab-milestone-02-ping: ## One-shot: host pod and DPU-cluster pod ping each other. Requires milestone 1.
-	bash ./hack/lab-milestone-02-ping.sh
+##@ Bring-up
 
-.PHONY: lab-verify-detection
-lab-verify-detection: ## Phase A (A10): VP, dpu=true, host DPU Ready/DPFReady. Does not create a DPU.
-	bash ./hack/lab-verify-detection.sh
+.PHONY: hardware-bringup
+hardware-bringup: ## One-shot: DPF + Kamaji + DPU cluster Ready. Reflash only with ALLOW_OS_INSTALL=1.
+	bash ./scripts/bringup/hardware-bringup.sh
 
-.PHONY: lab-verify-vf-attach
-lab-verify-vf-attach: ## Phase B (B8): pods on openshift.io/dpu, VF, ping, delete. Does not reflash.
-	bash ./hack/lab-verify-vf-attach.sh
+.PHONY: bringup-pre-create
+bringup-pre-create: ## Clean→DPUCluster (stops before the flavor, which opens the dpu=true gate).
+	bash ./scripts/bringup/bringup-pre-create.sh
 
-.PHONY: lab-verify-sfc-chain
-lab-verify-sfc-chain: ## Phase C (C7): chart SFC emit + delete restores default chain. Does not reflash.
-	bash ./hack/lab-verify-sfc-chain.sh
+.PHONY: teardown
+teardown: ## Levels A–E full reset (stops before Create; keeps cert-manager/Argo/NFD/Multus).
+	bash ./scripts/bringup/teardown-full.sh
 
-.PHONY: lab-verify-parity
-lab-verify-parity: ## Host fixes + detection + vf-attach + sfc-chain. Does not reflash.
-	bash ./hack/lab-verify-parity.sh
+.PHONY: strip-bf-kubelet-config
+strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
+	bash ./scripts/bringup/strip-bf-kubelet-config.sh
 
-.PHONY: lab-fix-multus-k3s
-lab-fix-multus-k3s: ## Lab: Multus on k3s via rke2-multus HelmChart (see docs/lab-multus-k3s.md).
-	bash ./hack/lab-fix-multus-k3s.sh
+.PHONY: operator-build-push
+operator-build-push: ## amd64 build+push OPI dpu-operator images (needs REGISTRY, DPU_OPERATOR_DIR).
+	bash ./scripts/bringup/build-push-dpu-operator.sh
 
-.PHONY: lab-collect-cluster-state
-lab-collect-cluster-state: ## Lab: dump host k3s + DPU tenant inventory (docs/lab-cluster-state.md).
-	bash ./hack/lab-collect-cluster-state.sh
+.PHONY: operator-deploy
+operator-deploy: ## Deploy OPI dpu-operator (CRD race + webhook + Ready gate; needs REGISTRY, DPU_OPERATOR_DIR).
+	bash ./scripts/bringup/deploy-dpu-operator.sh
 
-.PHONY: lab-spike-nvidia-dataplane
-lab-spike-nvidia-dataplane: ## Lab: S1-S6 data-plane spike evidence (ACTIVE=1 adds temporary VF/chain tests).
-	ACTIVE=$(ACTIVE) bash ./hack/lab-spike-nvidia-dataplane.sh
+##@ E2E verify
 
-.PHONY: lab-push-ping-sf-chart
-lab-push-ping-sf-chart: ## Lab: helm package+push ping-sf chart (needs REGISTRY=docker.io/<user>).
-	bash ./hack/lab-push-ping-sf-chart.sh
+.PHONY: verify-detection
+verify-detection: ## Phase A (A10): VP, dpu=true, host DPU Ready/DPFReady. Does not create a DPU.
+	bash ./scripts/e2e/verify-detection.sh
 
-.PHONY: lab-push-parity-fw-chart
-lab-push-parity-fw-chart: ## Lab: helm package+push parity-fw chart for C7 (needs REGISTRY=docker.io/<user>).
-	bash ./hack/lab-push-parity-fw-chart.sh
+.PHONY: verify-vf-attach
+verify-vf-attach: ## Phase B (B8): pods on openshift.io/dpu, VF, ping, delete. Does not reflash.
+	bash ./scripts/e2e/verify-vf-attach.sh
 
-.PHONY: lab-strip-bf-kubelet-config
-lab-strip-bf-kubelet-config: ## Strip Kamaji 1.35 kubelet fields on BF (needs DPU_HOST).
-	bash ./hack/lab-strip-bf-kubelet-config.sh
+.PHONY: verify-sfc-chain
+verify-sfc-chain: ## Phase C (C7): chart SFC emit + delete restores default chain. Does not reflash.
+	bash ./scripts/e2e/verify-sfc-chain.sh
 
-.PHONY: lab-build-push-dpu-operator
-lab-build-push-dpu-operator: ## Lab: amd64 build+push OPI dpu-operator images (needs REGISTRY, DPU_OPERATOR_DIR).
-	bash ./hack/lab-build-push-dpu-operator-amd64.sh
+.PHONY: verify-parity
+verify-parity: ## Host fixes + detection + vf-attach + sfc-chain. Does not reflash.
+	bash ./scripts/e2e/verify-parity.sh
 
-.PHONY: lab-deploy-dpu-operator
-lab-deploy-dpu-operator: ## Lab: deploy OPI dpu-operator (CRD race + webhook + Ready gate; needs REGISTRY, DPU_OPERATOR_DIR).
-	bash ./hack/lab-deploy-dpu-operator.sh
+.PHONY: verify-host-dpu-ping
+verify-host-dpu-ping: ## Host pod and DPU-cluster pod ping each other. Requires hardware-bringup.
+	bash ./scripts/e2e/verify-host-dpu-ping.sh
 
-.PHONY: lab-teardown-full
-lab-teardown-full: ## Lab: Levels A–E full reset (stops before Create; keeps cert-manager/Argo/NFD/Multus).
-	bash ./hack/lab-teardown-full.sh
+.PHONY: verify-sfc-legacy
+verify-sfc-legacy: ## LEGACY: apply SFC sample; wait for DPUService graph + DPFReady.
+	bash ./scripts/e2e/verify-sfc-legacy.sh
 
-.PHONY: lab-bringup-pre-create
-lab-bringup-pre-create: ## Lab: clean→DPUCluster (stops before the flavor, which opens the dpu=true gate).
-	bash ./hack/lab-bringup-pre-create.sh
+.PHONY: verify-vf-sf-ping-legacy
+verify-vf-sf-ping-legacy: ## LEGACY (refuses unless ALLOW_LEGACY=1). Use verify-host-dpu-ping.
+	bash ./scripts/e2e/verify-vf-sf-ping-legacy.sh
+
+##@ Samples
+
+.PHONY: sample-push-ping-sf-chart
+sample-push-ping-sf-chart: ## Helm package+push ping-sf chart (needs REGISTRY=docker.io/<user> or quay.io/<org>).
+	bash ./scripts/samples/push-ping-sf-chart.sh
+
+.PHONY: sample-push-parity-fw-chart
+sample-push-parity-fw-chart: ## Helm package+push parity-fw chart for C7 (needs REGISTRY).
+	bash ./scripts/samples/push-parity-fw-chart.sh
+
+##@ Debug
+
+.PHONY: debug-collect-cluster-state
+debug-collect-cluster-state: ## Dump host k3s + DPU tenant inventory (docs/hardware/cluster-state.md).
+	bash ./scripts/debug/collect-cluster-state.sh
+
+.PHONY: debug-spike-dataplane
+debug-spike-dataplane: ## S1-S6 data-plane spike evidence (ACTIVE=1 adds temporary VF/chain tests).
+	ACTIVE=$(ACTIVE) bash ./scripts/debug/spike-nvidia-dataplane.sh
+
+##@ Release
+
+.PHONY: release-image
+release-image: ## Multi-arch build+push to REGISTRY (default quay.io/opi/nvidia-dpf-adapter:VERSION).
+	REGISTRY=$(REGISTRY) IMAGE_NAME=$(IMAGE_NAME) VERSION=$(VERSION) IMG=$(RELEASE_PUSH_IMG) PLATFORMS=$(PLATFORMS) \
+		bash ./scripts/release/publish-image.sh
+
+.PHONY: release-manifests
+release-manifests: ## Write dist/install.yaml (hardware) + install-kind.yaml pinned to RELEASE_IMG.
+	REGISTRY=$(REGISTRY) IMAGE_NAME=$(IMAGE_NAME) VERSION=$(VERSION) IMG=$(RELEASE_PUSH_IMG) \
+		bash ./scripts/release/publish-manifests.sh
+
+.PHONY: release
+release: release-image release-manifests ## Publish image and generate dist/ install YAML. Docs: docs/release.md.
+	@echo "OK release $(RELEASE_PUSH_IMG)"
+	@echo "See docs/release.md"
 
 ##@ Dependencies
 

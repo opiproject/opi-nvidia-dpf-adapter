@@ -1,11 +1,11 @@
-# BlueField-3 flash trigger. The lab overlay ships the same rule.
+# BlueField-3 flash trigger. The hardware overlay ships the same rule.
 # NFD stores labels.dpu as feature.node.kubernetes.io/dpu. The adapter
 # labeler copies that onto bare dpu=true once the DPUCluster is Ready and
 # the flavor exists. This file is the copy for a cluster that does not use
-# the lab overlay. Label the node by hand only when NFD is absent.
+# the hardware overlay. Label the node by hand only when NFD is absent.
 #
-# Undo before another run: make lab-teardown-full deletes this rule and should
-# also remove dpu=true (see lab-teardown-full.sh).
+# Undo before another run: make teardown deletes this rule and should
+# also remove dpu=true (see teardown-full.sh).
 apiVersion: nfd.k8s-sigs.io/v1alpha1
 kind: NodeFeatureRule
 metadata:

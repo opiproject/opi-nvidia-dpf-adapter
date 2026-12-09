@@ -35,7 +35,7 @@ import (
 )
 
 const (
-	// VSPDaemonSetName matches the name the lab overlay gives the hardware VSP
+	// VSPDaemonSetName matches the name the hardware overlay gives the hardware VSP
 	// (namePrefix + nvidia-vsp), so switching the manager on updates that object
 	// in place instead of creating a second VSP.
 	VSPDaemonSetName = "opi-nvidia-dpf-adapter-nvidia-vsp"
@@ -50,8 +50,8 @@ const (
 	vspDefaultHealthPort = 18082
 )
 
-// VSPDaemonSetParams are the hardware settings that the lab overlay patches
-// into config/vsp/daemonset.yaml (overlays/lab/pci-patch.yaml). When the
+// VSPDaemonSetParams are the hardware settings that the hardware overlay patches
+// into config/vsp/daemonset.yaml (overlays/hardware/pci-patch.yaml). When the
 // manager owns the DaemonSet it renders the same shape from these values.
 type VSPDaemonSetParams struct {
 	// Namespace is where the DaemonSet and the VSP service account live.
@@ -77,7 +77,7 @@ type VSPDaemonSetParams struct {
 }
 
 // HardwareVSPDaemonSet renders the hardware VSP DaemonSet. It must match the
-// lab overlay output; TestHardwareVSPDaemonSetMatchesLabOverlay enforces that.
+// hardware overlay output; TestHardwareVSPDaemonSetMatchesLabOverlay enforces that.
 func HardwareVSPDaemonSet(p VSPDaemonSetParams) *appsv1.DaemonSet {
 	port := p.HealthPort
 	if port == 0 {

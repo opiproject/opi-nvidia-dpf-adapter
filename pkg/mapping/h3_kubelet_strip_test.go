@@ -37,7 +37,7 @@ var h3Markers = []string{
 
 func TestH3KubeletStripInLabFlavorAndMapping(t *testing.T) {
 	root := repoRoot(t)
-	lab := filepath.Join(root, "config", "samples", "dpuflavor-bf3-lab.yaml")
+	lab := filepath.Join(root, "config", "samples", "dpuflavor-bf3-hardware.yaml")
 	mapPath := filepath.Join(root, "config", "mappings", "dataprocessingunit.yaml")
 	labBytes, err := os.ReadFile(lab)
 	if err != nil {
@@ -75,6 +75,6 @@ func TestH3KubeletStripInLabFlavorAndMapping(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatal("dpuflavor-bf3-lab.yaml configFiles missing opi-strip-kubelet-1.35.sh path")
+		t.Fatal("dpuflavor-bf3-hardware.yaml configFiles missing opi-strip-kubelet-1.35.sh path")
 	}
 }

@@ -1,0 +1,24 @@
+# DPU tenant pod with SF on br-sfc via lab NAD (no nv-ipam).
+# Apply with tenant kubeconfig. Requires 04a-dpu-nad-mybrsfc-ovs.yaml first.
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ping-dpu
+  namespace: default
+  annotations:
+    k8s.v1.cni.cncf.io/networks: >-
+      [{"name":"mybrsfc-lab","namespace":"default","interface":"net1"}]
+spec:
+  containers:
+  - name: net
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    securityContext:
+      privileged: true
+    resources:
+      requests:
+        nvidia.com/bf_sf: "1"
+      limits:
+        nvidia.com/bf_sf: "1"
+  restartPolicy: Always

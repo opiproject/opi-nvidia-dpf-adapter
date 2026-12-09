@@ -78,7 +78,7 @@ func labParams() VSPDaemonSetParams {
 	}
 }
 
-// TestHardwareVSPDaemonSetMatchesLabOverlay renders the lab overlay the way
+// TestHardwareVSPDaemonSetMatchesLabOverlay renders the hardware overlay the way
 // kustomize does (base DaemonSet plus pci-patch.yaml as a JSON patch) and
 // requires the manager's rendering to match it, field for field.
 func TestHardwareVSPDaemonSetMatchesLabOverlay(t *testing.T) {
@@ -86,7 +86,7 @@ func TestHardwareVSPDaemonSetMatchesLabOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	patchJSON, err := yaml.YAMLToJSON(readLifecycleRepoFile(t, "config", "overlays", "lab", "pci-patch.yaml"))
+	patchJSON, err := yaml.YAMLToJSON(readLifecycleRepoFile(t, "config", "overlays", "hardware", "pci-patch.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestHardwareVSPDaemonSetMatchesLabOverlay(t *testing.T) {
 
 	got := HardwareVSPDaemonSet(p)
 	if !equality.Semantic.DeepEqual(want.Spec.Template.Spec, got.Spec.Template.Spec) {
-		t.Errorf("pod spec differs from lab overlay:\nwant %+v\ngot  %+v",
+		t.Errorf("pod spec differs from hardware overlay:\nwant %+v\ngot  %+v",
 			want.Spec.Template.Spec, got.Spec.Template.Spec)
 	}
 	if !equality.Semantic.DeepEqual(want.Spec.Selector, got.Spec.Selector) {
@@ -221,7 +221,7 @@ func TestEnsureVSPDaemonSetUpdatesDriftedFlavor(t *testing.T) {
 	}
 }
 
-// An object the lab overlay created has no owner. The first manager reconcile
+// An object the hardware overlay created has no owner. The first manager reconcile
 // adopts it, so deleting the DpuOperatorConfig removes the DaemonSet.
 func TestEnsureVSPDaemonSetAdoptsUnownedDaemonSet(t *testing.T) {
 	p := labParams()
@@ -244,15 +244,15 @@ func TestEnsureVSPDaemonSetAdoptsUnownedDaemonSet(t *testing.T) {
 // Lab deploy must not apply a VSP DaemonSet of its own, and the manager
 // patch must turn ownership on with the lab flavor.
 func TestLabOverlayLeavesVSPToTheManager(t *testing.T) {
-	kust := string(readLifecycleRepoFile(t, "config", "overlays", "lab", "kustomization.yaml"))
+	kust := string(readLifecycleRepoFile(t, "config", "overlays", "hardware", "kustomization.yaml"))
 	if strings.Contains(kust, "path: pci-patch.yaml") {
-		t.Fatal("lab overlay applies pci-patch.yaml; that DaemonSet would fight the manager")
+		t.Fatal("hardware overlay applies pci-patch.yaml; that DaemonSet would fight the manager")
 	}
-	del := string(readLifecycleRepoFile(t, "config", "overlays", "lab", "delete-vsp-daemonset.yaml"))
+	del := string(readLifecycleRepoFile(t, "config", "overlays", "hardware", "delete-vsp-daemonset.yaml"))
 	if !strings.Contains(del, "$patch: delete") || !strings.Contains(del, "kind: DaemonSet") {
-		t.Fatal("lab overlay must delete the kustomize VSP DaemonSet")
+		t.Fatal("hardware overlay must delete the kustomize VSP DaemonSet")
 	}
-	patch := string(readLifecycleRepoFile(t, "config", "overlays", "lab", "manager-pull-always-patch.yaml"))
+	patch := string(readLifecycleRepoFile(t, "config", "overlays", "hardware", "manager-pull-always-patch.yaml"))
 	for _, want := range []string{
 		"--manage-vsp-daemonset",
 		"--vsp-flavor=dpf-lab-ovs-flavor",
@@ -265,9 +265,9 @@ func TestLabOverlayLeavesVSPToTheManager(t *testing.T) {
 		}
 	}
 	if strings.Contains(patch, "value: --vsp-bfb-url") {
-		t.Fatal("lab overlay sets --vsp-bfb-url; the pinned bundle is the default")
+		t.Fatal("hardware overlay sets --vsp-bfb-url; the pinned bundle is the default")
 	}
 	if !strings.Contains(kust, "env.[name=VSP_IMAGE].value") {
-		t.Fatal("lab overlay must copy the manager image into VSP_IMAGE")
+		t.Fatal("hardware overlay must copy the manager image into VSP_IMAGE")
 	}
 }

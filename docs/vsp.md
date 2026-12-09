@@ -39,7 +39,7 @@
 # Socket share: kind uses emptyDir (config/vsp/daemonset.yaml). The VSP
 # ships alone; the opi-daemon stand-in and its sidecar are removed (A8).
 # Hardware uses hostPath /var/run/dpu-daemon DirectoryOrCreate
-# (config/overlays/hardware-vsp, or the lab overlay), so the upstream
+# (config/overlays/hardware-vsp, or the hardware overlay), so the upstream
 # dpu-daemon can dial the socket. The manager can also render that
 # DaemonSet itself with --manage-vsp-daemonset (A3).
 #

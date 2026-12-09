@@ -1,0 +1,57 @@
+# Lab Hub tags are reused. Without Always the manager can stay on a stale
+# digest. The same policy is passed to the VSP the manager renders.
+- op: add
+  path: /spec/template/spec/containers/0/imagePullPolicy
+  value: Always
+# A3: the manager renders the hardware VSP DaemonSet. The hardware overlay no
+# longer applies one, so these args are what create it. The flavor stays a
+# lab value. The BFB URL is the pin in config/versions.yaml (H2); pass
+# --vsp-bfb-url only to override it. hostNetwork, health port 18082, and the
+# BlueField node selector are the flag defaults.
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --manage-vsp-daemonset
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --vsp-flavor=dpf-lab-ovs-flavor
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --vsp-image-pull-policy=Always
+# A2: the NFD rule for BlueField-3 is applied on install. dpu=true is held
+# until the lab DPUCluster is Ready and the flavor exists, so the flash cannot
+# start before DPF's prerequisites (bringup-pre-create.sh).
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-cluster=dpu-cluster-1
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-namespace=dpf-operator-system
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-gate-flavor=dpf-lab-ovs-flavor
+# H1: LCM installs/adopts Kamaji and creates the lab Kamaji DPUCluster.
+# VIP/bridge match config/samples/dpucluster-kamaji-hardware.yaml (dh5 OOB).
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --ensure-dpu-cluster
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-cluster-vip=172.22.1.200
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dpu-cluster-bridge=br-dpu
+# VSP_IMAGE is overwritten at build time from the manager container image
+# (see replacements in kustomization.yaml). POD_NAMESPACE is the manager's
+# own namespace, which is where the DaemonSet is created.
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: VSP_IMAGE
+    value: controller:latest
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: POD_NAMESPACE
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.namespace

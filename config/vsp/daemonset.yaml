@@ -1,7 +1,7 @@
 # Kind / CI DaemonSet (DEPLOY_PROFILE=kind). On kind there is no
 # BlueField; the mock enumerator stamps --serial-number onto every
 # DataProcessingUnit whose spec.nodeName matches this node.
-# Lab deploy does not apply this object. The manager renders the hardware
+# Hardware deploy does not apply this object. The manager renders the hardware
 # DaemonSet (--manage-vsp-daemonset). config/overlays/hardware-vsp remains
 # the break-glass apply of this manifest plus pci-patch.yaml.
 #

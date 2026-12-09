@@ -83,7 +83,7 @@ type Reconciler struct {
 }
 
 // RBAC for the mapped kinds is NOT declared here. It is generated into
-// zz_generated_rbac.go from config/mappings by hack/gen-rbac, so onboarding a
+// zz_generated_rbac.go from config/mappings by tools/gen-rbac, so onboarding a
 // vendor needs no Go edit at all. These markers were previously the one place a
 // vendor port was not pure data; `make generate-rbac` replaces that step, and
 // `make verify-rbac` fails the build if a mapping changed without it.

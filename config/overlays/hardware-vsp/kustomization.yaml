@@ -1,7 +1,7 @@
 # Real BlueField: PCI scan, host /sys, socket where the OPI daemon dials.
-# Lab deploy does not use this overlay. The manager renders the same
+# Hardware deploy does not use this overlay. The manager renders the same
 # DaemonSet (--manage-vsp-daemonset) and is tested against
-# config/overlays/lab/pci-patch.yaml. This overlay remains for break-glass:
+# config/overlays/hardware/pci-patch.yaml. This overlay remains for break-glass:
 #
 #   ./bin/kustomize build config/overlays/hardware-vsp | kubectl apply -f -
 #

@@ -71,7 +71,7 @@ dpf:
       - kamaji
 
 # Kamaji tenant control plane for the default Kamaji DPUCluster (H1).
-# Chart/image match hack/lab-install-kamaji.sh (NVIDIA DPF helmfile pins).
+# Chart/image match scripts/platform/install-kamaji.sh (NVIDIA DPF helmfile pins).
 kamaji:
   helm:
     chart: kamaji

@@ -116,7 +116,7 @@ func TestReconcileIsIdempotent(t *testing.T) {
 func TestFlashTriggerRuleMatchesOnlyBlueField3(t *testing.T) {
 	for _, path := range [][]string{
 		{"config", "samples", "nodefeaturerule-bluefield-dpu.yaml"},
-		{"config", "overlays", "lab", "nodefeaturerule-bluefield-dpu.yaml"},
+		{"config", "overlays", "hardware", "nodefeaturerule-bluefield-dpu.yaml"},
 	} {
 		t.Run(filepath.Join(path...), func(t *testing.T) {
 			checkFlashTriggerRule(t, readNodeLabelRepoFile(t, path...))
@@ -124,12 +124,12 @@ func TestFlashTriggerRuleMatchesOnlyBlueField3(t *testing.T) {
 	}
 }
 
-// A2: the lab overlay must ship the dpu feature rule, so a vendor=nvidia
+// A2: the hardware overlay must ship the dpu feature rule, so a vendor=nvidia
 // install needs no separate apply.
 func TestLabOverlayShipsFlashTriggerRule(t *testing.T) {
-	kust := string(readNodeLabelRepoFile(t, "config", "overlays", "lab", "kustomization.yaml"))
+	kust := string(readNodeLabelRepoFile(t, "config", "overlays", "hardware", "kustomization.yaml"))
 	if !strings.Contains(kust, "nodefeaturerule-bluefield-dpu.yaml") {
-		t.Fatal("lab overlay does not include nodefeaturerule-bluefield-dpu.yaml")
+		t.Fatal("hardware overlay does not include nodefeaturerule-bluefield-dpu.yaml")
 	}
 }
 

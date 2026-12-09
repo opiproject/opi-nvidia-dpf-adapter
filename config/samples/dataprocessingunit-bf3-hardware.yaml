@@ -1,0 +1,27 @@
+# Historical Observe/Create sample for lab host dh5 (BlueField-3).
+#
+# Fresh lab (daemon-created host CR): do NOT apply this file.
+# Use docs/user-guide-milestones.md — dpu-daemon creates
+# nvidia-bluefield-<serial>-host; a second host CR for the same node breaks DPF.
+#
+# Declared product must match VSP-observed discovery.opiproject.org/product-name
+# (BlueField-3) for an honest lab object.
+#
+# Hand-apply path only when dpu-daemon is not creating the host CR:
+#   kubectl apply -f config/samples/dpuflavor-bf3-hardware.yaml
+#   kubectl apply -f config/samples/dataprocessingunit-bf3-hardware.yaml
+#
+# Annotation dpu.nvidia.com/flavor selects dpf-lab-ovs-flavor (hugepages +
+# OVS_DOCA=yes). Without that flavor, next flash can leave OPERATIONAL=False.
+#
+# VSP (hardware overlay) matches spec.nodeName to the node it runs on.
+apiVersion: config.openshift.io/v1
+kind: DataProcessingUnit
+metadata:
+  name: dh5-bluefield-3
+  annotations:
+    dpu.nvidia.com/flavor: dpf-lab-ovs-flavor
+spec:
+  dpuProductName: BlueField-3
+  isDpuSide: false
+  nodeName: dh5

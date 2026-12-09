@@ -7,6 +7,9 @@
 bin/*
 Dockerfile.cross
 
+# make release / release-manifests output
+dist/
+
 # Cross-compiled controller/VSP binaries staged to the lab hosts.
 # Built artifacts, not sources: ~50M each, and rebuilt per lab run.
 *-linux-amd64

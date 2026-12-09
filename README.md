@@ -19,15 +19,23 @@ DpuOperatorConfig (vendor=nvidia) --> Lifecycle Manager EnsureInstalled
 |---|---|
 | `cmd/main.go` | Cluster translator + LCM. Loads `config/mappings/*.yaml`, watches OPI GVKs, SSA-applies DPF GVKs. |
 | `cmd/vsp` | Node plugin. Enumerates BlueField hardware, annotates `DataProcessingUnit`, serves the daemon unix-socket gRPC. |
-## Lab (dh5)
+## Hardware bring-up (BlueField)
 
-**Run this:** [docs/user-guide-lab-milestones.md](docs/user-guide-lab-milestones.md)
-(`lab-milestone-01-cluster` → `lab-verify-parity` → optional `lab-milestone-02-ping`).
+**Run this:** [docs/user-guide-milestones.md](docs/user-guide-milestones.md)
+(`hardware-bringup` → `verify-parity` → optional `verify-host-dpu-ping`).
 `dpu-daemon` creates the host `DataProcessingUnit`; do not hand-apply
-`dataprocessingunit-bf3-lab.yaml` on that path.
+`dataprocessingunit-bf3-hardware.yaml` on that path.
 
-Older M1–M3 write-ups are in `docs/lab/` and are historical reference only.
-What to change for another lab: [docs/configuration.md](docs/configuration.md).
+Older M1–M3 write-ups are in `docs/hardware/` and are historical reference only.
+Site-specific values: [docs/configuration.md](docs/configuration.md).
+
+**Release (Quay):** see [docs/release.md](docs/release.md).
+
+```sh
+docker login quay.io
+make release VERSION=v0.1.0
+# → quay.io/opi/nvidia-dpf-adapter:v0.1.0 + dist/install.yaml
+```
 
 **What / why / roadmap (TSC):** [docs/adapter-overview.md](docs/adapter-overview.md).
 
@@ -56,7 +64,7 @@ Deploy from an image:
 ```sh
 make docker-build docker-push IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
 make deploy IMG=<registry>/opi-nvidia-dpf-adapter:<tag>
-# Default DEPLOY_PROFILE=lab (hardware VSP). Kind/CI: make deploy-kind IMG=...
+# Default DEPLOY_PROFILE=hardware (hardware VSP). Kind/CI: make deploy-kind IMG=...
 ```
 
 ## Tests

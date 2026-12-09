@@ -53,7 +53,7 @@ emit:
     when: "source.spec.?dpuProductName.orValue('') == 'BlueField-3' && source.spec.?isDpuSide.orValue(false) == false && source.metadata.?annotations['discovery.opiproject.org/product-name'].orValue('') == 'BlueField-3'"
     name:
       # Lab Create must use annotation dpu.nvidia.com/flavor=dpf-lab-ovs-flavor
-      # (config/samples/dataprocessingunit-bf3-lab.yaml). Default name still
+      # (config/samples/dataprocessingunit-bf3-hardware.yaml). Default name still
       # stamps OVS_DOCA + hugepages below for greenfield creates.
       cel: "source.metadata.?annotations['dpu.nvidia.com/flavor'].orValue('dpf-default-flavor')"
     fields:
@@ -71,8 +71,8 @@ emit:
       # OVS-DOCA + hugepages (verified dh5 2026-11-12): without these the
       # BFB leaves OVS_DOCA=no / 0 hugepages → ovs-vswitchd EMER
       # conntrack_offload_config → OPERATIONAL stuck. Lab sample
-      # config/samples/dpuflavor-bf3-lab.yaml mirrors this for explicit apply.
-      # make lab-verify-operational-prereqs checks the lab flavor object.
+      # config/samples/dpuflavor-bf3-hardware.yaml mirrors this for explicit apply.
+      # make platform-verify-prereqs checks the lab flavor object.
       - to: spec.nvconfig
         cel: |
           [{
@@ -125,7 +125,7 @@ emit:
             permissions: "0644"
             raw: ""
           # H3: on-BF timer strips Kamaji 1.35-only kubelet fields (BF 1.34.x).
-          # Keep in sync with config/samples/dpuflavor-bf3-lab.yaml.
+          # Keep in sync with config/samples/dpuflavor-bf3-hardware.yaml.
           - path: /usr/local/sbin/opi-strip-kubelet-1.35.sh
             operation: override
             permissions: "0755"

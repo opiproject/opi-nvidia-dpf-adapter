@@ -25,8 +25,8 @@ metadata:
 
     Lab: apply after DPU phase OPERATIONAL. Host Multus + Argo
     application.namespaces must already pass LCM preflight (or
-    make lab-verify-operational-prereqs). Sample:
-    config/samples/servicefunctionchain-lab.yaml.
+    make platform-verify-prereqs). Sample:
+    config/samples/servicefunctionchain-hardware.yaml.
 
     Resource graph (owner = OPI ServiceFunctionChain):
 

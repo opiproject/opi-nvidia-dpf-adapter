@@ -54,7 +54,7 @@ const (
 const clusterAccessMsg = "cannot reach the Kubernetes API"
 
 // Wanted Argo CD application.namespaces value (comma-separated, no brackets).
-// Matches hack/lab-fix-argo-app-namespaces.sh. argoCDNamespaceLab lives in
+// Matches scripts/platform/fix-argo-app-namespaces.sh. argoCDNamespaceLab lives in
 // dpf_operator_config.go (same package).
 const (
 	argoCmdParamsCM      = "argocd-cmd-params-cm"

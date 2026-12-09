@@ -71,18 +71,18 @@ objects ([hybrid-integration-design.md](hybrid-integration-design.md)).
 
 ## Proven lab path (dh5 BF-3)
 
-**Current entry:** [user-guide-lab-milestones.md](user-guide-lab-milestones.md).
+**Current entry:** [user-guide-milestones.md](user-guide-milestones.md).
 
 | Step | Result |
 |---|---|
 | Milestone 1 | Daemon-created host DPU; DPF Ready; Kamaji tenant node Ready |
-| Parity | `lab-verify-parity` — default chain, OPI CNI attach, SFC |
+| Parity | `verify-parity` — default chain, OPI CNI attach, SFC |
 | Milestone 2 | Host VF ↔ `ping-sf` DPUService ping under `fail_mode=secure` |
 
 Older Observe/Create write-ups:
 [M1](lab/user-guide-milestone-01-dpf-bringup.md) →
 [M2](lab/user-guide-milestone-02-observe.md) →
-[M3](lab/user-guide-milestone-03-create.md) (historical, under `docs/lab/`).
+[M3](lab/user-guide-milestone-03-create.md) (historical, under `docs/hardware/`).
 
 ---
 
@@ -118,9 +118,9 @@ supersedes #6).
 
 | Item | Why adapter |
 |---|---|
-| ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make lab-verify-operational-prereqs`; OVS flavor stamped |
-| Kamaji kubelet-config skew (H3) | DPUFlavor `configFiles` install `opi-strip-kubelet-1.35.timer` on the BF (strips 1.35-only fields after join). Break-glass: `make lab-strip-bf-kubelet-config`. Upstream #1084 rejected; keep until NVIDIA Kamaji/BFB removes the skew. Already-flashed cards need a new flavor + reflash to pick up H3 |
-| ServiceFunctionChain → DPUService | Mapping + Kind/conformance done; **dh5 lab PASS** (`lab-verify-sfc` — OPI `DPFReady=True`, HBN children Ready) |
+| ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make platform-verify-prereqs`; OVS flavor stamped |
+| Kamaji kubelet-config skew (H3) | DPUFlavor `configFiles` install `opi-strip-kubelet-1.35.timer` on the BF (strips 1.35-only fields after join). Break-glass: `make strip-bf-kubelet-config`. Upstream #1084 rejected; keep until NVIDIA Kamaji/BFB removes the skew. Already-flashed cards need a new flavor + reflash to pick up H3 |
+| ServiceFunctionChain → DPUService | Mapping + Kind/conformance done; **dh5 lab PASS** (`verify-sfc-legacy` — OPI `DPFReady=True`, HBN children Ready) |
 | Other vendor paths | Out of scope; use a separate vendor companion |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
 | VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |

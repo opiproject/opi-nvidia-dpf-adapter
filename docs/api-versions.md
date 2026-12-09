@@ -20,7 +20,7 @@ drift gate.
 | OPI CRDs | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` (**unmerged** [opiproject/dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8), supersedes #6, branch `feat/sfc-helm-chart`) | HelmChartSource is not on upstream main. Fixtures and the SFC mapping pin that patch. |
 | NVIDIA DPF | **v26.4.0** | operator image `nvcr.io/nvidia/doca/dpf-system:v26.4.0`, Helm chart `dpf-operator-v26.4.0` |
 | DPF support window | **[v26.4.0, v27.0.0)** | mappings were compared to the v26.4 fixtures, not to v25 |
-| Kamaji (H1) | chart **1.4.0** / image **v1.36.0-26.6.4** | `config/versions.yaml` `kamaji:` + `EnsureKamaji`; matches `hack/lab-install-kamaji.sh` |
+| Kamaji (H1) | chart **1.4.0** / image **v1.36.0-26.6.4** | `config/versions.yaml` `kamaji:` + `EnsureKamaji`; matches `scripts/platform/install-kamaji.sh` |
 
 Other vendors are out of scope for this NVIDIA-only adapter.
 
