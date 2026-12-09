@@ -38,14 +38,14 @@ metadata:
         gc:        Kubernetes GC (same ns) or cleanup finalizer (x-ns)
 
       DPUServiceInterface
-        name:      item.name + '-ifc'
+        name:      item.name + '-in' / item.name + '-out'
         namespace: same as DPUService
         owner:     same ServiceFunctionChain, same GC rules
         notes:     interfaceType=service. OPI has no NAD; network
-                   defaults to dpf-operator-system/mybrhbn (DPF HBN
-                   NAD). interfaceName defaults to net0 (maxLength
-                   15). Label service=<nf-name> is what the chain
-                   matchLabels select.
+                   defaults to dpf-operator-system/mybrsfc.
+                   interfaceName net0 (in) / net1 (out). Labels
+                   service=<nf-name> + opi.nvidia.com/end select
+                   chain ports.
 
       DPUServiceChain
         name:      source.metadata.name

@@ -447,15 +447,18 @@ var _ = Describe("Manager", Ordered, func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(strings.TrimSpace(version)).To(Equal("v26.4.0"))
 
-			By("waiting for DPUServiceInterface for the chart NF")
-			Eventually(func(g Gomega) {
-				cmd := exec.Command("kubectl", "get", "dpuserviceinterfaces.svc.dpu.nvidia.com",
-					e2eChartNF+"-ifc", "-n", "default",
-					"-o", "jsonpath={.spec.template.spec.template.spec.service.serviceID}")
-				out, err := utils.Run(cmd)
-				g.Expect(err).NotTo(HaveOccurred(), "DPUServiceInterface not created")
-				g.Expect(strings.TrimSpace(out)).To(Equal(e2eChartNF))
-			}).Should(Succeed())
+			By("waiting for DPUServiceInterfaces for the chart NF (in/out)")
+			for _, end := range []string{"-in", "-out"} {
+				name := e2eChartNF + end
+				Eventually(func(g Gomega) {
+					cmd := exec.Command("kubectl", "get", "dpuserviceinterfaces.svc.dpu.nvidia.com",
+						name, "-n", "default",
+						"-o", "jsonpath={.spec.template.spec.template.spec.service.serviceID}")
+					out, err := utils.Run(cmd)
+					g.Expect(err).NotTo(HaveOccurred(), "DPUServiceInterface %s not created", name)
+					g.Expect(strings.TrimSpace(out)).To(Equal(e2eChartNF))
+				}).Should(Succeed())
+			}
 
 			By("waiting for DPUServiceChain named after the SFC")
 			Eventually(func(g Gomega) {

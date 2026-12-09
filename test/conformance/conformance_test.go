@@ -50,6 +50,10 @@ type childSpec struct {
 	// wantConfigFilePaths asserts those paths appear in spec.configFiles
 	// (H3: strip script + timer). Full raw bodies stay in mapping unit tests.
 	wantConfigFilePaths []string
+	// annotationOwned expects translation.opi.nvidia.com/source instead of a
+	// controller ownerRef (DataProcessingUnit mapping: provisioning objects
+	// must outlive source deletion).
+	annotationOwned bool
 }
 
 // conformanceCase is one vendor-agnostic row: a mock OPI source, the mapping
@@ -127,6 +131,14 @@ spec:
 						"resources": map[string]any{
 							"nvidia.com/bf_sf": "2",
 						},
+						"serviceDaemonSet": map[string]any{
+							"labels": map[string]any{
+								"dpuservice.dpu.nvidia.com/name": "hbn",
+							},
+							"resources": map[string]any{
+								"nvidia.com/bf_sf": "2",
+							},
+						},
 					},
 				},
 			},
@@ -180,14 +192,14 @@ spec:
   nodeName: kind-worker
 `,
 		children: []childSpec{
-			{gvk: devGVK, name: "mt1234conf", ns: dpfNS, setReady: true},
-			{gvk: bfbGVK, name: "bf-bundle", ns: dpfNS, setReady: true},
-			{gvk: provDPU, name: "conf-bf3", ns: dpfNS, setReady: true},
+			{gvk: devGVK, name: "mt1234conf", ns: dpfNS, setReady: true, annotationOwned: true},
+			{gvk: bfbGVK, name: "bf-bundle", ns: dpfNS, setReady: true, annotationOwned: true},
+			{gvk: provDPU, name: "conf-bf3", ns: dpfNS, setReady: true, annotationOwned: true},
 			// DPUFlavor has no status subresource: exposes no conditions and is
 			// treated as non-blocking by the mapping's readiness CEL.
 			// H3: host BlueField DPU must emit the on-BF kubelet strip paths.
 			{
-				gvk: flavorGVK, name: "dpf-default-flavor", ns: dpfNS, setReady: false,
+				gvk: flavorGVK, name: "dpf-default-flavor", ns: dpfNS, setReady: false, annotationOwned: true,
 				wantConfigFilePaths: []string{
 					"/usr/local/sbin/opi-strip-kubelet-1.35.sh",
 					"/etc/systemd/system/opi-strip-kubelet-1.35.timer",
@@ -224,7 +236,11 @@ var _ = Describe("Hybrid translation conformance", func() {
 				By("asserting every emitted child is owned by the source (GC proxy)")
 				for _, ch := range tc.children {
 					obj := getObject(ch.gvk, types.NamespacedName{Name: ch.name, Namespace: ch.ns})
-					assertControllerOwnerRef(obj, tc.srcGVK.Kind, tc.srcNN.Name, uid)
+					if ch.annotationOwned {
+						assertAnnotationOwnership(obj, tc.srcGVK.Kind, tc.srcNN)
+					} else {
+						assertControllerOwnerRef(obj, tc.srcGVK.Kind, tc.srcNN.Name, uid)
+					}
 					assertFields(obj, ch.wantFields)
 					assertConfigFilePaths(obj, ch.wantConfigFilePaths)
 					if ch.setReady {
@@ -350,6 +366,17 @@ func assertControllerOwnerRef(obj *unstructured.Unstructured, kind, name, uid st
 	}
 	Fail(fmt.Sprintf("no controller owner ref kind=%s name=%s on %s/%s; have %#v",
 		kind, name, obj.GetKind(), obj.GetName(), obj.GetOwnerReferences()))
+}
+
+func assertAnnotationOwnership(obj *unstructured.Unstructured, kind string, nn types.NamespacedName) {
+	GinkgoHelper()
+	Expect(obj.GetOwnerReferences()).To(BeEmpty(),
+		"%s/%s must use annotation ownership, not ownerRefs", obj.GetKind(), obj.GetName())
+	want := kind + ":" + nn.Name
+	if nn.Namespace != "" {
+		want = kind + ":" + nn.Namespace + "/" + nn.Name
+	}
+	Expect(obj.GetAnnotations()).To(HaveKeyWithValue(translation.AnnSource, want))
 }
 
 // markChildReady mocks the DPF operator publishing a Ready=True condition.
@@ -503,11 +530,13 @@ spec:
 				child.SetName(n)
 				child.SetNamespace("opi")
 				_ = k8sClient.Delete(ctx, child)
-				ifc := &unstructured.Unstructured{}
-				ifc.SetGroupVersionKind(ifcGVK)
-				ifc.SetName(n + "-ifc")
-				ifc.SetNamespace("opi")
-				_ = k8sClient.Delete(ctx, ifc)
+				for _, end := range []string{"-in", "-out"} {
+					ifc := &unstructured.Unstructured{}
+					ifc.SetGroupVersionKind(ifcGVK)
+					ifc.SetName(n + end)
+					ifc.SetNamespace("opi")
+					_ = k8sClient.Delete(ctx, ifc)
+				}
 			}
 			chain := &unstructured.Unstructured{}
 			chain.SetGroupVersionKind(chainGVK)
@@ -535,16 +564,19 @@ spec:
 		setNFs(ownNN, "alpha", "beta")
 		reconcileOnce("servicefunctionchain", ownNN)
 		expectAbsent(svcGVK, types.NamespacedName{Name: "gamma", Namespace: "opi"})
-		expectAbsent(ifcGVK, types.NamespacedName{Name: "gamma-ifc", Namespace: "opi"})
+		expectAbsent(ifcGVK, types.NamespacedName{Name: "gamma-in", Namespace: "opi"})
+		expectAbsent(ifcGVK, types.NamespacedName{Name: "gamma-out", Namespace: "opi"})
 		getObject(svcGVK, types.NamespacedName{Name: "beta", Namespace: "opi"})
 
 		By("renaming beta to delta: beta's child is pruned, delta's is created")
 		setNFs(ownNN, "alpha", "delta")
 		reconcileOnce("servicefunctionchain", ownNN)
 		expectAbsent(svcGVK, types.NamespacedName{Name: "beta", Namespace: "opi"})
-		expectAbsent(ifcGVK, types.NamespacedName{Name: "beta-ifc", Namespace: "opi"})
+		expectAbsent(ifcGVK, types.NamespacedName{Name: "beta-in", Namespace: "opi"})
+		expectAbsent(ifcGVK, types.NamespacedName{Name: "beta-out", Namespace: "opi"})
 		getObject(svcGVK, types.NamespacedName{Name: "delta", Namespace: "opi"})
-		getObject(ifcGVK, types.NamespacedName{Name: "delta-ifc", Namespace: "opi"})
+		getObject(ifcGVK, types.NamespacedName{Name: "delta-in", Namespace: "opi"})
+		getObject(ifcGVK, types.NamespacedName{Name: "delta-out", Namespace: "opi"})
 
 		By("the surviving children still carry the source as controller owner")
 		assertControllerOwnerRef(alpha, "ServiceFunctionChain", "conv-chain",

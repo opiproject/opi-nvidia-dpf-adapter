@@ -34,8 +34,14 @@ func TestPatchedGovulnDependencies(t *testing.T) {
 	}
 	body := string(b)
 
-	if !strings.Contains(body, "toolchain go1.26.10") {
-		t.Error("go.mod must pin toolchain go1.26.10 (stdlib CVEs through GO-2026-6809)")
+	if !strings.Contains(body, "toolchain go1.26.11") {
+		t.Error("go.mod must pin toolchain go1.26.11 (stdlib CVEs through GO-2026-6859)")
+	}
+	if strings.Contains(body, "github.com/containerd/containerd ") {
+		t.Error("go.mod must not require containerd (helm ≥ v3.21.3 drops it)")
+	}
+	if strings.Contains(body, "golang.org/x/crypto/openpgp") {
+		t.Error("go.mod must not pull golang.org/x/crypto/openpgp (GO-2026-5932; helm ≥ v3.22 uses ProtonMail/go-crypto)")
 	}
 
 	for _, pin := range []struct {
@@ -43,13 +49,17 @@ func TestPatchedGovulnDependencies(t *testing.T) {
 	}{
 		{"google.golang.org/grpc", "v1.85.0", "GO-2026-6348 / 6443 / 6061 (floor v1.83.2)"},
 		{"github.com/google/cel-go", "v0.30.0", "GO-2026-6094 import-only"},
-		{"golang.org/x/net", "v0.60.0", "HTTP/2 set through GO-2026-6617"},
-		{"golang.org/x/text", "v0.42.0", "GO-2026-5970 (floor v0.39.0; x/net v0.60 needs 0.42)"},
-		{"go.opentelemetry.io/otel/exporters/otlp/otlptrace", "v1.45.0", "GO-2026-6505"},
-		{"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc", "v1.45.0", "GO-2026-6505"},
-		{"go.opentelemetry.io/otel/sdk", "v1.45.0", "GO-2026-6505"},
+		{"golang.org/x/net", "v0.62.0", "HTTP/2 set through GO-2026-6617"},
+		{"golang.org/x/text", "v0.44.0", "GO-2026-5970 (floor v0.39.0; tracks x/net)"},
+		{"go.opentelemetry.io/otel/exporters/otlp/otlptrace", "v1.47.0", "GO-2026-6974"},
+		{"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc", "v1.47.0", "GO-2026-6974"},
+		{"go.opentelemetry.io/otel/sdk", "v1.47.0", "GO-2026-6974"},
+		{"github.com/klauspost/compress", "v1.20.2", "GO-2026-6865"},
+		{"oras.land/oras-go/v2", "v2.6.2", "GO-2026-6499 / 6497 / 5885 / 5884"},
+		{"helm.sh/helm/v3", "v3.21.4", "GO-2026-5932 (ProtonMail/go-crypto) + no containerd"},
+		{"github.com/ProtonMail/go-crypto", "v1.4.1", "GO-2026-5932 helm provenance"},
 		{"k8s.io/apimachinery", "v0.36.5", "lab k3s minor must stay 1.36"},
-		{"k8s.io/client-go", "v0.36.0", "lab k3s minor must stay 1.36"},
+		{"k8s.io/client-go", "v0.36.2", "lab k3s minor must stay 1.36"},
 	} {
 		want := pin.pkg + " " + pin.ver
 		if !strings.Contains(body, want) {
