@@ -19,10 +19,8 @@ script). Do **not** add manual `ovs-ofctl … actions=NORMAL` on the happy path.
 | `08` | `DPUServiceChain` `vf10-to-ping-sf` |
 | `06` | Optional VF→HBN chain (not required for milestone 2) |
 
-**dh5:** PASS — Multus host VF + `DPUService` `ping-sf` + chain under
-`fail_mode=secure` (sfc-controller programs flows).
-
-Topology: [`docs/hardware/network-topology-dh5.md`](../../../docs/hardware/network-topology-dh5.md).
+The check is a host VF, a `DPUService` `ping-sf`, and a chain under
+`fail_mode=secure` (the sfc-controller programs flows).
 
 ## Chart push (before milestone 2)
 
@@ -38,8 +36,8 @@ REGISTRY=docker.io/sknrao make sample-push-ping-sf-chart
 ## Why not a raw Multus `ping-dpu`?
 
 sfc-controller only chains **`DPUServiceInterface`** labels. A naked pod SF
-on `br-sfc` is not a chain endpoint. Early lab demos used `fail_mode=standalone`
-+ `actions=NORMAL`; that is obsolete for the milestone-2 path.
+on `br-sfc` is not a chain endpoint. `fail_mode=standalone` plus
+`actions=NORMAL` is not this path.
 
 ## Multus on k3s
 

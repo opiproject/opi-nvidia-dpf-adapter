@@ -11,12 +11,12 @@ window published as `VendorOperatorSupported`. They must match.
 `go test ./pkg/mapping/ -run TestMappingFieldsExistInVendoredCRDs` is the
 drift gate.
 
-## Pinned (2026-10-22)
+## Pinned
 
 | API | Version | Evidence |
 |---|---|---|
-| Kubernetes | **v1.36.4** (k3s `v1.36.4+k3s1`) | live `k3s --version` on lab host dh2 |
-| client-go / apimachinery | **v0.36.0** | `go.mod` |
+| Kubernetes | **v1.36.4** | `config/versions.yaml` `kubernetes.version`. Patch and `+k3s` metadata are the same minor. |
+| Kubernetes modules | **apimachinery v0.36.5**; **api, client-go, apiextensions-apiserver v0.36.2** | `kubernetes.goModules` and `go.mod` |
 | OPI CRDs | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` (**unmerged** [opiproject/dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8), supersedes #6, branch `feat/sfc-helm-chart`) | HelmChartSource is not on upstream main. Fixtures and the SFC mapping pin that patch. |
 | NVIDIA DPF | **v26.4.0** | operator image `nvcr.io/nvidia/doca/dpf-system:v26.4.0`, Helm chart `dpf-operator-v26.4.0` |
 | DPF support window | **[v26.4.0, v27.0.0)** | mappings were compared to the v26.4 fixtures, not to v25 |
@@ -53,17 +53,15 @@ Every `to:` path in `dataprocessingunit.yaml` and
 | `DPUServiceInterface.spec.template.spec.template.spec.{interfaceType,service.*}` | `template` required; `service` required when `interfaceType=service` |
 | `DPUServiceChain.spec.template.spec.template.spec.switches` | `template` required; `switches` minItems 1 |
 
-### DPF mapping fields vs the CRDs installed on dh2
+### Fixtures are the contract
 
-Rechecked 2026-10-25 against the storage schemas of the CRDs created
-2026-09-07. Those objects still have that creation time, and their
-OpenAPI now matches the v26.4.0 fixtures for every field this mapping
-writes. `DPU.spec.bfb` is not a plain required string: the live CEL is
-`exactly one of bfb or blueFieldSoftware must be set`, same as the
-fixture. `DPU.spec.pciAddress`, `DPU.spec.astraEnabled`,
-`DPUDevice.spec.cluster`, `DPUDevice.spec.bmcCredentialSecretName`, and
-`DPUService.spec.security.privileged` are present. The mapping does not
-write `astraEnabled`, `cluster`, or the BMC secret.
+Mappings stay aligned to `test/e2e/crds/dpf`, not to a cluster whose
+CRDs were created from an older chart. `DPU.spec.bfb` is not a plain
+required string: the fixture CEL is `exactly one of bfb or
+blueFieldSoftware must be set`. The mapping does not write
+`astraEnabled`, `DPUDevice.spec.cluster`, or the BMC secret. When a
+live CRD lags the fixture, apply drops undeclared paths and retries
+(`pkg/translation/dead_fields.go`).
 
 A supported NVIDIA source (`dpuProductName` starting with `BlueField`,
 serial, PCI `0000-0f-00`, and an http(s) BFB URL) emits four namespaced
@@ -132,18 +130,13 @@ make verify-rbac
 Against a live cluster (read-only; do not upgrade CRDs from this repo):
 
 ```bash
-# On dh2, after F5 VPN is up
-k3s kubectl get crd dataprocessingunits.config.openshift.io -o yaml
-k3s kubectl get crd servicefunctionchains.config.openshift.io -o yaml
-k3s kubectl get crd dpuoperatorconfigs.config.openshift.io -o yaml
-k3s kubectl get crd dpus.provisioning.dpu.nvidia.com -o yaml
-k3s kubectl get crd dpuservices.svc.dpu.nvidia.com -o yaml
-k3s --version
+kubectl get crd dataprocessingunits.config.openshift.io -o yaml
+kubectl get crd servicefunctionchains.config.openshift.io -o yaml
+kubectl get crd dpuoperatorconfigs.config.openshift.io -o yaml
+kubectl get crd dpus.provisioning.dpu.nvidia.com -o yaml
+kubectl get crd dpuservices.svc.dpu.nvidia.com -o yaml
+kubectl version
 ```
 
-Known live skew (2026-10-22): `DPUService.spec.security` is on the v26.4
-fixture and **missing** on dh2. Mappings stay aligned to the fixtures.
-
-Re-pin only after both fixture tests and a live read still agree.
-Command log from the 2026-10-23 re-run:
-`~/opi_test_report/api_schema_agreement/testing_commands.md`.
+Re-pin only after the fixture tests still agree and a live read of those
+CRDs does not contradict the fields the mappings write.

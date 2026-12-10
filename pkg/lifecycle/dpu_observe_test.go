@@ -44,7 +44,7 @@ func dpuScheme() *runtime.Scheme {
 	return s
 }
 
-const testDPUName = "dh2-bluefield-2"
+const testDPUName = "bf3-worker"
 
 func nvidiaDPU(phase string, powerCycle bool) *unstructured.Unstructured {
 	u := &unstructured.Unstructured{Object: map[string]any{
@@ -185,7 +185,7 @@ func TestObserveNVIDIADPUsReadsSystemLevelReset(t *testing.T) {
 	if got.Ready || got.Method != rebootMethodSystemReset {
 		t.Fatalf("agent reboot method = %+v", got)
 	}
-	if !strings.Contains(got.Message, "dpf-operator-system/dh2-bluefield-2") {
+	if !strings.Contains(got.Message, "dpf-operator-system/bf3-worker") {
 		t.Fatalf("message must name the DPU: %s", got.Message)
 	}
 }

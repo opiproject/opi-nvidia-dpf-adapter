@@ -70,9 +70,9 @@ func TestObserveOperatorReadyWhenAllHealthy(t *testing.T) {
 	}
 }
 
-// TestObserveOperatorReadyWithLabArgoFallback: dh2 runs Argo as
-// argocd/argo-cd-argocd-server, not dpf-operator-system/argo-cd-argocd-server.
-func TestObserveOperatorReadyWithLabArgoFallback(t *testing.T) {
+// TestObserveOperatorReadyWithArgoNamespaceFallback accepts Argo in
+// namespace argocd, not only dpf-operator-system.
+func TestObserveOperatorReadyWithArgoNamespaceFallback(t *testing.T) {
 	deps := map[string]ResourceCheck{}
 	for _, d := range requiredDPFControllers {
 		deps[releaseKey(d.Namespace, d.Name)] = ResourceCheck{

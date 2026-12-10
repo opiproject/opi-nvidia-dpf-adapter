@@ -66,7 +66,7 @@ func TestReconcileDPUFlavorHonorsCurrentSFAnnotations(t *testing.T) {
 
 	src := &unstructured.Unstructured{Object: map[string]any{
 		"spec": map[string]any{
-			"nodeName":       "dh2",
+			"nodeName":       "worker-a",
 			"dpuProductName": "BlueField-3",
 			"isDpuSide":      false,
 		},

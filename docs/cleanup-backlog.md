@@ -1,54 +1,39 @@
 # Cleanup backlog
 
-Track leftover hygiene after the 2026-11 NVIDIA-only cleanup pass.
-Done in that pass (do not re-open without cause):
+Track leftover hygiene after the NVIDIA-only cleanup pass.
+Done earlier (do not re-open without cause):
 
 - Deleted sibling tree `opi-nvidia-dpf-adapter-experiment/`
 - Removed AMD enablement from this companion (runtime rejects `amd`)
 - Removed Marvell PCI/discovery/CLI from this companion
 - Removed OLM install path and `operators.coreos.com` RBAC
 - Deleted empty translation scaffold controllers
-- Fixed corrupted `10|Unless` license headers + `tools/boilerplate.go.txt`
-- Rewrote [lcm-ensure-installed.md](lcm-ensure-installed.md); corrected Kamaji #1084 wording
+- Fixed corrupted license headers + `tools/boilerplate.go.txt`
+- Rewrote [lcm-ensure-installed.md](lcm-ensure-installed.md)
 
-## Still pending
-
-### Medium
-
-| Item | Why | Suggested action |
-|---|---|---|
-| `ClusterHelmClient` + probe chart path | Not production (`SDKHelmClient` is); comment still says “production wiring” in places | Move to test-only or delete; keep `test/e2e/helm_probe_test.go` working or drop probe e2e |
-| `docs/lcm-helm-mutation.md` | Overlaps [lcm-helm-client.md](lcm-helm-client.md); not in docs index | Merge then delete |
-| Schema text `DSCReady` in `config/mappings/fieldmapping.schema.json` | Multi-vendor leftover | Rewrite examples to `DPFReady` only |
-| VSP gRPC `SetNumVfs` | Observe-only (echo / checkCount; no `sriov_numvfs` write) | Keep documented in [vsp.md](vsp.md); do not write sysfs |
-| dh2-heavy normative docs | Pins and contracts still cite dh2 paste logs | Trim [api-versions.md](api-versions.md), [lcm-helm-client.md](lcm-helm-client.md), [lcm-preflight-deps.md](lcm-preflight-deps.md), [hybrid-integration-design.md](hybrid-integration-design.md), `config/versions.yaml` comments; archive pastes under `working-directory/` |
-| `go.mod` vs `versions.yaml` k8s module pins | Mixed `v0.36.0` / `v0.36.5` vs single `goModule` claim | List modules separately or align versions |
-| `.dockerignore` vs `/mappings` | Hit twice on dh5 — Dockerfile COPY needs mappings | Fixed `!config/mappings/**` + `make check-docker-context` gate before `docker-build` |
-| k3s missing `control-plane=true` | Known; caught again before Kamaji | `scripts/platform/install-kamaji.sh` now labels nodes |
-
-### Done since the NVIDIA-only pass (do not re-open)
+## Resolved 2026-12 (R4 hygiene)
 
 | Item | Result |
 |---|---|
-| VSP `CreateNetworkFunction` / `DeleteNetworkFunction` | Always `Unimplemented` (B7); SFC→DPUService owns NFs |
-| SFC lab gate | dh5 PASS (`VERIFY_ONLY=1 make verify-sfc-legacy`) |
-| Host Multus + SR-IOV + VF↔SF ping | dh5 PASS via `verify-host-dpu-ping` (`ping-sf` + chain, `fail_mode=secure`) |
-| Daemon-created host DPU + parity | dh5 PASS (`hardware-bringup` + `verify-parity`) |
-| whereabouts + dpu-daemon CNI mounts | Wired into `platform-prepare` / milestone 1 / verify-parity |
+| Kubernetes module claim | `config/versions.yaml` `goModule` is apimachinery; `goModules` lists the other direct 1.36 patches. `TestPinnedVersionsAgree` checks both, plus `temporaryReplaces`. |
+| Upstream replaces | Documented as temporary: lifecycle stubs on `bn222/opi-api` until opiproject publishes them; `dpu-api` import path still says openshift. OPI chart fields stay `patchState: unmerged` (PR #8). |
+| `ClusterHelmClient` comments | Probe-only. Production wiring is `SDKHelmClient`. |
+| `DSCReady` | Examples are `DPFReady` only. |
+| Kubebuilder `TODO(user)` | Removed from `cmd/main.go`, `config/manager/manager.yaml`, and the e2e suite. |
+| `service-chain-direct-children.yaml` | Deleted. The SFC sample says not to apply children by hand. |
+| `docs/lcm-helm-mutation.md` | Folded into [lcm-helm-client.md](lcm-helm-client.md) and deleted. |
+| Normative docs | [api-versions.md](api-versions.md), [lcm-helm-client.md](lcm-helm-client.md), [lcm-preflight-deps.md](lcm-preflight-deps.md), [hybrid-integration-design.md](hybrid-integration-design.md), and `config/versions.yaml` no longer cite a lab diary. Developer runbooks under `docs/hardware/` and `docs/user-guide-milestones.md` stay. |
+| In-code lab notes | Comments state the product rule. Test object names are `bf3-worker` / `worker-a` / `bf3-0`. |
+| Module path | Stays `github.com/sknrao/opi-nvidia-dpf-adapter` until the repository moves. Do not rewrite imports ahead of that move. |
+| `scripts/debug/u4-ready-only.patch` | Kept until dpu-operator PR #9 merges. [scripts/debug/README.md](../scripts/debug/README.md) says it is not a release artifact. |
+| `.dockerignore` / mappings | Fixed earlier (`!config/mappings/**` + `make check-docker-context`). |
+| k3s `control-plane=true` | `scripts/platform/install-kamaji.sh` labels nodes. |
+| VSP network-function RPCs | Always `Unimplemented`. |
 
-### Low
-
-| Item | Suggested action |
-|---|---|
-| `config/samples/service-chain-direct-children.yaml` | Delete or assert in a test |
-| Kubebuilder `TODO(user)` in `cmd/main.go`, `config/manager/manager.yaml`, e2e suite | Resolve or delete |
-| Copyright headers vs module `github.com/sknrao/...` | Ownership decision; normalize headers/`PROJECT`/schema `$id` together |
-| BF2 / dh2 Observe sample | Keep only if BF2 Observe remains a supported regression |
-| OPI CRD fixture still enums `nvidia\|amd` | Leave until upstream OPI drops `amd`; companion already rejects `amd` |
-| TSC proposal mentions of Intel/Marvell | Keep — those are Path A in core `dpu-operator`, not this companion |
-
-### Explicit non-goals of further cleanup
+## Explicit non-goals
 
 - Do not invent AMD/Marvell support back into this repo
 - Do not strip OPI upstream fixture enums to fake a NVIDIA-only CRD
 - Keep `strip-bf-kubelet-config` as break-glass until Kamaji/BFB skew is gone; H3 primary path is the DPUFlavor on-BF timer
+- Keep Intel/Marvell text in the TSC proposal; those are Path A in core `dpu-operator`
+- Keep BF2 observe coverage while that regression is still in the suite

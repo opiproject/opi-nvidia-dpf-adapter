@@ -65,7 +65,7 @@ func TestValidateRequiresStatusSchema(t *testing.T) {
 }
 
 func TestValidateAcceptsVendorScopedCondition(t *testing.T) {
-	for _, condType := range []string{"DPFReady", "DSCReady", "ReadyForTraffic"} {
+	for _, condType := range []string{"DPFReady", "ReadyForTraffic"} {
 		t.Run(condType, func(t *testing.T) {
 			if err := minimalSpec(condType).Validate(); err != nil {
 				t.Fatalf("Validate rejected vendor-scoped type %q: %v", condType, err)

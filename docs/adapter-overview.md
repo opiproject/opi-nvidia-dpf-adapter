@@ -69,20 +69,10 @@ objects ([hybrid-integration-design.md](hybrid-integration-design.md)).
 
 ---
 
-## Proven lab path (dh5 BF-3)
+## Hardware validation
 
-**Current entry:** [user-guide-milestones.md](user-guide-milestones.md).
-
-| Step | Result |
-|---|---|
-| Milestone 1 | Daemon-created host DPU; DPF Ready; Kamaji tenant node Ready |
-| Parity | `verify-parity` — default chain, OPI CNI attach, SFC |
-| Milestone 2 | Host VF ↔ `ping-sf` DPUService ping under `fail_mode=secure` |
-
-Older Observe/Create write-ups:
-[M1](lab/user-guide-milestone-01-dpf-bringup.md) →
-[M2](lab/user-guide-milestone-02-observe.md) →
-[M3](lab/user-guide-milestone-03-create.md) (historical, under `docs/hardware/`).
+Developer bring-up is [user-guide-milestones.md](user-guide-milestones.md).
+Historical write-ups live under [hardware/](hardware/).
 
 ---
 
@@ -90,7 +80,7 @@ Older Observe/Create write-ups:
 
 | Phase | Intent | Status |
 |---|---|---|
-| **Now (companion)** | Out-of-tree adapter; OPI stays vendor-neutral | **Current** — shipping/lab |
+| **Now (companion)** | Out-of-tree adapter; OPI stays vendor-neutral | **Current** |
 | **Contract freeze** | Mappings, LCM, status writers, versions.yaml as API | In progress via docs + tests |
 | **In-tree / “full” integrate** | Move or vendor selected pieces into `dpu-operator` **only after** OPI maintainers accept vendor hooks (no NVIDIA fork of OPI APIs) | **Not dated** — requires OPI TSC/maintainers decision |
 
@@ -107,12 +97,12 @@ supersedes #6).
 
 ## Roadmap — what remains in the adapter
 
-### Done / demonstrated (this lab)
+### Done in the adapter
 
-- LCM Helm install/adopt of DPF 26.4 + `DPFOperatorConfig` create
-- FieldMapping Create path BF-3 → DPF Ready
-- VSP hardware identity + status (`DPFReady`, `DPFHardwareCompatible`)
-- Kamaji lab profile + durable samples (VIP keepalived, OVS-DOCA flavor, Argo namespaces)
+- LCM Helm install/adopt of DPF 26.4 and `DPFOperatorConfig` create
+- FieldMapping Create path for BlueField-3
+- VSP hardware identity and status (`DPFReady`, `DPFHardwareCompatible`)
+- Kamaji DPUCluster from flags, OVS-DOCA flavor, Argo namespace check
 
 ### Near-term (stay in adapter)
 
@@ -120,7 +110,7 @@ supersedes #6).
 |---|---|
 | ~~OPERATIONAL automation~~ | LCM preflight: Multus + Argo `application.namespaces`; `make platform-verify-prereqs`; OVS flavor stamped |
 | Kamaji kubelet-config skew (H3) | DPUFlavor `configFiles` install `opi-strip-kubelet-1.35.timer` on the BF (strips 1.35-only fields after join). Break-glass: `make strip-bf-kubelet-config`. Upstream #1084 rejected; keep until NVIDIA Kamaji/BFB removes the skew. Already-flashed cards need a new flavor + reflash to pick up H3 |
-| ServiceFunctionChain → DPUService | Mapping + Kind/conformance done; **dh5 lab PASS** (`verify-sfc-legacy` — OPI `DPFReady=True`, HBN children Ready) |
+| ServiceFunctionChain → DPUService | Mapping and conformance cover the chart path |
 | Other vendor paths | Out of scope; use a separate vendor companion |
 | Version bumps | Track DPF window `[26.4, 27)` and k8s 1.36 pin |
 | VendorProvider SPI (Phase 1–2) | Companion registers `VendorProvider/nvidia`; core PR on `dpu-operator` `feat/vendor-provider-spi` — see [tsc-vendor-provider-spi-proposal.md](tsc-vendor-provider-spi-proposal.md) |

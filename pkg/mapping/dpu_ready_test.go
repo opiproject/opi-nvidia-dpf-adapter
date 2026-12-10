@@ -37,7 +37,7 @@ func blueFieldSource(annotations map[string]any) map[string]any {
 	maps.Copy(meta["annotations"].(map[string]any), annotations)
 	return object(meta, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 }
 
@@ -75,9 +75,8 @@ func TestApplyBlocksDPUWithoutPCIAddress(t *testing.T) {
 }
 
 func TestApplyFlavorNvconfigMatchesCurrentSFAnnotations(t *testing.T) {
-	// dh2 hostagent queued next_boot=0 because the flavor was empty.
-	// Matching current firmware (PF_TOTAL_SF=32, PF_SF_BAR_SIZE=8) is the
-	// DPF-API way to drop reset_needed without mlxfwreset.
+	// An empty flavor queues next_boot=0. Matching current firmware
+	// (PF_TOTAL_SF=32, PF_SF_BAR_SIZE=8) drops reset_needed without mlxfwreset.
 	got := appliedFlavorNvconfig(t, blueFieldSource(map[string]any{
 		"dpu.nvidia.com/pf-total-sf":    "32",
 		"dpu.nvidia.com/pf-sf-bar-size": "8",
@@ -101,10 +100,9 @@ func TestApplyFlavorNvconfigRejectsZeroSFAnnotation(t *testing.T) {
 }
 
 func TestApplyFlavorNvconfigMatchesRunningFirmware(t *testing.T) {
-	// dh2 host agent, 2026-10-25: next_boot still differs from current on
-	// these parameters, so reset_needed stays true after the SF fix.
-	// Matching current drops the host-reboot request. Official defaults
-	// stay when the annotations are absent.
+	// When next_boot still differs from current, reset_needed stays true
+	// after the SF fix. Matching current drops the host-reboot request.
+	// Official defaults stay when the annotations are absent.
 	got := appliedFlavorNvconfig(t, blueFieldSource(map[string]any{
 		"dpu.nvidia.com/pf-bar2-enable":          "1",
 		"dpu.nvidia.com/per-pf-num-sf":           "0",
@@ -148,7 +146,7 @@ func TestDefaultFlavorPinsOfficialDPF264Nvconfig(t *testing.T) {
 }
 
 func TestDPFReadyReasonRebootingWhenDPUPhaseRebooting(t *testing.T) {
-	// dh2 DPU stays phase=Rebooting until the host reset DPF asked for.
+	// phase=Rebooting lasts until the host reset DPF asked for.
 	// AllChildrenReady as the False reason looks like a mapping bug.
 	spec, err := LoadFile(mappingDir + "/dataprocessingunit.yaml")
 	if err != nil {
@@ -159,7 +157,7 @@ func TestDPFReadyReasonRebootingWhenDPUPhaseRebooting(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	dpu := map[string]any{
 		"kind":   "DPU",
@@ -230,7 +228,7 @@ func TestDPFReadyFalseWhileDPUInitializing(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	children := []any{
 		map[string]any{"kind": "DPUDevice"},
@@ -257,7 +255,7 @@ func TestDPFReadyFalseWhileOSInstalling(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	dpu := map[string]any{
 		"kind": "DPU",
@@ -290,7 +288,7 @@ func TestDPFReadyTrueWhenDPUPhaseReadyWithoutReadyCondition(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	dpu := map[string]any{
 		"kind": "DPU",
@@ -322,7 +320,7 @@ func TestDPFReadyTrueWhenReadyConditionSet(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	ready := map[string]any{
 		"status": map[string]any{
@@ -362,7 +360,7 @@ func TestApplyStatusKeepsDaemonReadyCondition(t *testing.T) {
 		"annotations": map[string]any{"discovery.opiproject.org/product-name": "BlueField-3"},
 	}, map[string]any{
 		"dpuProductName": "BlueField-3",
-		"nodeName":       "dh2",
+		"nodeName":       "worker-a",
 	})
 	src["status"] = map[string]any{"conditions": []any{ready}}
 

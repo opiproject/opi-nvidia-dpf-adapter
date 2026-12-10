@@ -64,15 +64,15 @@ emit:
       # A value that differs from running firmware sets reset_needed and
       # leaves the DPU in Rebooting until a host power cycle. Annotations
       # override one parameter so a recreated DPUFlavor can match the card.
-      # SF 0 is rejected (that was the dh2 stall) and falls back to 20/10.
-      # Other parameters keep an explicit 0. Flavor spec is immutable —
-      # this applies to new/recreated DPUFlavor objects only.
+      # SF 0 is rejected and falls back to 20/10. Other parameters keep an
+      # explicit 0. Flavor spec is immutable — this applies to new or
+      # recreated DPUFlavor objects only.
       #
-      # OVS-DOCA + hugepages (verified dh5 2026-11-12): without these the
-      # BFB leaves OVS_DOCA=no / 0 hugepages → ovs-vswitchd EMER
-      # conntrack_offload_config → OPERATIONAL stuck. Lab sample
-      # config/samples/dpuflavor-bf3-hardware.yaml mirrors this for explicit apply.
-      # make platform-verify-prereqs checks the lab flavor object.
+      # OVS-DOCA and hugepages: without them the BFB leaves OVS_DOCA=no
+      # and 0 hugepages, ovs-vswitchd hits conntrack_offload_config, and
+      # OPERATIONAL stays False. config/samples/dpuflavor-bf3-hardware.yaml
+      # mirrors this for an explicit apply. make platform-verify-prereqs
+      # checks that flavor object.
       - to: spec.nvconfig
         cel: |
           [{

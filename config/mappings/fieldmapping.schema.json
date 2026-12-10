@@ -168,7 +168,7 @@
         "schema": {
           "type": "string",
           "enum": ["conditions", "pruned"],
-          "description": "conditions: the source CRD keeps status.conditions, so the translator writes DPFReady/DSCReady. pruned: the CRD status is an empty object; the controller skips Status().Update so the apiserver does not silently drop the write."
+          "description": "conditions: the source CRD keeps status.conditions, so the translator writes DPFReady. pruned: the CRD status is an empty object; the controller skips Status().Update so the apiserver does not silently drop the write."
         },
         "fields": {
           "type": "array",
@@ -186,7 +186,7 @@
       "additionalProperties": false,
       "properties": {
         "type": {
-          "description": "Must be vendor-scoped, e.g. DPFReady or DSCReady. `Ready` is RESERVED: the per-node dpu-operator daemon owns it on OPI sources, conditions are upserted by type, and Ready is the CRD's printer column -- a second writer flaps it and misreports healthy hardware.",
+          "description": "Must be vendor-scoped, e.g. DPFReady. `Ready` is RESERVED: the per-node dpu-operator daemon owns it on OPI sources, conditions are upserted by type, and Ready is the CRD's printer column -- a second writer flaps it and misreports healthy hardware.",
           "type": "string",
           "minLength": 1,
           "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",

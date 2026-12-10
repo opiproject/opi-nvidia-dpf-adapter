@@ -28,10 +28,16 @@ import (
 // pinnedVersions is the on-disk pin compared against supportedVersions and go.mod.
 type pinnedVersions struct {
 	Kubernetes struct {
-		Version      string `json:"version"`
-		GoModule     string `json:"goModule"`
-		Distribution string `json:"distribution"`
+		Version      string            `json:"version"`
+		GoModule     string            `json:"goModule"`
+		GoModules    map[string]string `json:"goModules"`
+		Distribution string            `json:"distribution"`
 	} `json:"kubernetes"`
+	TemporaryReplaces []struct {
+		Path   string `json:"path"`
+		Target string `json:"target"`
+		Until  string `json:"until"`
+	} `json:"temporaryReplaces"`
 	OPI struct {
 		Group       string   `json:"group"`
 		Version     string   `json:"version"`
@@ -312,6 +318,29 @@ func TestPinnedVersionsAgree(t *testing.T) {
 	if k8sMinor(pin.Kubernetes.Version) != k8sMinor(pin.Kubernetes.GoModule) {
 		t.Errorf("kubernetes.version %s and goModule %s are different minors",
 			pin.Kubernetes.Version, pin.Kubernetes.GoModule)
+	}
+	if pin.Kubernetes.GoModules["k8s.io/apimachinery"] != pin.Kubernetes.GoModule {
+		t.Errorf("goModules apimachinery %s != goModule %s",
+			pin.Kubernetes.GoModules["k8s.io/apimachinery"], pin.Kubernetes.GoModule)
+	}
+	for mod, ver := range pin.Kubernetes.GoModules {
+		if k8sMinor(ver) != k8sMinor(pin.Kubernetes.Version) {
+			t.Errorf("%s %s is not Kubernetes minor %s", mod, ver, k8sMinor(pin.Kubernetes.Version))
+		}
+		if !strings.Contains(string(b), mod+" "+ver) {
+			t.Errorf("go.mod does not pin %s %s", mod, ver)
+		}
+	}
+	if len(pin.TemporaryReplaces) == 0 {
+		t.Fatal("temporaryReplaces is empty; document every go.mod replace or delete this check")
+	}
+	for _, rep := range pin.TemporaryReplaces {
+		if rep.Path == "" || rep.Target == "" || rep.Until == "" {
+			t.Errorf("temporary replace missing path, target, or until: %+v", rep)
+		}
+		if !strings.Contains(string(b), rep.Path+" => "+rep.Target) {
+			t.Errorf("go.mod replace for %s is not %q", rep.Path, rep.Target)
+		}
 	}
 }
 

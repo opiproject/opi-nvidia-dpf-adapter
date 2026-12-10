@@ -1,6 +1,6 @@
 # Lab whereabouts (step 7 / `default-sriov-net`)
 
-Pinned from a passing dh5 run + upstream **v0.9.4**.
+Pinned from whereabouts **v0.9.4**.
 
 | Piece | Source |
 |---|---|

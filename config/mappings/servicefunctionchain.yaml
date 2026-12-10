@@ -97,14 +97,14 @@ emit:
       - to: spec.paused
         value: false
       # DPF CEL on the v26.4 fixture: security.privileged must be set when
-      # deployInCluster is false (the default). The live dh2 CRD (2026-09-07)
-      # does not have spec.security; applyOne drops that path and retries.
+      # deployInCluster is false (the default). A CRD that lags the fixture
+      # and has no spec.security is handled by applyOne, which drops that
+      # path and retries.
       - to: spec.security.privileged
         value: true
-      # doca-hbn reads top-level Helm values.resources; lab charts also
-      # read serviceDaemonSet.resources. Without bf_sf the Multus SF NAD
-      # fails with "deviceID is not set". Label is what C7 uses to find
-      # the tenant pod (same as config/samples/.../07-ping-sf-dpuservice).
+      # doca-hbn reads top-level Helm values.resources and
+      # serviceDaemonSet.resources. Without bf_sf the Multus SF NAD
+      # fails with "deviceID is not set". The label selects the tenant pod.
       - to: spec.helmChart.values
         cel: "{'resources': {'nvidia.com/bf_sf': '2'}, 'serviceDaemonSet': {'labels': {'dpuservice.dpu.nvidia.com/name': item.name}, 'resources': {'nvidia.com/bf_sf': '2'}}}"
       - to: spec.serviceDaemonSet.labels

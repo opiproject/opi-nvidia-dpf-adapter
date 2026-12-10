@@ -41,24 +41,24 @@ func TestDefaultChainBeforePodsAndYieldsToSFC(t *testing.T) {
 		"apiVersion": "provisioning.dpu.nvidia.com/v1alpha1",
 		"kind":       "DPU",
 		"metadata": map[string]any{
-			"name":      "dh5-bluefield-3",
+			"name":      "bf3-0",
 			"namespace": "dpf-operator-system",
 		},
-		"spec":   map[string]any{"dpuNodeName": "dh5"},
+		"spec":   map[string]any{"dpuNodeName": "worker-a"},
 		"status": map[string]any{"phase": "Ready"},
 	}}
 	dpu.SetGroupVersionKind(dpuGVK)
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(dpu).Build()
 	r := &DefaultChainReconciler{Client: cl}
-	req := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: "dpf-operator-system", Name: "dh5-bluefield-3"}}
+	req := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: "dpf-operator-system", Name: "bf3-0"}}
 	if _, err := r.Reconcile(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
-	p0 := UplinkInterface("dpf-operator-system", "dh5-bluefield-3")
+	p0 := UplinkInterface("dpf-operator-system", "bf3-0")
 	if err := cl.Get(context.Background(), client.ObjectKeyFromObject(p0), p0); err != nil {
 		t.Fatal("p0 interface:", err)
 	}
-	chain := DefaultChain("dpf-operator-system", "dh5-bluefield-3", nil)
+	chain := DefaultChain("dpf-operator-system", "bf3-0", nil)
 	if err := cl.Get(context.Background(), client.ObjectKeyFromObject(chain), chain); err != nil {
 		t.Fatal("default chain:", err)
 	}
@@ -71,7 +71,7 @@ func TestDefaultChainBeforePodsAndYieldsToSFC(t *testing.T) {
 		"apiVersion": "config.openshift.io/v1",
 		"kind":       "ServiceFunctionChain",
 		"metadata":   map[string]any{"name": "parity-sfc", "namespace": "default"},
-		"spec":       map[string]any{"nodeSelector": map[string]any{"kubernetes.io/hostname": "dh5"}},
+		"spec":       map[string]any{"nodeSelector": map[string]any{"kubernetes.io/hostname": "worker-a"}},
 	}}
 	sfc.SetGroupVersionKind(sfcGVK)
 	if err := cl.Create(context.Background(), sfc); err != nil {

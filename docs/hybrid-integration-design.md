@@ -21,11 +21,9 @@ Machine-checkable sources of truth (this document must not drift from them):
 
 ## Version constraints
 
-Compared on 2026-10-22 against lab host dh2 before the pin was written.
-
 | API | Constraint | Reject |
 |---|---|---|
-| Kubernetes | v1.36.4 (k3s), Go modules v0.36.0 | different minor than `go.mod` |
+| Kubernetes | v1.36.4; modules in `config/versions.yaml` `kubernetes.goModules` (apimachinery v0.36.5, other direct modules v0.36.2) | different minor than `go.mod` |
 | OPI | `config.openshift.io/v1` @ `c107ef719f74d4f841ceb1ed45bbd293b3739a3c` | treating Helm `chart` as upstream-main. It is unmerged [opiproject/dpu-operator#8](https://github.com/opiproject/dpu-operator/pull/8) (supersedes #6), `patchState: unmerged` |
 | NVIDIA DPF | **v26.4.0**, support window **[v26.4.0, v27.0.0)** | older than min → `VendorOperatorSupported=False` reason `TooOld`; at or after v27.0.0 → `TooNew` |
 | Other vendors | **Out of scope** | use a separate vendor companion |
@@ -34,14 +32,13 @@ Do not bump a pin without comparing installed OPI CRDs to
 `test/e2e/crds/opi` and mapping `to:` paths to `test/e2e/crds/dpf`.
 `make verify-api` / `TestMappingFieldsExistInVendoredCRDs` is the drift gate.
 
-Live-cluster CRDs on dh2 may lag the v26.4 fixtures (Helm `--take-ownership`
-left 2026-09-07 schemas). Mappings stay aligned to the **fixtures**, not the
-lagging live CRD. The translator reads the live CRD OpenAPI and omits `spec` fields that
-are not declared, then still retries if apply reports `unknown field`.
-Mapped `to:` paths stay on the fixtures. OPI-owned gaps that this adapter
-owns on the pin (`spec.vendor`, SFC `status.conditions`)
-are declared on the fixtures and applied to the lab CRDs. They are not
-free-form strings and they do not use `x-kubernetes-preserve-unknown-fields`.
+A cluster CRD can lag the v26.4 fixtures. Mappings stay aligned to the
+**fixtures**, not that live CRD. The translator reads the live CRD OpenAPI
+and omits `spec` fields that are not declared, then still retries if apply
+reports `unknown field`. Mapped `to:` paths stay on the fixtures.
+OPI-owned fields this adapter writes on the pin (`spec.vendor`, SFC
+`status.conditions`) are declared on the fixtures. They are not free-form
+strings and they do not use `x-kubernetes-preserve-unknown-fields`.
 
 ## Install strategy
 

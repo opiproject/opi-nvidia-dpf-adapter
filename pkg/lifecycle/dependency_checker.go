@@ -37,10 +37,10 @@ const SupportedKubernetesVersion = "v1.36.4"
 // helm-prerequisites table. Kamaji is conditional: required only when a
 // DPUCluster asks for type=kamaji.
 //
-// Multus and Argo application.namespaces are lab OPERATIONAL gates learned
-// on dh5 (NetworkFunctionNADError; Argo Apps stuck Pending with bracketed
-// namespaces). They are required for NVIDIA so EnsureInstalled cannot look
-// Supported while Create→OPERATIONAL will fail.
+// Multus and Argo application.namespaces are OPERATIONAL gates. Without
+// them DPF reports NetworkFunctionNADError or leaves Argo Apps Pending
+// when application.namespaces is bracketed. They are required for NVIDIA
+// so EnsureInstalled cannot look Supported while Create will fail.
 const (
 	DepCertManager       = "cert-manager"
 	DepArgoCD            = "argo-cd"

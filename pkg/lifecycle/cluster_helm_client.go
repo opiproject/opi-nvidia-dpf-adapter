@@ -47,9 +47,10 @@ const (
 
 // ClusterHelmClient observes Helm v3 Secrets like SecretHelmClient
 // and mutates a local chart onto the cluster. It does not import
-// helm.sh/helm/v3 (that module pulls k8s v0.36.2 or v0.37) and does
-// not shell out. The live DPF release name is refused so this client
-// cannot install, upgrade, or uninstall dpf-operator.
+// helm.sh/helm/v3 and does not shell out. Production LCM uses
+// SDKHelmClient. This client is the Kind probe path: the live DPF
+// release name is refused so it cannot install, upgrade, or uninstall
+// dpf-operator.
 type ClusterHelmClient struct {
 	*SecretHelmClient
 	ChartRoot string
@@ -58,9 +59,9 @@ type ClusterHelmClient struct {
 	Locks *ReleaseLocks
 }
 
-// NewClusterHelmClient is the production wiring. ChartRoot empty
-// means observe/claim only; Install of dpf-operator stays
-// ErrHelmMutationNotConfigured.
+// NewClusterHelmClient builds the probe client. ChartRoot empty means
+// observe/claim only; Install of dpf-operator stays
+// ErrHelmMutationNotConfigured. cmd/main.go wires SDKHelmClient instead.
 func NewClusterHelmClient(c client.Client) *ClusterHelmClient {
 	return &ClusterHelmClient{SecretHelmClient: NewSecretHelmClient(c)}
 }

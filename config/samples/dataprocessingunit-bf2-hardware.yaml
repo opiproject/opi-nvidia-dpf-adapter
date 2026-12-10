@@ -1,4 +1,4 @@
-# GOAL-02 Observe sample for lab host dh2 (BlueField-2).
+# Observe-only sample for BlueField-2.
 #
 # Apply this to exercise VSP annotation + status projection WITHOUT
 # Create. The FieldMapping emit path requires matching BlueField-3

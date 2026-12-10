@@ -144,7 +144,7 @@ func newLabDPFOperatorConfig() *unstructured.Unstructured {
 			"staticClusterManager": map[string]any{
 				"disable": true,
 			},
-			// Lab Create uses a Kamaji-backed DPUCluster (not static-on-host-k3s).
+			// The default DPUCluster is Kamaji-backed, so the static manager stays off.
 			"kamajiClusterManager": map[string]any{
 				"disable": false,
 			},

@@ -241,9 +241,9 @@ func TestEnsureVSPDaemonSetAdoptsUnownedDaemonSet(t *testing.T) {
 	}
 }
 
-// Lab deploy must not apply a VSP DaemonSet of its own, and the manager
-// patch must turn ownership on with the lab flavor.
-func TestLabOverlayLeavesVSPToTheManager(t *testing.T) {
+// The hardware overlay must not apply a VSP DaemonSet of its own.
+// The manager patch turns ownership on and keeps the flavor arg.
+func TestHardwareOverlayLeavesVSPToTheManager(t *testing.T) {
 	kust := string(readLifecycleRepoFile(t, "config", "overlays", "hardware", "kustomization.yaml"))
 	if strings.Contains(kust, "path: pci-patch.yaml") {
 		t.Fatal("hardware overlay applies pci-patch.yaml; that DaemonSet would fight the manager")

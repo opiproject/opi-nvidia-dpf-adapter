@@ -56,7 +56,7 @@ func TestH3KubeletStripInLabFlavorAndMapping(t *testing.T) {
 		}
 	}
 
-	// Lab sample must list the strip script as a configFiles path.
+	// The flavor sample must list the strip script as a configFiles path.
 	var flavor struct {
 		Spec struct {
 			ConfigFiles []struct {

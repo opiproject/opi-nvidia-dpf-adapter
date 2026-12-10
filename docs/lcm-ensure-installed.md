@@ -39,7 +39,7 @@ go test ./pkg/lifecycle/ -count=1 -run 'TestReconcileCallsEnsureInstalled|TestPa
 make verify-api
 ```
 
-## Lab
+## Hardware
 
-Use the milestone guides (M1 bring-up on **dh5**). Historical dh2 command pastes
-belong under `working-directory/`, not in this contract.
+Developer bring-up is [user-guide-milestones.md](user-guide-milestones.md).
+Do not paste cluster command logs into this contract.

@@ -1,5 +1,5 @@
-# Lab DPUFlavor for dh5 BlueField-3 — OVS-DOCA + hugepages (OPERATIONAL path).
-# Verified 2026-11-12: without OVS_DOCA=yes and hugepages, ovs-vswitchd crashes
+# Example BlueField-3 DPUFlavor: OVS-DOCA and hugepages (OPERATIONAL path).
+# Without OVS_DOCA=yes and hugepages, ovs-vswitchd crashes
 # (conntrack_offload_config) and DPF OPERATIONAL stays False.
 #
 # Flavor specs are immutable. Apply this *before* Create, or use a new name

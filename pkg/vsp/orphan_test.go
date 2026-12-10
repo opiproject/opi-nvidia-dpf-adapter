@@ -48,8 +48,8 @@ func TestReconcileOrphanVFsDeletesOnlyHostNetdev(t *testing.T) {
 	scheme.AddKnownTypeWithName(DPUServiceInterfaceGVK, &unstructured.Unstructured{})
 	scheme.AddKnownTypeWithName(DPUServiceInterfaceGVK.GroupVersion().WithKind(DPUServiceInterfaceGVK.Kind+"List"), &unstructured.UnstructuredList{})
 	metav1.AddToGroupVersion(scheme, DPUServiceInterfaceGVK.GroupVersion())
-	heldObj := HostVFInterface("dpf-operator-system", "dh5-bluefield-3", 1)
-	freeObj := HostVFInterface("dpf-operator-system", "dh5-bluefield-3", 2)
+	heldObj := HostVFInterface("dpf-operator-system", "bf3-0", 1)
+	freeObj := HostVFInterface("dpf-operator-system", "bf3-0", 2)
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(heldObj, freeObj).Build()
 	pool := VFPool{VFs: []VF{{Index: 1, PCI: held}, {Index: 2, PCI: free}}}
 

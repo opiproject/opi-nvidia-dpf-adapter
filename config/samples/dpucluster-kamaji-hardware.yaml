@@ -1,10 +1,8 @@
-# Lab Kamaji-backed DPUCluster (DPF 26.4) — dh5 values verified 2026-11-12.
+# Example Kamaji-backed DPUCluster (DPF 26.4).
 #
-# Why this shape works (full write-up): working-directory/GOAL-03-create-dpu.md
-# section "How / why Kamaji DPUCluster works on dh5".
-#
-# Prefer LCM H1: hardware overlay --ensure-dpu-cluster creates this CR from flags.
-# This sample is break-glass / documentation of the keepalived shape.
+# Prefer LCM: the hardware overlay --ensure-dpu-cluster creates this CR from flags.
+# This sample is break-glass documentation of the keepalived shape.
+# Addresses and the bridge name are site-specific.
 #
 # Prerequisites (manual path):
 #   1) make platform-kamaji  (or scripts/platform/install-kamaji.sh)
@@ -34,8 +32,8 @@ spec:
   maxNodes: 10
   clusterEndpoint:
     keepalived:
-      # dh5 lab: OOB is on br-dpu (172.22.1.5/16). Not high-speed enp13s0f*.
-      # Other hosts: set interface + unused VIP on that host's OOB subnet.
+      # Example OOB bridge. Not a high-speed PF.
+      # Other sites: set interface and an unused VIP on that OOB subnet.
       interface: br-dpu
       # Must be free on 172.22.0.0/16 (not 172.22.1.5 / .100). Probe: ping -c1 <vip>
       vip: 172.22.1.200

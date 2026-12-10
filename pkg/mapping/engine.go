@@ -197,7 +197,7 @@ func resolveNamespace(spec *Spec, emit Emit, source map[string]any, item any) (s
 // the daemon's Ready and every schema field on it (message, reason,
 // lastTransitionTime, observedGeneration). Replacing status.conditions with
 // this result does not drop those hardware conditions. The mapping's own
-// condition (DPFReady, DSCReady) is still the only one this call writes.
+// condition (DPFReady on the NVIDIA mapping) is still the only one this call writes.
 func ApplyStatus(spec *Spec, source map[string]any, children []any) (map[string]any, error) {
 	if err := spec.Validate(); err != nil {
 		return nil, err

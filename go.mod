@@ -176,7 +176,7 @@ replace (
 	github.com/openshift/dpu-operator/dpu-api => github.com/opiproject/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
 	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go => ./third_party/opi-evpn-gw
 	github.com/opiproject/opi-api/network/opinetcommon/v1alpha1/gen/go => ./third_party/opi-netcommon
-	// Nested lifecycle module still declares the opiproject path; the
-	// generated stubs the daemon imports live on bn222 at this commit.
+	// Temporary: lifecycle stubs are not published on opiproject/opi-api yet.
+	// Pin is config/versions.yaml temporaryReplaces. Drop both together.
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle => github.com/bn222/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
 )

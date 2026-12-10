@@ -73,8 +73,7 @@ type SupportedRange struct {
 var supportedVersions = map[string]SupportedRange{
 	// NVIDIA DPF (doca-platform). Window is the release whose CRDs the
 	// mappings were compared to (config/versions.yaml, test/e2e/crds/dpf).
-	// v26.4.0 is what dh2 runs (dpf-system:v26.4.0). The previous [v25.1.0,
-	// v26.0.0) window would have classified that install as TooNew.
+	// A previous [v25.1.0, v26.0.0) window would classify v26.4.0 as TooNew.
 	VendorNVIDIA: {MinInclusive: nvidiaDPFMin, MaxExclusive: nvidiaDPFMax},
 }
 

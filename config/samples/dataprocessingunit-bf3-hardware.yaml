@@ -1,11 +1,11 @@
-# Historical Observe/Create sample for lab host dh5 (BlueField-3).
+# Historical Observe/Create sample (BlueField-3).
 #
-# Fresh lab (daemon-created host CR): do NOT apply this file.
-# Use docs/user-guide-milestones.md — dpu-daemon creates
+# Do not apply this when dpu-daemon creates the host CR.
+# See docs/user-guide-milestones.md. The daemon creates
 # nvidia-bluefield-<serial>-host; a second host CR for the same node breaks DPF.
 #
-# Declared product must match VSP-observed discovery.opiproject.org/product-name
-# (BlueField-3) for an honest lab object.
+# Declared product must match the VSP-observed discovery.opiproject.org/product-name
+# (BlueField-3).
 #
 # Hand-apply path only when dpu-daemon is not creating the host CR:
 #   kubectl apply -f config/samples/dpuflavor-bf3-hardware.yaml

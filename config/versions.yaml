@@ -3,15 +3,20 @@
 # Update this file, pkg/lifecycle/version.go, and the vendored CRDs under
 # test/e2e/crds/ in the same change. The window is a claim about the fixtures
 # the mapping fields were compared to, not an aspiration.
-#
-# Compared on 2026-10-22 against the live cluster on lab host dh2 before
-# this pin was written. See docs/api-versions.md.
+# See docs/api-versions.md.
 
 kubernetes:
-  # k3s on dh2. Go modules track the same minor.
+  # Cluster minor. Patch and +k3s build metadata are the same claim.
   version: v1.36.4
   distribution: k3s
+  # goModule is k8s.io/apimachinery. Other direct modules stay on minor 36
+  # and are listed under goModules (they are not all the same patch).
   goModule: v0.36.5
+  goModules:
+    k8s.io/apimachinery: v0.36.5
+    k8s.io/api: v0.36.2
+    k8s.io/client-go: v0.36.2
+    k8s.io/apiextensions-apiserver: v0.36.2
 
 opi:
   group: config.openshift.io
@@ -87,3 +92,13 @@ kamaji:
 
 # AMD is not supported by this NVIDIA-only adapter. Use a separate companion
 # for other vendors; do not add their mappings or stub CRDs here.
+
+# Temporary go.mod replaces. Drop each entry in the same change that drops
+# the replace. These are not upstream-stable and are not part of the DPF window.
+temporaryReplaces:
+  - path: github.com/opiproject/opi-api/v1/gen/go/lifecycle
+    target: github.com/bn222/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
+    until: opiproject/opi-api publishes the lifecycle stubs this module imports
+  - path: github.com/openshift/dpu-operator/dpu-api
+    target: github.com/opiproject/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
+    until: callers import opiproject/dpu-operator/dpu-api directly

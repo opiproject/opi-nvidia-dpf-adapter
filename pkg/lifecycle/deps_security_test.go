@@ -58,8 +58,8 @@ func TestPatchedGovulnDependencies(t *testing.T) {
 		{"oras.land/oras-go/v2", "v2.6.2", "GO-2026-6499 / 6497 / 5885 / 5884"},
 		{"helm.sh/helm/v3", "v3.21.4", "GO-2026-5932 (ProtonMail/go-crypto) + no containerd"},
 		{"github.com/ProtonMail/go-crypto", "v1.4.1", "GO-2026-5932 helm provenance"},
-		{"k8s.io/apimachinery", "v0.36.5", "lab k3s minor must stay 1.36"},
-		{"k8s.io/client-go", "v0.36.2", "lab k3s minor must stay 1.36"},
+		{"k8s.io/apimachinery", "v0.36.5", "Kubernetes minor must stay 1.36"},
+		{"k8s.io/client-go", "v0.36.2", "Kubernetes minor must stay 1.36"},
 	} {
 		want := pin.pkg + " " + pin.ver
 		if !strings.Contains(body, want) {

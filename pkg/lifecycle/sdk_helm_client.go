@@ -107,8 +107,8 @@ func (s *SDKHelmClient) Install(ctx context.Context, cfg InstallConfig, values m
 	inst.Namespace = cfg.Namespace
 	inst.CreateNamespace = true
 	inst.Labels = ownedReleaseLabels(cfg, ReleaseModeInstalled)
-	// Lab chicken-egg: make install-dpf-crds seeds DPF CRDs before the
-	// chart exists. Without TakeOwnership Helm refuses those CRDs
+	// install-dpf-crds can seed DPF CRDs before the chart exists.
+	// Without TakeOwnership Helm refuses those CRDs
 	// ("invalid ownership metadata"). Same as helm install --take-ownership.
 	inst.TakeOwnership = true
 	if s.Timeout > 0 {

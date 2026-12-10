@@ -278,7 +278,7 @@ func (s *Spec) Validate() error {
 			if strings.EqualFold(strings.TrimSpace(c.Type), ReservedConditionType) {
 				return fmt.Errorf("status.conditions[%d].type must not be %q: that condition "+
 					"is owned by the dpu-operator daemon; use a vendor-scoped type "+
-					"(e.g. DPFReady, DSCReady)", i, ReservedConditionType)
+					"(e.g. DPFReady)", i, ReservedConditionType)
 			}
 		}
 		if len(s.Status.Conditions) > 0 {

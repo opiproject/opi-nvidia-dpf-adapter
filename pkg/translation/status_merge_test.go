@@ -109,10 +109,10 @@ func TestUpdatingDPFStatusKeepsDaemonReady(t *testing.T) {
 		"observedGeneration": int64(4),
 	}
 	src := map[string]any{
-		"metadata": map[string]any{"name": "dh2-bluefield-2"},
+		"metadata": map[string]any{"name": "bf3-worker"},
 		"spec": map[string]any{
 			"dpuProductName": "BlueField-2",
-			"nodeName":       "dh2",
+			"nodeName":       "worker-a",
 		},
 		"status": map[string]any{"conditions": []any{ready}},
 	}

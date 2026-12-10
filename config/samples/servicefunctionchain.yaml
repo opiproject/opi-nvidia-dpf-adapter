@@ -1,8 +1,8 @@
 # Chart-based ServiceFunctionChain. Admitted by the OPI CRD vendored from
 # open opiproject/dpu-operator#8 (pinned in config/versions.yaml).
 # Upstream main still requires image and rejects chart.
-# Direct ownership: this object owns DPUService + DPUServiceInterface +
-# DPUServiceChain. See config/samples/service-chain-direct-children.yaml.
+# Direct ownership: the translator emits DPUService, DPUServiceInterface,
+# and DPUServiceChain. Do not apply those children by hand.
 apiVersion: config.openshift.io/v1
 kind: ServiceFunctionChain
 metadata:

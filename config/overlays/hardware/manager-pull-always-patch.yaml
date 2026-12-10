@@ -29,8 +29,9 @@
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --dpu-gate-flavor=dpf-lab-ovs-flavor
-# H1: LCM installs/adopts Kamaji and creates the lab Kamaji DPUCluster.
-# VIP/bridge match config/samples/dpucluster-kamaji-hardware.yaml (dh5 OOB).
+# H1: LCM installs/adopts Kamaji and creates the Kamaji DPUCluster.
+# VIP and bridge match config/samples/dpucluster-kamaji-hardware.yaml.
+# Change both together for another site.
 - op: add
   path: /spec/template/spec/containers/0/args/-
   value: --ensure-dpu-cluster

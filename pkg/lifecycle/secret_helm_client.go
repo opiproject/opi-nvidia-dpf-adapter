@@ -76,8 +76,9 @@ type SecretHelmClient struct {
 	Client client.Client
 }
 
-// NewSecretHelmClient is the observe/claim Helm client. Production
-// wiring is NewClusterHelmClient, which embeds this type.
+// NewSecretHelmClient is the observe/claim Helm client. SDKHelmClient
+// is what cmd/main.go wires. ClusterHelmClient embeds this type for
+// the probe chart path only.
 func NewSecretHelmClient(c client.Client) *SecretHelmClient {
 	return &SecretHelmClient{Client: c}
 }
