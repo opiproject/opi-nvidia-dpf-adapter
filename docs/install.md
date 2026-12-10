@@ -46,7 +46,7 @@ ensure). Point the manager env at a **released** adapter tag (prefer digest):
 ```yaml
 # on the dpu-operator Deployment / config
 - name: NvidiaDpfAdapterImage
-  value: quay.io/opi/nvidia-dpf-adapter:v0.1.0   # replace with your released tag/digest
+  value: docker.io/opiproject/opi-nvidia-dpf-adapter@sha256:0df160377076d87e0f51497e9f2e67051fc85fa539f8e7c426e4fa9d896cab0d
 ```
 
 Default in operator samples is often

@@ -4,12 +4,12 @@ IMG ?= controller:latest
 # Registry used for developer (test) images and for public release.
 # Developers usually override: REGISTRY=docker.io/<user>
 REGISTRY ?= quay.io/opi
-IMAGE_NAME ?= nvidia-dpf-adapter
+IMAGE_NAME ?= opi-nvidia-dpf-adapter
 
 # Developer / hardware-test image (not a public release). Build+push before bring-up.
-# DEV_IMAGE_NAME defaults to the repo-style name used on personal registries.
+# Same repository name as the release image; the tag is DEV_TAG.
 DEV_TAG ?= dev
-DEV_IMAGE_NAME ?= opi-nvidia-dpf-adapter
+DEV_IMAGE_NAME ?= $(IMAGE_NAME)
 DEV_IMG ?= $(REGISTRY)/$(DEV_IMAGE_NAME):$(DEV_TAG)
 
 # Public release coordinates (make release / release-image / release-manifests).
@@ -399,7 +399,7 @@ debug-spike-dataplane: ## S1-S6 data-plane spike evidence (ACTIVE=1 adds tempora
 ##@ Release
 
 .PHONY: release-image
-release-image: ## Multi-arch build+push to REGISTRY (default quay.io/opi/nvidia-dpf-adapter:VERSION).
+release-image: ## Multi-arch build+push to REGISTRY (default quay.io/opi/opi-nvidia-dpf-adapter:VERSION).
 	REGISTRY=$(REGISTRY) IMAGE_NAME=$(IMAGE_NAME) VERSION=$(VERSION) IMG=$(RELEASE_PUSH_IMG) PLATFORMS=$(PLATFORMS) \
 		bash ./scripts/release/publish-image.sh
 

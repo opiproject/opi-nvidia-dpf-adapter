@@ -208,9 +208,9 @@ stay in [configuration.md](configuration.md) under **Generic**.
 | `REGISTRY` | `docker.io/sknrao` | 2, 3, 5, 7, 8 | Your push registry; release default is `quay.io/opi` |
 | `IMG` | `docker.io/sknrao/opi-nvidia-dpf-adapter:spi-sfc-e2e` | 3, 4, 5 | Full adapter image; overrides `DEV_*` when set |
 | `DEV_TAG` | `dev` | 3, 4 | Tag for `DEV_IMG` |
-| `DEV_IMAGE_NAME` | `opi-nvidia-dpf-adapter` | 3, 4 | Name under `REGISTRY` for test images |
+| `DEV_IMAGE_NAME` | `opi-nvidia-dpf-adapter` | 3, 4 | Same repository as `IMAGE_NAME`; test tag is `DEV_TAG` |
 | `DEV_IMG` | `$(REGISTRY)/$(DEV_IMAGE_NAME):$(DEV_TAG)` | 3, 4 | Computed test image |
-| `IMAGE_NAME` | `nvidia-dpf-adapter` | 8 | Public release image name |
+| `IMAGE_NAME` | `opi-nvidia-dpf-adapter` | 8 | Release repository name |
 | `VERSION` | git tag / `latest` | 8 | Public release tag |
 | `RELEASE_IMG` | `$(REGISTRY)/$(IMAGE_NAME):$(VERSION)` | 8 | Computed release image |
 | `PLATFORMS` | `linux/amd64,linux/arm64` | 8 | `docker-buildx` arches |

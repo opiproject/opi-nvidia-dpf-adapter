@@ -8,14 +8,14 @@
 #
 # Usage:
 #   make release-manifests VERSION=v0.1.0
-#   IMG=quay.io/opi/nvidia-dpf-adapter:v0.1.0 bash ./scripts/release/publish-manifests.sh
+#   IMG=quay.io/opi/opi-nvidia-dpf-adapter:v0.1.0 bash ./scripts/release/publish-manifests.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
 REGISTRY="${REGISTRY:-quay.io/opi}"
-IMAGE_NAME="${IMAGE_NAME:-nvidia-dpf-adapter}"
+IMAGE_NAME="${IMAGE_NAME:-opi-nvidia-dpf-adapter}"
 if [[ -z "${VERSION:-}" ]]; then
   VERSION="$(git describe --tags --exact-match 2>/dev/null \
     || git describe --tags --always --dirty 2>/dev/null \

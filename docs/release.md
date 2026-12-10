@@ -9,12 +9,12 @@ the released tag — they do not need these scripts.
 | Variable | Default |
 |----------|---------|
 | `REGISTRY` | `quay.io/opi` |
-| `IMAGE_NAME` | `nvidia-dpf-adapter` |
+| `IMAGE_NAME` | `opi-nvidia-dpf-adapter` |
 | `VERSION` | git tag (`git describe`) or `latest` |
 | `IMG` | `$(REGISTRY)/$(IMAGE_NAME):$(VERSION)` |
 | `PLATFORMS` | `linux/amd64,linux/arm64` |
 
-Example image: `quay.io/opi/nvidia-dpf-adapter:v0.1.0`.
+Example image: `quay.io/opi/opi-nvidia-dpf-adapter:v0.1.0`.
 
 ## One-shot
 
@@ -40,14 +40,14 @@ make release-image VERSION=v0.1.0
 make release-manifests VERSION=v0.1.0
 
 # 3) Record the digest for docs / NvidiaDpfAdapterImage
-docker buildx imagetools inspect quay.io/opi/nvidia-dpf-adapter:v0.1.0
+docker buildx imagetools inspect quay.io/opi/opi-nvidia-dpf-adapter:v0.1.0
 ```
 
 ## Outputs
 
 | Path | Contents |
 |------|----------|
-| registry tag | `quay.io/opi/nvidia-dpf-adapter:<VERSION>` |
+| registry tag | `quay.io/opi/opi-nvidia-dpf-adapter:<VERSION>` |
 | `dist/install.yaml` | Hardware deploy (manager + hardware VSP / NFD) |
 | `dist/install-kind.yaml` | Kind/CI mock VSP |
 | `dist/release-notes.env` | `IMG` / `VERSION` for notes or CI |
@@ -58,7 +58,7 @@ After publish, point the operator at the image (prefer digest):
 
 ```yaml
 # example field on DpuOperatorConfig / operator config
-NvidiaDpfAdapterImage: quay.io/opi/nvidia-dpf-adapter:v0.1.0
+NvidiaDpfAdapterImage: quay.io/opi/opi-nvidia-dpf-adapter:v0.1.0
 ```
 
 Standalone (without the operator deploying the adapter):
@@ -79,11 +79,11 @@ kubectl apply -f dist/install.yaml
 
 Pushing a tag `v*` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
-1. `docker login` to Quay using secrets `QUAY_USERNAME` / `QUAY_PASSWORD`
+1. `docker login` to Docker Hub using secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`
 2. `make release-image` / `make release-manifests`
 3. Uploads `dist/` as a workflow artifact
 
-Repo Variables (optional): `QUAY_REGISTRY` (default `quay.io/opi`), `IMAGE_NAME`.
+Repo Variables (optional): `DOCKERHUB_REGISTRY` (default `docker.io/opiproject`), `IMAGE_NAME` (default `opi-nvidia-dpf-adapter`).
 
 ```sh
 git tag v0.1.0
