@@ -17,7 +17,7 @@ require (
 	github.com/openshift/dpu-operator/dpu-api v0.0.0-20260428194247-3092bcbe6a03
 	github.com/opiproject/opi-api/network/evpn-gw/v1alpha1/gen/go v0.0.0
 	github.com/opiproject/opi-api/v1/gen/go/lifecycle v0.0.0-20251222163009-3317b3692163
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.37.0-rc.1
 	helm.sh/helm/v3 v3.21.4
 	k8s.io/api v0.36.2
@@ -142,7 +142,7 @@ require (
 	golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
-	golang.org/x/oauth2 v0.36.0 // indirect
+	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
